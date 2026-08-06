@@ -18,7 +18,7 @@ FlagDialog::FlagDialog(RVA offset, QWidget *parent, QString flagNameHint)
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
     {
-        RzCoreLocked core(Core());
+        auto core = Core()->lock();
         const RzFlagItem *flag = flagName.isEmpty()
                 ? rz_flag_get_i(core->flags, offset)
                 : rz_flag_get(core->flags, flagName.toUtf8().constData());

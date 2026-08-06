@@ -16,8 +16,8 @@ void AnalysisTask::interrupt()
 {
     AsyncTask::interrupt();
 
-    // assume caller holds the lock already so it should be safe to use raw rzCore here
-    rz_interrupt_set_breaked(Core()->rzCore->intr, true);
+    // assume caller holds the lock already so it should be safe to use the raw RzCore here
+    rz_interrupt_set_breaked(Session()->wrapper->core->intr, true);
 }
 
 QString AnalysisTask::getTitle() const
@@ -36,7 +36,7 @@ void AnalysisTask::runTask()
         emit Core()->ioModeChanged();
     }
     // Need to lock Core here, so avoid the use of Core()-> functions as much as possible
-    RzCoreLocked core(Core());
+    auto core = Core()->lock();
 
     // recursive mutex Demangle (must be before file Core()->loadFile)
     rz_config_set_b(core->config, "bin.demangle", options.demangle);

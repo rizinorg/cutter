@@ -55,7 +55,7 @@ void EditVariablesDialog::applyFields()
     }
     const auto desc = ui->dropdownLocalVars->currentData().value<VariableDescription>();
 
-    RzCoreLocked core(Core());
+    auto core = Core()->lock();
     // the function the dialog was opened for, the seek may have moved to another one.
     auto *fcn = rz_analysis_get_function_at(core->analysis, functionAddress);
     if (!fcn) {
@@ -86,7 +86,7 @@ void EditVariablesDialog::applyFields()
     }
 
     // Refresh the views to reflect the changes to vars
-    emit Core()->refreshCodeViews();
+    emit Session()->refreshCodeViews();
 }
 
 void EditVariablesDialog::updateFields()

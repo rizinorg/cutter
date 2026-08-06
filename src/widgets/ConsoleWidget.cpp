@@ -136,8 +136,8 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     connect(ui->inputCombo, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
             this, &ConsoleWidget::onIndexChange);
 
-    connect(Core(), &CutterCore::debugTaskStateChanged, this, [=, this]() {
-        if (Core()->isRedirectableDebugee()) {
+    Session()->connect(&DynamicSession::debugTaskStateChanged, this, [=, this]() {
+        if (Session()->isRedirectableDebugee()) {
             ui->inputCombo->setVisible(true);
         } else {
             ui->inputCombo->setVisible(false);
@@ -172,6 +172,9 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     connect(ui->debugeeInputLineEdit, &QLineEdit::returnPressed, this,
             &ConsoleWidget::onDebugeeInputLineEditReturnPressed);
     connect(ui->execButton, &QToolButton::clicked, this, &ConsoleWidget::onExecButtonClicked);
+
+    connect(Session(), &DynamicSession::newMessage, this, &ConsoleWidget::addOutput);
+    connect(Session(), &DynamicSession::newDebugMessage, this, &ConsoleWidget::addDebugOutput);
 }
 
 ConsoleWidget::~ConsoleWidget()
@@ -283,7 +286,7 @@ void ConsoleWidget::executeCommand(const QString &command)
                 }
             });
 
-    Core()->getAsyncTaskManager()->start(commandTask);
+    Session()->getAsyncTaskManager()->start(commandTask);
 }
 
 void ConsoleWidget::sendToStdin(const QString &input)
