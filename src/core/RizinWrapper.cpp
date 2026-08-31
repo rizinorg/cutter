@@ -154,7 +154,11 @@ static void cutterREventCallback(RzEvent *, int type, void *user, void *data)
     core->handleREvent(type, data);
 }
 
-RizinWrapper::RizinWrapper(QObject *parent) : QObject(parent) {}
+RizinWrapper::RizinWrapper(QObject *parent) : QObject(parent)
+{
+    // TODO:
+    initialize();
+}
 
 void RizinWrapper::initialize(bool loadPlugins)
 {
@@ -197,6 +201,16 @@ void RizinWrapper::setDebugStateProvider(std::function<bool()> currentlyDebuggin
 {
     this->currentlyDebuggingCb = std::move(currentlyDebuggingCb);
     this->currentlyEmulatingCb = std::move(currentlyEmulatingCb);
+}
+
+void *RizinWrapper::handleSleepBegin()
+{
+    return rz_core_sleep_begin(core);
+}
+
+void RizinWrapper::handleSleepEnd(void *bed)
+{
+    rz_core_sleep_end(core, bed);
 }
 
 RizinWrapper::~RizinWrapper()
