@@ -1643,7 +1643,7 @@ void MainWindow::onActionRunScriptTriggered()
         return;
     }
 
-    auto *runScriptTask = new RunScriptTask();
+    auto *runScriptTask = new RunScriptTask(Session());
     runScriptTask->setFileName(fileName);
 
     const AsyncTask::Ptr runScriptTaskPtr(runScriptTask);
@@ -1757,7 +1757,7 @@ void MainWindow::onActionRefreshPanelsTriggered()
 
 void MainWindow::onActionAnalyzeTriggered() const
 {
-    auto *analysisTask = new AnalysisTask();
+    auto *analysisTask = new AnalysisTask(Session());
     InitialOptions options;
     options.analysisCmd = { { "aaa", QT_TRANSLATE_NOOP("InitialOptionsDialog", "Auto analysis") } };
     analysisTask->setOptions(options);

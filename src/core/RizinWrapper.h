@@ -79,8 +79,6 @@ class CUTTER_EXPORT RizinWrapper : public QObject
     friend class Basefind;
 
     friend class RizinTask;
-    friend class AnalysisTask;
-    friend class RunScriptTask;
 
 public:
     explicit RizinWrapper(QObject *parent = nullptr);

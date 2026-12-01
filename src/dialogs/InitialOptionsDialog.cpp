@@ -425,7 +425,7 @@ void InitialOptionsDialog::setupAndStartAnalysis()
         break;
     }
 
-    auto *analysisTask = new AnalysisTask();
+    auto *analysisTask = new AnalysisTask(Session());
     analysisTask->setOptions(options);
 
     MainWindow *main = this->main;

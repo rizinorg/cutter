@@ -271,7 +271,8 @@ void ConsoleWidget::executeCommand(const QString &command)
     addOutput(cmdLine);
 
     const RVA oldOffset = Core()->getOffset();
-    commandTask = std::make_shared<CommandTask>(command, CommandTask::ColorMode::MODE_16M);
+    commandTask = std::make_shared<CommandTask>(Session(), command,
+                                                CommandTask::ColorMode::MODE_16M);
     connect(commandTask.get(), &CommandTask::finished, this,
             [this, cmdLine, command, oldOffset](const QString &result) {
                 ui->outputTextEdit->appendHtml(Core()->ansiEscapeToHtml(result));

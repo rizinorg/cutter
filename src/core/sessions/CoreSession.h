@@ -81,8 +81,6 @@ class CUTTER_EXPORT CoreSession : public QObject
 {
     Q_OBJECT
     friend class RizinTask;
-    friend class AnalysisTask;
-    friend class RunScriptTask;
     friend class RizinLocked;
 
 public:
@@ -152,6 +150,12 @@ public:
     bool asyncTask(std::function<void *(RzCore *)> fcn, std::shared_ptr<RizinTask> &task);
     void functionTask(std::function<void *(RzCore *)> fcn);
     QString cmdTask(const QString &str);
+
+    /**
+     * @brief Ask the running Rizin operation to stop as soon as possible. Does not take the lock,
+     * so it can be called from any thread while a task holds the session.
+     */
+    void interrupt();
 
     /**
      * @brief Raise a memory widget showing current offset, prefer last active

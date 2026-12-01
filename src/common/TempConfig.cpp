@@ -4,19 +4,24 @@
 
 #include <cassert>
 
+TempConfig::TempConfig() : TempConfig(Session()) {}
+
+TempConfig::TempConfig(CoreSession *session) : session(session) {}
+
 TempConfig::~TempConfig()
 {
+    auto rizin = session->lock();
     for (auto i = resetValues.constBegin(); i != resetValues.constEnd(); ++i) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         switch (i.value().typeId()) {
         case QMetaType::Type::QString:
-            Core()->setConfig(i.key(), i.value().toString());
+            rizin->setConfig(i.key(), i.value().toString());
             break;
         case QMetaType::Type::Int:
-            Core()->setConfig(i.key(), i.value().toInt());
+            rizin->setConfig(i.key(), i.value().toInt());
             break;
         case QMetaType::Type::Bool:
-            Core()->setConfig(i.key(), i.value().toBool());
+            rizin->setConfig(i.key(), i.value().toBool());
             break;
         default:
             assert(false);
@@ -25,13 +30,13 @@ TempConfig::~TempConfig()
 #else
         switch (i.value().type()) {
         case QVariant::String:
-            Core()->setConfig(i.key(), i.value().toString());
+            rizin->setConfig(i.key(), i.value().toString());
             break;
         case QVariant::Int:
-            Core()->setConfig(i.key(), i.value().toInt());
+            rizin->setConfig(i.key(), i.value().toInt());
             break;
         case QVariant::Bool:
-            Core()->setConfig(i.key(), i.value().toBool());
+            rizin->setConfig(i.key(), i.value().toBool());
             break;
         default:
             assert(false);
@@ -43,40 +48,44 @@ TempConfig::~TempConfig()
 
 TempConfig &TempConfig::set(const QString &key, const QString &value)
 {
+    auto rizin = session->lock();
     if (!resetValues.contains(key)) {
-        resetValues[key] = Core()->getConfig(key);
+        resetValues[key] = rizin->getConfig(key);
     }
 
-    Core()->setConfig(key, value);
+    rizin->setConfig(key, value);
     return *this;
 }
 
 TempConfig &TempConfig::set(const QString &key, const char *value)
 {
+    auto rizin = session->lock();
     if (!resetValues.contains(key)) {
-        resetValues[key] = Core()->getConfig(key);
+        resetValues[key] = rizin->getConfig(key);
     }
 
-    Core()->setConfig(key, value);
+    rizin->setConfig(key, value);
     return *this;
 }
 
 TempConfig &TempConfig::set(const QString &key, int value)
 {
+    auto rizin = session->lock();
     if (!resetValues.contains(key)) {
-        resetValues[key] = Core()->getConfigi(key);
+        resetValues[key] = rizin->getConfigi(key);
     }
 
-    Core()->setConfig(key, value);
+    rizin->setConfig(key, value);
     return *this;
 }
 
 TempConfig &TempConfig::set(const QString &key, bool value)
 {
+    auto rizin = session->lock();
     if (!resetValues.contains(key)) {
-        resetValues[key] = Core()->getConfigb(key);
+        resetValues[key] = rizin->getConfigb(key);
     }
 
-    Core()->setConfig(key, value);
+    rizin->setConfig(key, value);
     return *this;
 }

@@ -3,14 +3,15 @@
 #include "Cutter.h"
 #include "TempConfig.h"
 
-CommandTask::CommandTask(const QString &cmd, ColorMode colorMode) : cmd(cmd), colorMode(colorMode)
+CommandTask::CommandTask(CoreSession *session, const QString &cmd, ColorMode colorMode)
+    : session(session), cmd(cmd), colorMode(colorMode)
 {
 }
 
 void CommandTask::runTask()
 {
-    TempConfig tempConfig;
+    TempConfig tempConfig(session);
     tempConfig.set("scr.color", colorMode);
-    auto res = Session()->cmdTask(cmd);
+    auto res = session->cmdTask(cmd);
     emit finished(res);
 }

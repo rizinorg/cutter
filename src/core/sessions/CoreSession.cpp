@@ -159,6 +159,13 @@ QString CoreSession::cmdTask(const QString &str)
     return task.getResult();
 }
 
+void CoreSession::interrupt()
+{
+    if (wrapper && wrapper->core) {
+        rz_interrupt_set_breaked(wrapper->core->intr, true);
+    }
+}
+
 void CoreSession::showMemoryWidget()
 {
     emit showMemoryWidgetRequested();
