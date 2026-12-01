@@ -119,11 +119,6 @@ RZ_JSON_KEY(vsize);
 
 constexpr qreal markAlphaF = 0.5;
 
-RzCore *RizinWrapper::lock() const
-{
-    return core;
-}
-
 static void updateOwnedCharPtr(char *&variable, const QString &newValue)
 {
     auto data = newValue.toUtf8();
@@ -138,19 +133,6 @@ static bool regSync(RzCore *core, RzRegisterType type, bool write)
     }
     return true;
 }
-
-
-// RzCoreLocked::operator RzCore *() &
-// {
-//     return core->core;
-// }
-
-// RzCore *RzCoreLocked::operator->() &
-// {
-//     return core->core;
-// }
-
-// #define CORE_LOCK() RzCoreLocked core(this)
 
 static void cutterREventCallback(RzEvent *, int type, void *user, void *data)
 {

@@ -96,7 +96,8 @@ QVariant TypesModel::headerData(int section, Qt::Orientation, int role) const
 
 bool TypesModel::removeRows(int row, int count, const QModelIndex &parent)
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     rz_type_db_del(rz_analysis_get_type_db(core->analysis),
                    types.at(row).type.toUtf8().constData());
     beginRemoveRows(parent, row, row + count - 1);
@@ -339,7 +340,8 @@ void TypesWidget::showTypesContextMenu(const QPoint &pt)
 
 void TypesWidget::onActionExportTypesTriggered()
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     char *str = rz_core_types_as_c_all(core, true);
     if (!str) {
         return;

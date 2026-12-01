@@ -260,7 +260,8 @@ void HexdumpWidget::updateParseWindow(RVA start_address, int size)
     } else {
         // Fill the information tab hashes and entropy
         RzHashSize digestSize = 0;
-        auto core = Core()->lock();
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         const ut64 oldOffset = core->offset;
         rz_core_seek(core, start_address, true);
         const ut8 *block = core->block;

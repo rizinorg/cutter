@@ -113,7 +113,8 @@ void CallGraphView::loadCurrentGraph()
         addBlock(std::move(block), name, fcn->addr);
     };
 
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     if (global) {
         for (const auto &fcn :
              CutterRzList<RzAnalysisFunction>(rz_analysis_function_list(core->analysis))) {

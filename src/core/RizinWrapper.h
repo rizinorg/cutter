@@ -83,11 +83,6 @@ class CUTTER_EXPORT RizinWrapper : public QObject
     friend class RunScriptTask;
 
 public:
-    // To be removed =====================
-    CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
-    RzCore *lock() const;
-    // ===================================
-
     explicit RizinWrapper(QObject *parent = nullptr);
     ~RizinWrapper();
 

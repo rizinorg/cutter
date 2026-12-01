@@ -334,7 +334,8 @@ void DisassemblyContextMenu::addDebugMenu()
 
 QVector<DisassemblyContextMenu::ThingUsedHere> DisassemblyContextMenu::getThingUsedHere(RVA offset)
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     auto p = fromOwned(rz_core_analysis_name(core, offset), rz_core_analysis_name_free);
     if (!p) {
         return {};
@@ -384,7 +385,8 @@ void DisassemblyContextMenu::setCurHighlightedWord(const QString &text)
 DisassemblyContextMenu::ThingUsedHere DisassemblyContextMenu::getThingAt(ut64 address)
 {
     ThingUsedHere tuh;
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     const RzAnalysisFunction *fcn = Core()->functionAt(address);
     const RzFlagItem *flag = rz_flag_get_i(core->flags, address);
 
@@ -542,7 +544,8 @@ void DisassemblyContextMenu::aboutToShowSlot()
         structureOffsetMenu->menuAction()->setVisible(true);
         structureOffsetMenu->clear();
 
-        auto core = Core()->lock();
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         const RzTypeDB *typedb = rz_analysis_get_type_db(core->analysis);
         RzList *typeoffs = rz_type_db_get_by_offset(typedb, memDisp);
         if (typeoffs) {
@@ -960,7 +963,8 @@ void DisassemblyContextMenu::deleteFunctionTriggered() const
 
 void DisassemblyContextMenu::editFunctionTriggered()
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     EditFunctionDialog dialog(parentForDialog());
     RzAnalysisFunction *fcn = rz_analysis_get_fcn_in(core->analysis, offset, 0);
 

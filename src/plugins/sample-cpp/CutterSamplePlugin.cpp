@@ -47,7 +47,8 @@ CutterSamplePluginWidget::CutterSamplePluginWidget(MainWindow *main) : CutterDoc
 void CutterSamplePluginWidget::on_seekChanged(RVA addr)
 {
     Q_UNUSED(addr);
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     TempConfig tempConfig;
     tempConfig.set("scr.color", 0);
     QString disasm = Core()->disassembleSingleInstruction(Core()->getOffset());
@@ -57,7 +58,8 @@ void CutterSamplePluginWidget::on_seekChanged(RVA addr)
 
 void CutterSamplePluginWidget::on_buttonClicked()
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     auto fortune = fromOwned(rz_core_fortune_get_random(core));
     if (!fortune) {
         return;

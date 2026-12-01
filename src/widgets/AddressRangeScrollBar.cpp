@@ -70,7 +70,8 @@ void AddressRangeScrollBar::refreshRange()
             }
         }
     } else {
-        auto core = Core()->lock();
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         const RzPVector *mapsPtr = rz_io_maps(core->io);
         if (!mapsPtr) {
             emit hideScrollBar();

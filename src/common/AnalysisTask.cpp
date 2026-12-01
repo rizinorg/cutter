@@ -36,7 +36,8 @@ void AnalysisTask::runTask()
         emit Core()->ioModeChanged();
     }
     // Need to lock Core here, so avoid the use of Core()-> functions as much as possible
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
 
     // recursive mutex Demangle (must be before file Core()->loadFile)
     rz_config_set_b(core->config, "bin.demangle", options.demangle);

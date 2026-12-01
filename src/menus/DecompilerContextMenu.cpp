@@ -213,7 +213,8 @@ void DecompilerContextMenu::aboutToShowSlot()
             actionRenameThingHere.setText(
                     tr("Rename function %1").arg(QString(annotationHere->reference.name)));
         } else if (annotationHere->type == RZ_CODE_ANNOTATION_TYPE_GLOBAL_VARIABLE) {
-            auto core = Core()->lock();
+            auto rizin = Session()->lock();
+            RzCore *core = rizin.core();
             const RzFlagItem *flagDetails =
                     rz_flag_get_i(core->flags, annotationHere->reference.offset);
             if (flagDetails) {
@@ -230,7 +231,8 @@ void DecompilerContextMenu::aboutToShowSlot()
     if (isReference()) {
         actionCopyReferenceAddress.setVisible(true);
         const RVA referenceAddr = annotationHere->reference.offset;
-        auto core = Core()->lock();
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         const RzFlagItem *flagDetails = rz_flag_get_i(core->flags, referenceAddr);
         if (annotationHere->type == RZ_CODE_ANNOTATION_TYPE_FUNCTION_NAME) {
             actionCopyReferenceAddress.setText(tr("Copy address of %1 (%2)")
@@ -402,7 +404,8 @@ void DecompilerContextMenu::actionRenameThingHereTriggered()
     if (!annotationHere || annotationHere->type == RZ_CODE_ANNOTATION_TYPE_CONSTANT_VARIABLE) {
         return;
     }
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     bool ok;
     auto type = annotationHere->type;
     if (type == RZ_CODE_ANNOTATION_TYPE_FUNCTION_NAME) {
@@ -572,7 +575,8 @@ void DecompilerContextMenu::updateTargetMenuActions()
         action->deleteLater();
     }
     showTargetMenuActions.clear();
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     if (isReference()) {
         QString name;
         QMenu *menu = nullptr;

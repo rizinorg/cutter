@@ -268,7 +268,8 @@ void DisassemblerGraphView::loadCurrentGraph()
             }
         }
 
-        auto core = Core()->lock();
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         const std::unique_ptr<ut8[]> buf { new ut8[bbi->size] };
         if (!buf) {
             break;

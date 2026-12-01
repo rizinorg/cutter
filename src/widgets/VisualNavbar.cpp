@@ -138,7 +138,8 @@ void VisualNavbar::fetchStats()
 {
     static const ut64 blocksCount = 2048;
 
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     stats.reset(nullptr);
     auto list =
             fromOwned(rz_core_get_boundaries_select(core, "search.from", "search.to", "search.in"));

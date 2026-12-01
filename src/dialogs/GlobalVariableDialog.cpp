@@ -15,7 +15,8 @@ GlobalVariableDialog::GlobalVariableDialog(RVA offset, QWidget *parent)
     // Setup UI
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     const RzAnalysisVarGlobal *globalVariable =
             rz_analysis_var_global_get_byaddr_at(core->analysis, offset);
     if (globalVariable) {

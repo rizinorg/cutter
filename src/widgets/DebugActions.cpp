@@ -246,7 +246,8 @@ DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main)
 
 void DebugActions::setButtonVisibleIfMainExists()
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     // if main is not a flag we hide the continue until main button
     if (!rz_flag_get(core->flags, "sym.main") && !rz_flag_get(core->flags, "main")) {
         actionContinueUntilMain->setVisible(false);
@@ -269,7 +270,8 @@ void DebugActions::showDebugWarning()
 
 void DebugActions::continueUntilMain()
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     const RzFlagItem *mainFlag = rz_flag_get(core->flags, "sym.main");
     if (!mainFlag) {
         mainFlag = rz_flag_get(core->flags, "main");

@@ -201,7 +201,8 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetCon
             mmio_lookup_context_t mmioCtx;
             mmioCtx.selected = ctx.word;
             mmioCtx.mmioAddress = RVA_INVALID;
-            auto core = Core()->lock();
+            auto rizin = Session()->lock();
+            RzCore *core = rizin.core();
             const RzPlatformTarget *archTarget = rz_analysis_get_arch_target(core->analysis);
             if (archTarget && archTarget->profile) {
                 ht_up_foreach(archTarget->profile->registers_mmio, lookupMmioAddrCb, &mmioCtx);

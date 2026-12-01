@@ -652,7 +652,8 @@ bool MainWindow::openProject(const QString &file)
     RzProjectErr err;
     RzList *res = rz_list_new();
     {
-        auto core = Core()->lock();
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         err = rz_project_load_file(core, file.toUtf8().constData(), true, res);
     }
     if (err != RZ_PROJECT_ERR_SUCCESS) {
@@ -1235,7 +1236,8 @@ void MainWindow::updateHistoryMenu(QMenu *menu, bool redo)
 
     RzListIter *it;
     RzCoreSeekItem *undo;
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     const RzList *list = rz_core_seek_list(core);
 
     bool history = true;

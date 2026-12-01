@@ -538,7 +538,8 @@ const QColor Configuration::getColor(const QString &name) const
 
 void Configuration::setColorTheme(const QString &theme)
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     if (theme == "default") {
         rz_cons_pal_init(core->cons->context);
         s.setValue("theme", "default");

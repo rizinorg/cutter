@@ -240,7 +240,8 @@ QVariant FunctionModel::data(const QModelIndex &index, int role) const
                 Core()->getDisassemblyPreview(function.offset, kMaxTooltipDisasmPreviewLines);
         QStringList summary {};
         {
-            auto core = Core()->lock();
+            auto rizin = Session()->lock();
+            RzCore *core = rizin.core();
             auto seeker = Core()->seekTemp(function.offset);
             auto strings = fromOwnedCharPtr(rz_core_print_disasm_strings(
                     core, RZ_CORE_DISASM_STRINGS_MODE_FUNCTION, 0, nullptr));
@@ -629,7 +630,8 @@ void FunctionsWidget::refreshTree()
                 }
 
                 functionModel->mainAdress = RVA_INVALID;
-                auto core = Core()->lock();
+                auto rizin = Session()->lock();
+                RzCore *core = rizin.core();
                 const RzBinFile *bf = rz_bin_cur(core->bin);
                 if (bf) {
                     const RzBinAddr *binmain =
