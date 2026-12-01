@@ -6,8 +6,7 @@
 
     <primitive-type name="bool"/>
 
-    <object-type name="CutterCore">
-    </object-type>
+    <object-type name="RizinWrapper" />
     <object-type name="Configuration" />
     <object-type name="MainWindow" >
         <enum-type name="MenuType" />

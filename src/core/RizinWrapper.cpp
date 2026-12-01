@@ -5,6 +5,7 @@
 #include "common/Json.h"
 // #include "common/RizinTask.h"
 #include "common/TempConfig.h"
+#include "sessions/Session.h"
 // #include "dialogs/IntervalDialog.h" // IWYU pragma: keep
 // #include "dialogs/MarkDialog.h"
 
@@ -187,6 +188,11 @@ void RizinWrapper::setDebugStateProvider(std::function<bool()> currentlyDebuggin
 {
     this->currentlyDebuggingCb = std::move(currentlyDebuggingCb);
     this->currentlyEmulatingCb = std::move(currentlyEmulatingCb);
+}
+
+RizinWrapper *RizinWrapper::instance()
+{
+    return Session::instance()->getWrapper();
 }
 
 void *RizinWrapper::handleSleepBegin()

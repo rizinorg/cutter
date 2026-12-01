@@ -84,6 +84,9 @@ public:
     explicit RizinWrapper(QObject *parent = nullptr);
     ~RizinWrapper();
 
+    CUTTER_DEPRECATED("Only for the legacy cutter.core() Python API, will be removed")
+    static RizinWrapper *instance();
+
     void initialize(bool loadPlugins = true);
     void setDebugStateProvider(std::function<bool()> currentlyDebuggingCb,
                                std::function<bool()> currentlyEmulatingCb);
