@@ -8,7 +8,7 @@
 #include <QDebug>
 #include <QJsonArray>
 
-AnalysisTask::AnalysisTask(CoreSession *session) : AsyncTask(), session(session) {}
+AnalysisTask::AnalysisTask(Session *session) : AsyncTask(), session(session) {}
 
 AnalysisTask::~AnalysisTask() {}
 

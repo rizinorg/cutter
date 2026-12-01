@@ -1,33 +1,19 @@
-#include "DynamicSession.h"
+#include "DebugController.h"
 
 #include "RizinTask.h"
 #include "RizinWrapper.h"
+#include "Session.h"
 #include "dialogs/RizinTaskDialog.h"
 
-static DynamicSession *session = nullptr;
-
-DynamicSession *DynamicSession::instance()
+DebugController::DebugController(Session *session) : QObject(session), session(session)
 {
-    if (!session) {
-        session = new DynamicSession();
-    }
-    return session;
+    session->wrapper->setDebugStateProvider([this]() { return this->currentlyDebugging; },
+                                            [this]() { return this->currentlyEmulating; });
 }
 
-RizinWrapper *DynamicSession::getWrapper() const
+void DebugController::setCurrentDebugThread(int tid)
 {
-    return wrapper;
-}
-
-DynamicSession::DynamicSession(QObject *parent) : CoreSession(parent)
-{
-    wrapper->setDebugStateProvider([this]() { return this->currentlyDebugging; },
-                                   [this]() { return this->currentlyEmulating; });
-}
-
-void DynamicSession::setCurrentDebugThread(int tid)
-{
-    if (!asyncTask(
+    if (!session->asyncTask(
                 [=](RzCore *core) {
                     rz_debug_select(core->dbg, core->dbg->pid, tid);
                     return (void *)nullptr;
@@ -39,9 +25,9 @@ void DynamicSession::setCurrentDebugThread(int tid)
     emit debugTaskStateChanged();
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
-        emit wrapper->registersChanged();
-        emit refreshCodeViews();
-        emit wrapper->stackChanged();
+        emit session->wrapper->registersChanged();
+        emit session->refreshCodeViews();
+        emit session->wrapper->stackChanged();
         syncAndSeekProgramCounter();
         emit switchedThread();
         emit debugTaskStateChanged();
@@ -50,10 +36,10 @@ void DynamicSession::setCurrentDebugThread(int tid)
     debugTask->startTask();
 }
 
-void DynamicSession::setCurrentDebugProcess(int pid)
+void DebugController::setCurrentDebugProcess(int pid)
 {
     if (!currentlyDebugging
-        || !asyncTask(
+        || !session->asyncTask(
                 [=](RzCore *core) {
                     rz_debug_select(core->dbg, pid, core->dbg->tid);
                     core->dbg->main_pid = pid;
@@ -66,10 +52,10 @@ void DynamicSession::setCurrentDebugProcess(int pid)
     emit debugTaskStateChanged();
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
-        emit wrapper->registersChanged();
-        emit refreshCodeViews();
-        emit wrapper->stackChanged();
-        emit wrapper->flagsChanged();
+        emit session->wrapper->registersChanged();
+        emit session->refreshCodeViews();
+        emit session->wrapper->stackChanged();
+        emit session->wrapper->flagsChanged();
         syncAndSeekProgramCounter();
         emit switchedProcess();
         emit debugTaskStateChanged();
@@ -78,17 +64,17 @@ void DynamicSession::setCurrentDebugProcess(int pid)
     debugTask->startTask();
 }
 
-void DynamicSession::startDebug()
+void DebugController::startDebug()
 {
     {
-        auto rizin = lock();
+        auto rizin = session->lock();
         if (!currentlyDebugging) {
             offsetPriorDebugging = rizin->getOffset();
         }
         currentlyOpenFile = rizin->getConfig("file.path");
     }
 
-    if (!asyncTask(
+    if (!session->asyncTask(
                 [](RzCore *core) {
                     rz_core_file_reopen_debug(core, "");
                     return nullptr;
@@ -103,15 +89,15 @@ void DynamicSession::startDebug()
         delete debugTaskDialog;
         debugTask.reset();
 
-        emit wrapper->registersChanged();
+        emit session->wrapper->registersChanged();
         if (!currentlyDebugging) {
-            LOCK(this, { rizin->setConfig("asm.flags", false); });
+            LOCK(session, { rizin->setConfig("asm.flags", false); });
             currentlyDebugging = true;
             emit toggleDebugView();
-            emit refreshCodeViews();
+            emit session->refreshCodeViews();
         }
 
-        emit wrapper->stackChanged();
+        emit session->wrapper->stackChanged();
         emit codeRebased();
         emit debugTaskStateChanged();
     });
@@ -125,15 +111,15 @@ void DynamicSession::startDebug()
     debugTask->startTask();
 }
 
-void DynamicSession::startEmulation()
+void DebugController::startEmulation()
 {
     if (!currentlyDebugging) {
-        auto rizin = lock();
+        auto rizin = session->lock();
         offsetPriorDebugging = rizin->getOffset();
     }
 
     // clear registers, init esil state, stack, progcounter at current seek
-    asyncTask(
+    session->asyncTask(
             [&](RzCore *core) {
                 rz_core_analysis_esil_reinit(core);
                 rz_core_analysis_esil_init_mem(core, nullptr, UT64_MAX, UT32_MAX);
@@ -150,7 +136,7 @@ void DynamicSession::startEmulation()
 
         if (!currentlyDebugging || !currentlyEmulating) {
             {
-                auto rizin = lock();
+                auto rizin = session->lock();
                 // prevent register flags from appearing during debug/emul
                 rizin->setConfig("asm.flags", false);
                 // allows to view self-modifying code changes or other binary changes
@@ -162,10 +148,10 @@ void DynamicSession::startEmulation()
             emit toggleDebugView();
         }
 
-        emit wrapper->registersChanged();
-        emit wrapper->stackChanged();
+        emit session->wrapper->registersChanged();
+        emit session->wrapper->stackChanged();
         emit codeRebased();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
@@ -178,15 +164,15 @@ void DynamicSession::startEmulation()
     debugTask->startTask();
 }
 
-void DynamicSession::attachRemote(const QString &uri)
+void DebugController::attachRemote(const QString &uri)
 {
     if (!currentlyDebugging) {
-        auto rizin = lock();
+        auto rizin = session->lock();
         offsetPriorDebugging = rizin->getOffset();
     }
 
     // connect to a debugger with the given plugin
-    if (!asyncTask(
+    if (!session->asyncTask(
                 [&](RzCore *core) {
                     rz_config_set_b(core->config, "cfg.debug", true);
                     rz_core_file_reopen_remote_debug(core, uri.toStdString().c_str(), 0);
@@ -204,7 +190,7 @@ void DynamicSession::attachRemote(const QString &uri)
         // Check if we actually connected
         bool connected = false;
         {
-            auto rizin = lock();
+            auto rizin = session->lock();
             const RzList *descs = rz_id_storage_list(rizin.core()->io->files);
             RzListIter *it;
             RzIODesc *desc;
@@ -216,7 +202,7 @@ void DynamicSession::attachRemote(const QString &uri)
             }
             pcValue = rizin->getProgramCounterValue();
         }
-        seekAndShow(pcValue);
+        session->seekAndShow(pcValue);
 
         if (!connected) {
             emit attachedRemote(false);
@@ -224,10 +210,10 @@ void DynamicSession::attachRemote(const QString &uri)
             return;
         }
 
-        emit wrapper->registersChanged();
+        emit session->wrapper->registersChanged();
         if (!currentlyDebugging || !currentlyEmulating) {
             // prevent register flags from appearing during debug/emul
-            LOCK(this, { rizin->setConfig("asm.flags", false); });
+            LOCK(session, { rizin->setConfig("asm.flags", false); });
             currentlyDebugging = true;
             emit toggleDebugView();
         }
@@ -247,14 +233,14 @@ void DynamicSession::attachRemote(const QString &uri)
     debugTask->startTask();
 }
 
-void DynamicSession::attachDebug(int pid)
+void DebugController::attachDebug(int pid)
 {
     if (!currentlyDebugging) {
-        auto rizin = lock();
+        auto rizin = session->lock();
         offsetPriorDebugging = rizin->getOffset();
     }
 
-    if (!asyncTask(
+    if (!session->asyncTask(
                 [&](RzCore *core) {
                     // cannot use setConfig because core is
                     // already locked, which causes a deadlock
@@ -280,7 +266,7 @@ void DynamicSession::attachDebug(int pid)
         syncAndSeekProgramCounter();
         if (!currentlyDebugging || !currentlyEmulating) {
             {
-                auto rizin = lock();
+                auto rizin = session->lock();
                 // prevent register flags from appearing during debug/emul
                 rizin->setConfig("asm.flags", false);
                 currentlyOpenFile = rizin->getConfig("file.path");
@@ -303,13 +289,13 @@ void DynamicSession::attachDebug(int pid)
     debugTask->startTask();
 }
 
-void DynamicSession::suspendDebug()
+void DebugController::suspendDebug()
 {
     debugTask->breakTask();
     debugTask->joinTask();
 }
 
-void DynamicSession::stopDebug()
+void DebugController::stopDebug()
 {
     if (!currentlyDebugging) {
         return;
@@ -325,7 +311,7 @@ void DynamicSession::stopDebug()
     emit debugTaskStateChanged();
 
     {
-        auto rizin = lock();
+        auto rizin = session->lock();
         auto core = rizin.core();
         if (currentlyEmulating) {
             rz_core_analysis_esil_init_mem_del(core, nullptr, UT64_MAX, UT32_MAX);
@@ -348,25 +334,25 @@ void DynamicSession::stopDebug()
     syncAndSeekProgramCounter();
     emit codeRebased();
     emit toggleDebugView();
-    offsetPriorDebugging = LOCK(this, { return rizin->getOffset(); });
+    offsetPriorDebugging = LOCK(session, { return rizin->getOffset(); });
     emit debugTaskStateChanged();
 }
 
-void DynamicSession::syncAndSeekProgramCounter()
+void DebugController::syncAndSeekProgramCounter()
 {
-    const RVA offset = LOCK(this, { return rizin->getProgramCounterValue(); });
-    seekAndShow(offset);
-    emit wrapper->registersChanged();
+    const RVA offset = LOCK(session, { return rizin->getProgramCounterValue(); });
+    session->seekAndShow(offset);
+    emit session->wrapper->registersChanged();
 }
 
-void DynamicSession::continueDebug()
+void DebugController::continueDebug()
 {
     if (!currentlyDebugging) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_esil_step(core, UT64_MAX, "0", nullptr, false);
                         rz_core_reg_update_flags(core);
@@ -376,7 +362,7 @@ void DynamicSession::continueDebug()
             return;
         }
     } else {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_debug_continue(core->dbg);
                         return nullptr;
@@ -390,21 +376,21 @@ void DynamicSession::continueDebug()
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
     debugTask->startTask();
 }
 
-void DynamicSession::continueBackDebug()
+void DebugController::continueBackDebug()
 {
     if (!currentlyDebugging) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_esil_continue_back(core);
                         rz_core_reg_update_flags(core);
@@ -414,7 +400,7 @@ void DynamicSession::continueBackDebug()
             return;
         }
     } else {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_debug_continue_back(core->dbg);
                         return nullptr;
@@ -428,21 +414,21 @@ void DynamicSession::continueBackDebug()
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
     debugTask->startTask();
 }
 
-void DynamicSession::continueUntilDebug(ut64 offset)
+void DebugController::continueUntilDebug(ut64 offset)
 {
     if (!currentlyDebugging) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [=](RzCore *core) {
                         rz_core_esil_step(core, offset, nullptr, nullptr, false);
                         rz_core_reg_update_flags(core);
@@ -452,7 +438,7 @@ void DynamicSession::continueUntilDebug(ut64 offset)
             return;
         }
     } else {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [=](RzCore *core) {
                         rz_core_debug_continue_until(core, offset);
                         return nullptr;
@@ -465,20 +451,20 @@ void DynamicSession::continueUntilDebug(ut64 offset)
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
     debugTask->startTask();
 }
 
-void DynamicSession::continueUntilCall()
+void DebugController::continueUntilCall()
 {
     if (!currentlyDebugging) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_analysis_continue_until_call(core);
                         return nullptr;
@@ -487,7 +473,7 @@ void DynamicSession::continueUntilCall()
             return;
         }
     } else {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_debug_step_one(core, 0);
                         return nullptr;
@@ -501,21 +487,21 @@ void DynamicSession::continueUntilCall()
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
     debugTask->startTask();
 }
 
-void DynamicSession::continueUntilSyscall()
+void DebugController::continueUntilSyscall()
 {
     if (!currentlyDebugging) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_analysis_continue_until_syscall(core);
                         return nullptr;
@@ -524,7 +510,7 @@ void DynamicSession::continueUntilSyscall()
             return;
         }
     } else {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_interrupt_break_push(
                                 core->intr,
@@ -545,21 +531,21 @@ void DynamicSession::continueUntilSyscall()
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
     debugTask->startTask();
 }
 
-void DynamicSession::stepDebug()
+void DebugController::stepDebug()
 {
     if (!currentlyDebugging) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_esil_step(core, UT64_MAX, nullptr, nullptr, false);
                         rz_core_reg_update_flags(core);
@@ -569,7 +555,7 @@ void DynamicSession::stepDebug()
             return;
         }
     } else {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_debug_step_one(core, 1);
                         return nullptr;
@@ -583,21 +569,21 @@ void DynamicSession::stepDebug()
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
     debugTask->startTask();
 }
 
-void DynamicSession::stepOverDebug()
+void DebugController::stepOverDebug()
 {
     if (!currentlyDebugging) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [&](RzCore *core) {
                         rz_core_analysis_esil_step_over(core);
                         return nullptr;
@@ -606,7 +592,7 @@ void DynamicSession::stepOverDebug()
             return;
         }
     } else {
-        asyncTask(
+        session->asyncTask(
                 [](RzCore *core) {
                     rz_core_debug_step_over(core, 1);
                     rz_core_dbg_follow_seek_register(core);
@@ -619,21 +605,21 @@ void DynamicSession::stepOverDebug()
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
     debugTask->startTask();
 }
 
-void DynamicSession::stepOutDebug()
+void DebugController::stepOutDebug()
 {
     if (!currentlyDebugging) {
         return;
     }
 
     emit debugTaskStateChanged();
-    asyncTask(
+    session->asyncTask(
             [](RzCore *core) {
                 rz_core_debug_step_until_frame(core);
                 rz_core_dbg_follow_seek_register(core);
@@ -644,21 +630,21 @@ void DynamicSession::stepOutDebug()
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
     debugTask->startTask();
 }
 
-void DynamicSession::stepBackDebug()
+void DebugController::stepBackDebug()
 {
     if (!currentlyDebugging) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_esil_step_back(core);
                         rz_core_reg_update_flags(core);
@@ -668,7 +654,7 @@ void DynamicSession::stepBackDebug()
             return;
         }
     } else {
-        asyncTask(
+        session->asyncTask(
                 [](RzCore *core) {
                     rz_core_debug_step_back(core, 1);
                     rz_core_dbg_follow_seek_register(core);
@@ -681,17 +667,17 @@ void DynamicSession::stepBackDebug()
     connect(debugTask.get(), &RizinTask::finished, this, [this]() {
         debugTask.reset();
         syncAndSeekProgramCounter();
-        emit refreshCodeViews();
+        emit session->refreshCodeViews();
         emit debugTaskStateChanged();
     });
 
     debugTask->startTask();
 }
 
-QStringList DynamicSession::getDebugPlugins()
+QStringList DebugController::getDebugPlugins()
 {
     QStringList plugins;
-    auto rizin = lock();
+    auto rizin = session->lock();
     CutterHtSP<RzDebugPlugin>(rizin.core()->dbg->plugins)
             .ForEach([&plugins](const char * /*k*/, const RzDebugPlugin *plugin) {
                 plugins << plugin->name;
@@ -700,26 +686,26 @@ QStringList DynamicSession::getDebugPlugins()
     return plugins;
 }
 
-QString DynamicSession::getActiveDebugPlugin()
+QString DebugController::getActiveDebugPlugin()
 {
-    auto rizin = lock();
+    auto rizin = session->lock();
     return rizin->getConfig("dbg.backend");
 }
 
-void DynamicSession::setDebugPlugin(const QString &plugin)
+void DebugController::setDebugPlugin(const QString &plugin)
 {
-    auto rizin = lock();
+    auto rizin = session->lock();
     rizin->setConfig("dbg.backend", plugin);
 }
 
-void DynamicSession::startTraceSession()
+void DebugController::startTraceSession()
 {
     if (!currentlyDebugging || currentlyTracing) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_analysis_esil_trace_start(core);
                         return nullptr;
@@ -728,7 +714,7 @@ void DynamicSession::startTraceSession()
             return;
         }
     } else {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         core->dbg->session = rz_debug_session_new();
                         rz_debug_add_checkpoint(core->dbg);
@@ -757,7 +743,7 @@ void DynamicSession::startTraceSession()
     debugTask->startTask();
 }
 
-bool DynamicSession::isDebugTaskInProgress()
+bool DebugController::isDebugTaskInProgress()
 {
     if (debugTask) {
         return true;
@@ -766,14 +752,14 @@ bool DynamicSession::isDebugTaskInProgress()
     return false;
 }
 
-void DynamicSession::stopTraceSession()
+void DebugController::stopTraceSession()
 {
     if (!currentlyDebugging || !currentlyTracing) {
         return;
     }
 
     if (currentlyEmulating) {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_core_analysis_esil_trace_stop(core);
                         return nullptr;
@@ -782,7 +768,7 @@ void DynamicSession::stopTraceSession()
             return;
         }
     } else {
-        if (!asyncTask(
+        if (!session->asyncTask(
                     [](RzCore *core) {
                         rz_debug_session_free(core->dbg->session);
                         core->dbg->session = nullptr;
@@ -811,31 +797,31 @@ void DynamicSession::stopTraceSession()
     debugTask->startTask();
 }
 
-bool DynamicSession::isCurrentlyDebugging() const
+bool DebugController::isCurrentlyDebugging() const
 {
     return currentlyDebugging;
 }
 
-bool DynamicSession::isCurrentlyEmulating() const
+bool DebugController::isCurrentlyEmulating() const
 {
     return currentlyEmulating;
 }
 
-bool DynamicSession::isCurrentlyRemoteDebugging() const
+bool DebugController::isCurrentlyRemoteDebugging() const
 {
     return currentlyRemoteDebugging;
 }
-bool DynamicSession::isCurrentlyTracing() const
+bool DebugController::isCurrentlyTracing() const
 {
     return currentlyTracing;
 }
 
-bool DynamicSession::isRedirectableDebugee()
+bool DebugController::isRedirectableDebugee()
 {
     if (!currentlyDebugging || currentlyAttachedToPID != -1) {
         return false;
     }
-    auto rizin = lock();
+    auto rizin = session->lock();
     // We are only able to redirect locally debugged unix processes
     return rizin->hasLocalUnixDebuggerIO();
 }

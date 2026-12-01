@@ -94,7 +94,7 @@ AnalysisOptionsWidget::AnalysisOptionsWidget(PreferencesDialog *dialog)
     connect(ui->preludeLineEdit, &QLineEdit::textChanged, this,
             &AnalysisOptionsWidget::updateAnalysisPrelude);
 
-    Session()->connect(&DynamicSession::analysisOptionsChanged, this,
+    Session()->connect(&Session::analysisOptionsChanged, this,
                        &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
 
     updateAnalysisOptionsFromVars();
@@ -153,9 +153,9 @@ void AnalysisOptionsWidget::createAnalysisInOptionsList()
 
 void AnalysisOptionsWidget::analysisOptionsChanged() const
 {
-    Session()->disconnect(&DynamicSession::analysisOptionsChanged, this,
+    Session()->disconnect(&Session::analysisOptionsChanged, this,
                           &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
     Session()->triggerAnalysisOptionsChanged();
-    Session()->connect(&DynamicSession::analysisOptionsChanged, this,
+    Session()->connect(&Session::analysisOptionsChanged, this,
                        &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
 }

@@ -6,7 +6,7 @@
 
 TempConfig::TempConfig() : TempConfig(Session()) {}
 
-TempConfig::TempConfig(CoreSession *session) : session(session) {}
+TempConfig::TempConfig(Session *session) : session(session) {}
 
 TempConfig::~TempConfig()
 {

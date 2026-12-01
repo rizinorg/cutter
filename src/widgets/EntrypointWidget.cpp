@@ -14,8 +14,8 @@ EntrypointWidget::EntrypointWidget(MainWindow *main)
 
     setScrollMode();
 
-    Session()->connect(&DynamicSession::codeRebased, this, &EntrypointWidget::fillEntrypoint);
-    Session()->connect(&DynamicSession::refreshAll, this, &EntrypointWidget::fillEntrypoint);
+    Session()->connect(&DebugController::codeRebased, this, &EntrypointWidget::fillEntrypoint);
+    Session()->connect(&Session::refreshAll, this, &EntrypointWidget::fillEntrypoint);
     connect(ui->entrypointTreeWidget, &QTreeWidget::itemDoubleClicked, this,
             &EntrypointWidget::onEntrypointTreeWidgetItemDoubleClicked);
 }

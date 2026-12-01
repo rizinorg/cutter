@@ -137,7 +137,8 @@ bool DisassemblyPreview::showTooltip(QWidget *parent, const QPoint &globalPos,
     }
 
     if (Config()->getShowVarTooltips()
-        && (Session()->isCurrentlyDebugging() || Session()->isCurrentlyEmulating())
+        && (Session()->debug()->isCurrentlyDebugging()
+            || Session()->debug()->isCurrentlyEmulating())
         && !isWordEmpty) {
         auto ta = DisHlp::resolveTarget(ctx, DisHlp::Debug);
         if (ta.type != DisHlp::TargetType::None

@@ -9,7 +9,7 @@
 #include "common/CutterLayout.h"
 #include "common/IOModesController.h"
 #include "common/InitialOptions.h"
-#include "sessions/DynamicSession.h"
+#include "sessions/Session.h"
 
 #include <QList>
 #include <QMainWindow>
@@ -240,7 +240,7 @@ private slots:
     void setAvailableIOModeOptions();
 
 private:
-    DynamicSession *session;
+    Session *session;
 
     bool tabsOnTop;
     ut64 hexdumpTopOffset;

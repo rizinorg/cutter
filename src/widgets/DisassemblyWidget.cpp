@@ -9,7 +9,7 @@
 #include "common/TempConfig.h"
 #include "core/MainWindow.h"
 #include "menus/DisassemblyContextMenu.h"
-#include "sessions/DynamicSession.h"
+#include "sessions/Session.h"
 #include "shortcuts/ShortcutManager.h"
 #include "widgets/AddressRangeScrollBar.h"
 
@@ -140,8 +140,8 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
     Session()->connect(&RizinWrapper::functionsChanged, this, refresh);
     Session()->connect(&RizinWrapper::functionRenamed, this, refresh);
     Session()->connect(&RizinWrapper::varsChanged, this, refresh);
-    Session()->connect(&DynamicSession::asmOptionsChanged, this, refresh);
-    Session()->connect(&DynamicSession::refreshCodeViews, this, [this] {
+    Session()->connect(&Session::asmOptionsChanged, this, refresh);
+    Session()->connect(&Session::refreshCodeViews, this, [this] {
         breakpointsDirty = true;
         refreshDisasm();
     });
@@ -155,7 +155,7 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
     connect(Config(), &Configuration::fontsUpdated, this, &DisassemblyWidget::fontsUpdatedSlot);
     connect(Config(), &Configuration::colorsUpdated, this, &DisassemblyWidget::colorsUpdatedSlot);
 
-    Session()->connect(&DynamicSession::refreshAll, this, [this]() {
+    Session()->connect(&Session::refreshAll, this, [this]() {
         // just in case if breakpoints were changed via rizin console
         breakpointsDirty = true;
         refreshDisasm(seekable->getOffset());

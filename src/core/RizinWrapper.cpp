@@ -201,6 +201,13 @@ void RizinWrapper::handleSleepEnd(void *bed)
     }
 }
 
+void RizinWrapper::interrupt()
+{
+    if (core) {
+        rz_interrupt_set_breaked(core->intr, true);
+    }
+}
+
 RizinWrapper::~RizinWrapper()
 {
     rz_core_task_sync_end(&core->tasks);

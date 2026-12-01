@@ -48,7 +48,7 @@ DisassemblerGraphView::DisassemblerGraphView(QWidget *parent, CutterSeekable *se
     connect(Config(), &Configuration::colorsUpdated, this,
             &DisassemblerGraphView::setTooltipStylesheet);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &DisassemblerGraphView::refreshView);
+    Session()->connect(&Session::refreshAll, this, &DisassemblerGraphView::refreshView);
     Session()->connect(&RizinWrapper::commentsChanged, this, &DisassemblerGraphView::refreshView);
     Session()->connect(&RizinWrapper::functionRenamed, this, &DisassemblerGraphView::refreshView);
     Session()->connect(&RizinWrapper::flagsChanged, this, &DisassemblerGraphView::refreshView);
@@ -59,10 +59,8 @@ DisassemblerGraphView::DisassemblerGraphView(QWidget *parent, CutterSeekable *se
     Session()->connect(&RizinWrapper::breakpointsChanged, this,
                        &DisassemblerGraphView::refreshView);
     Session()->connect(&RizinWrapper::functionsChanged, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&DynamicSession::asmOptionsChanged, this,
-                       &DisassemblerGraphView::refreshView);
-    Session()->connect(&DynamicSession::refreshCodeViews, this,
-                       &DisassemblerGraphView::refreshView);
+    Session()->connect(&Session::asmOptionsChanged, this, &DisassemblerGraphView::refreshView);
+    Session()->connect(&Session::refreshCodeViews, this, &DisassemblerGraphView::refreshView);
 
     connectSeekChanged(false);
 

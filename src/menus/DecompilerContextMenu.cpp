@@ -179,7 +179,7 @@ void DecompilerContextMenu::aboutToShowSlot()
     setupBreakpointsInLineMenu();
 
     // Only show debug options if we are currently debugging
-    debugMenu->menuAction()->setVisible(Session()->isCurrentlyDebugging());
+    debugMenu->menuAction()->setVisible(Session()->debug()->isCurrentlyDebugging());
 
     const bool hasBreakpoint = !this->availableBreakpoints.isEmpty();
     const int numberOfBreakpoints = this->availableBreakpoints.size();
@@ -533,7 +533,7 @@ void DecompilerContextMenu::actionAdvancedBreakpointTriggered()
 
 void DecompilerContextMenu::actionContinueUntilTriggered() const
 {
-    Session()->continueUntilDebug(offset);
+    Session()->debug()->continueUntilDebug(offset);
 }
 
 void DecompilerContextMenu::actionSetPCTriggered() const

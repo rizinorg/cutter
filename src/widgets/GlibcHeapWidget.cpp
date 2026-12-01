@@ -29,8 +29,8 @@ GlibcHeapWidget::GlibcHeapWidget(MainWindow *main, QWidget *parent)
     chunkInfoAction = new QAction(tr("Detailed Chunk Info"), this);
     binInfoAction = new QAction(tr("Bins Info"), this);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &GlibcHeapWidget::updateContents);
-    Session()->connect(&DynamicSession::debugTaskStateChanged, this,
+    Session()->connect(&Session::refreshAll, this, &GlibcHeapWidget::updateContents);
+    Session()->connect(&DebugController::debugTaskStateChanged, this,
                        &GlibcHeapWidget::updateContents);
     connect(viewHeap, &QAbstractItemView::doubleClicked, this, &GlibcHeapWidget::onDoubleClicked);
     connect<void (QComboBox::*)(int)>(arenaSelectorView, &QComboBox::currentIndexChanged, this,
@@ -90,7 +90,7 @@ void GlibcHeapWidget::onArenaSelected(int index)
 
 void GlibcHeapWidget::updateContents()
 {
-    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->isDebugTaskInProgress()) {
+    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->debug()->isDebugTaskInProgress()) {
         return;
     }
 

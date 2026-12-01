@@ -21,7 +21,7 @@ RegistersWidget::RegistersWidget(MainWindow *main)
     registerLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     ui->verticalLayout->addLayout(registerLayout);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &RegistersWidget::updateContents);
+    Session()->connect(&Session::refreshAll, this, &RegistersWidget::updateContents);
     Session()->connect(&RizinWrapper::registersChanged, this, &RegistersWidget::updateContents);
     connect(ui->configureProfileBtn, &QPushButton::clicked, this,
             &RegistersWidget::configureRegProfileClicked);

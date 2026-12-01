@@ -86,7 +86,7 @@ DecompilerWidget::DecompilerWidget(MainWindow *main)
     ui->progressLabel->setVisible(false);
     doRefresh();
 
-    Session()->connect(&DynamicSession::refreshAll, this, &DecompilerWidget::doRefresh);
+    Session()->connect(&Session::refreshAll, this, &DecompilerWidget::doRefresh);
     Session()->connect(&RizinWrapper::functionRenamed, this, &DecompilerWidget::doRefresh);
     Session()->connect(&RizinWrapper::varsChanged, this, &DecompilerWidget::doRefresh);
     Session()->connect(&RizinWrapper::functionsChanged, this, &DecompilerWidget::doRefresh);
@@ -95,7 +95,7 @@ DecompilerWidget::DecompilerWidget(MainWindow *main)
     Session()->connect(&RizinWrapper::commentsChanged, this, &DecompilerWidget::refreshIfChanged);
     Session()->connect(&RizinWrapper::instructionChanged, this,
                        &DecompilerWidget::refreshIfChanged);
-    Session()->connect(&DynamicSession::refreshCodeViews, this, &DecompilerWidget::doRefresh);
+    Session()->connect(&Session::refreshCodeViews, this, &DecompilerWidget::doRefresh);
 
     // Esc to seek backward
     QAction *seekPrevAction = Shortcuts()->makeAction("General.seekPrev", this);

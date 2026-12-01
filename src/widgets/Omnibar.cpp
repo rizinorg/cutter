@@ -70,8 +70,8 @@ Omnibar::Omnibar(MainWindow *main, QWidget *parent)
     this->installEventFilter(this);
 
     Session()->connect(&RizinWrapper::flagsChanged, this, &Omnibar::refresh);
-    Session()->connect(&DynamicSession::codeRebased, this, &Omnibar::refresh);
-    Session()->connect(&DynamicSession::refreshAll, this, &Omnibar::refresh);
+    Session()->connect(&DebugController::codeRebased, this, &Omnibar::refresh);
+    Session()->connect(&Session::refreshAll, this, &Omnibar::refresh);
 }
 
 bool Omnibar::eventFilter(QObject *obj, QEvent *event)

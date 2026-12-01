@@ -3,7 +3,7 @@
 #include "Cutter.h"
 #include "TempConfig.h"
 
-CommandTask::CommandTask(CoreSession *session, const QString &cmd, ColorMode colorMode)
+CommandTask::CommandTask(Session *session, const QString &cmd, ColorMode colorMode)
     : session(session), cmd(cmd), colorMode(colorMode)
 {
 }

@@ -256,9 +256,9 @@ CommentsWidget::CommentsWidget(MainWindow *main)
     connect(this, &QWidget::customContextMenuRequested, this,
             &CommentsWidget::showTitleContextMenu);
 
-    Session()->connect(&DynamicSession::codeRebased, this, &CommentsWidget::refreshTree);
+    Session()->connect(&DebugController::codeRebased, this, &CommentsWidget::refreshTree);
     Session()->connect(&RizinWrapper::commentsChanged, this, &CommentsWidget::refreshTree);
-    Session()->connect(&DynamicSession::refreshAll, this, &CommentsWidget::refreshTree);
+    Session()->connect(&Session::refreshAll, this, &CommentsWidget::refreshTree);
 }
 
 CommentsWidget::~CommentsWidget() {}

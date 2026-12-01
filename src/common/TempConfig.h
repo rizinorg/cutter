@@ -7,7 +7,7 @@
 #include <QString>
 #include <QVariant>
 
-class CoreSession;
+class Session;
 
 /**
  * @brief Class for temporary modifying Rizin `e` configuration.
@@ -32,7 +32,7 @@ public:
      * @brief Modifies the configuration of the current session
      */
     TempConfig();
-    explicit TempConfig(CoreSession *session);
+    explicit TempConfig(Session *session);
     ~TempConfig();
 
     TempConfig &set(const QString &key, const QString &value);
@@ -43,7 +43,7 @@ public:
 private:
     TempConfig(const TempConfig &) = delete;
     TempConfig &operator=(const TempConfig &) = delete;
-    CoreSession *const session;
+    Session *const session;
     QMap<QString, QVariant> resetValues;
 };
 

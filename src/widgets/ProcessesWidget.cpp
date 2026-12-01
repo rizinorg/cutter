@@ -41,12 +41,12 @@ ProcessesWidget::ProcessesWidget(MainWindow *main)
 
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, modelFilter,
             &ProcessesFilterModel::setFilterWildcard);
-    Session()->connect(&DynamicSession::refreshAll, this, &ProcessesWidget::updateContents);
+    Session()->connect(&Session::refreshAll, this, &ProcessesWidget::updateContents);
     Session()->connect(&RizinWrapper::registersChanged, this, &ProcessesWidget::updateContents);
-    Session()->connect(&DynamicSession::debugTaskStateChanged, this,
+    Session()->connect(&DebugController::debugTaskStateChanged, this,
                        &ProcessesWidget::updateContents);
     // Seek doesn't necessarily change when switching processes
-    Session()->connect(&DynamicSession::switchedProcess, this, &ProcessesWidget::updateContents);
+    Session()->connect(&DebugController::switchedProcess, this, &ProcessesWidget::updateContents);
     connect(Config(), &Configuration::fontsUpdated, this, &ProcessesWidget::fontsUpdatedSlot);
     connect(ui->viewProcesses, &QTableView::activated, this, &ProcessesWidget::onActivated);
 }
@@ -59,13 +59,13 @@ void ProcessesWidget::updateContents()
         return;
     }
 
-    if (!Session()->isCurrentlyDebugging()) {
+    if (!Session()->debug()->isCurrentlyDebugging()) {
         // Remove rows from the previous debugging session
         modelProcesses->removeRows(0, modelProcesses->rowCount());
         return;
     }
 
-    if (Session()->isDebugTaskInProgress()) {
+    if (Session()->debug()->isDebugTaskInProgress()) {
         ui->viewProcesses->setDisabled(true);
     } else {
         setProcessesGrid();
@@ -159,7 +159,7 @@ void ProcessesWidget::onActivated(const QModelIndex &index)
                 msgBox.exec();
                 break;
             default:
-                Session()->setCurrentDebugProcess(pid);
+                Session()->debug()->setCurrentDebugProcess(pid);
                 break;
             }
         }

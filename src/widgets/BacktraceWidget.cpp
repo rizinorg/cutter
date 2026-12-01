@@ -90,7 +90,7 @@ BacktraceWidget::BacktraceWidget(MainWindow *main)
 
     refreshDeferrer = createRefreshDeferrer([this]() { updateContents(); });
 
-    Session()->connect(&DynamicSession::refreshAll, this, &BacktraceWidget::updateContents);
+    Session()->connect(&Session::refreshAll, this, &BacktraceWidget::updateContents);
     Session()->connect(&RizinWrapper::registersChanged, this, &BacktraceWidget::updateContents);
     connect(Config(), &Configuration::fontsUpdated, this, &BacktraceWidget::fontsUpdatedSlot);
 
@@ -102,7 +102,7 @@ BacktraceWidget::~BacktraceWidget() {}
 
 void BacktraceWidget::updateContents()
 {
-    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->isDebugTaskInProgress()) {
+    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->debug()->isDebugTaskInProgress()) {
         return;
     }
 

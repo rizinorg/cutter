@@ -32,7 +32,7 @@ GraphOptionsWidget::GraphOptionsWidget(PreferencesDialog *dialog)
     connect(ui->blockEntryCheckBox, &QCheckBox::stateChanged, this,
             &GraphOptionsWidget::checkGraphBlockEntryOffsetChanged);
 #endif
-    Session()->connect(&DynamicSession::graphOptionsChanged, this,
+    Session()->connect(&Session::graphOptionsChanged, this,
                        &GraphOptionsWidget::updateOptionsFromVars);
     const QSpinBox *const graphSpacingWidgets[] = { ui->horizontalEdgeSpacing,
                                                     ui->horizontalBlockSpacing,
@@ -72,10 +72,10 @@ void GraphOptionsWidget::updateOptionsFromVars()
 
 void GraphOptionsWidget::triggerOptionsChanged() const
 {
-    Session()->disconnect(&DynamicSession::graphOptionsChanged, this,
+    Session()->disconnect(&Session::graphOptionsChanged, this,
                           &GraphOptionsWidget::updateOptionsFromVars);
     Session()->triggerGraphOptionsChanged();
-    Session()->connect(&DynamicSession::graphOptionsChanged, this,
+    Session()->connect(&Session::graphOptionsChanged, this,
                        &GraphOptionsWidget::updateOptionsFromVars);
 }
 

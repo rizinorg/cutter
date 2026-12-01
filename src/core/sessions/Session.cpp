@@ -1,4 +1,4 @@
-#include "CoreSession.h"
+#include "Session.h"
 
 #include "common/AsyncTask.h"
 #include "common/BasicInstructionHighlighter.h"
@@ -15,14 +15,33 @@
 #include <QVector>
 
 #include <cassert>
-#include <utility>
 #include <memory>
 #include <rz_asm.h>
 #include <rz_cmd.h>
 #include <rz_socket.h>
 #include <sdb.h>
+#include <utility>
 
-CoreSession::CoreSession(QObject *parent)
+// Session() is the legacy accessor macro from Cutter.h, it would expand the constructor name below
+// will be removed once Session() macro is removed
+#undef Session
+
+static Session *currentSession = nullptr;
+
+Session *Session::instance()
+{
+    if (!currentSession) {
+        currentSession = new Session();
+    }
+    return currentSession;
+}
+
+RizinWrapper *Session::getWrapper() const
+{
+    return wrapper;
+}
+
+Session::Session(QObject *parent)
     : QObject(parent)
 #if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)
       ,
@@ -30,9 +49,7 @@ CoreSession::CoreSession(QObject *parent)
 #endif
 {
     wrapper = new RizinWrapper(this);
-
-    auto returnFalse = [] { return false; };
-    wrapper->setDebugStateProvider(returnFalse, returnFalse);
+    debugController = new DebugController(this);
 
     // Initialize graph node highlighter
     bbHighlighter = std::make_unique<BasicBlockHighlighter>();
@@ -40,7 +57,7 @@ CoreSession::CoreSession(QObject *parent)
     // Initialize Async tasks manager
     asyncTaskManager = new AsyncTaskManager(this);
 
-    connect(wrapper, &RizinWrapper::reset, this, &CoreSession::refreshAll);
+    connect(wrapper, &RizinWrapper::reset, this, &Session::refreshAll);
 
     // Show a message box if the wrapper logs any message
     connect(wrapper, &RizinWrapper::log, this,
@@ -63,7 +80,7 @@ CoreSession::CoreSession(QObject *parent)
             });
 }
 
-CoreSession::~CoreSession()
+Session::~Session()
 {
     if (coreBed) {
         wrapper->handleSleepEnd(coreBed);
@@ -71,17 +88,17 @@ CoreSession::~CoreSession()
     }
 }
 
-RizinLocked CoreSession::lock()
+RizinLocked Session::lock()
 {
     return RizinLocked(this);
 }
 
-QDir CoreSession::getCutterRCDefaultDirectory() const
+QDir Session::getCutterRCDefaultDirectory() const
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
 }
 
-QVector<QString> CoreSession::getCutterRCFilePaths() const
+QVector<QString> Session::getCutterRCFilePaths() const
 {
     QVector<QString> result;
     result.push_back(QFileInfo(QDir::home(), ".cutterrc").absoluteFilePath());
@@ -95,7 +112,7 @@ QVector<QString> CoreSession::getCutterRCFilePaths() const
     return result;
 }
 
-void CoreSession::loadCutterRC()
+void Session::loadCutterRC()
 {
     const auto result = getCutterRCFilePaths();
     for (auto &cutterRCFilePath : result) {
@@ -111,7 +128,7 @@ void CoreSession::loadCutterRC()
     }
 }
 
-void CoreSession::loadDefaultCutterRC()
+void Session::loadDefaultCutterRC()
 {
     auto cutterRCFilePath = QFileInfo(getCutterRCDefaultDirectory(), "rc").absoluteFilePath();
     const auto cutterRCFileInfo = QFileInfo(cutterRCFilePath);
@@ -124,7 +141,7 @@ void CoreSession::loadDefaultCutterRC()
     rz_cons_flush(rizin.core()->cons);
 }
 
-bool CoreSession::asyncTask(std::function<void *(RzCore *)> fcn, std::shared_ptr<RizinTask> &task)
+bool Session::asyncTask(std::function<void *(RzCore *)> fcn, std::shared_ptr<RizinTask> &task)
 {
     if (task) {
         return false;
@@ -144,14 +161,14 @@ bool CoreSession::asyncTask(std::function<void *(RzCore *)> fcn, std::shared_ptr
     return true;
 }
 
-void CoreSession::functionTask(std::function<void *(RzCore *)> fcn)
+void Session::functionTask(std::function<void *(RzCore *)> fcn)
 {
     auto task = std::unique_ptr<RizinTask>(new RizinFunctionTask(this, std::move(fcn), true));
     task->startTask();
     task->joinTask();
 }
 
-QString CoreSession::cmdTask(const QString &str)
+QString Session::cmdTask(const QString &str)
 {
     RizinCmdTask task(this, str);
     task.startTask();
@@ -159,19 +176,17 @@ QString CoreSession::cmdTask(const QString &str)
     return task.getResult();
 }
 
-void CoreSession::interrupt()
+void Session::interrupt()
 {
-    if (wrapper && wrapper->core) {
-        rz_interrupt_set_breaked(wrapper->core->intr, true);
-    }
+    wrapper->interrupt();
 }
 
-void CoreSession::showMemoryWidget()
+void Session::showMemoryWidget()
 {
     emit showMemoryWidgetRequested();
 }
 
-void CoreSession::seekAndShow(ut64 offset)
+void Session::seekAndShow(ut64 offset)
 {
     {
         auto rizin = this->lock();
@@ -180,7 +195,7 @@ void CoreSession::seekAndShow(ut64 offset)
     emit showAddressRequested(offset);
 }
 
-void CoreSession::seekAndShow(const QString &offset)
+void Session::seekAndShow(const QString &offset)
 {
     RVA addr;
     {
@@ -191,22 +206,22 @@ void CoreSession::seekAndShow(const QString &offset)
     emit showAddressRequested(addr);
 }
 
-void CoreSession::setGraphEmpty(bool empty)
+void Session::setGraphEmpty(bool empty)
 {
     emptyGraph = empty;
 }
 
-bool CoreSession::isGraphEmpty() const
+bool Session::isGraphEmpty() const
 {
     return emptyGraph;
 }
 
-void CoreSession::showTypeInTypesWidget(const QString &typeName)
+void Session::showTypeInTypesWidget(const QString &typeName)
 {
     emit showTypeRequested(typeName);
 }
 
-void CoreSession::message(const QString &msg, bool debug)
+void Session::message(const QString &msg, bool debug)
 {
     if (msg.isEmpty()) {
         return;
@@ -219,47 +234,47 @@ void CoreSession::message(const QString &msg, bool debug)
     emit newMessage(msg);
 }
 
-BasicBlockHighlighter *CoreSession::getBBHighlighter()
+BasicBlockHighlighter *Session::getBBHighlighter()
 {
     return bbHighlighter.get();
 }
 
-BasicInstructionHighlighter *CoreSession::getBIHighlighter()
+BasicInstructionHighlighter *Session::getBIHighlighter()
 {
     return &biHighlighter;
 }
 
-void CoreSession::triggerRefreshAll()
+void Session::triggerRefreshAll()
 {
     emit refreshAll();
 }
 
-void CoreSession::triggerAsmOptionsChanged()
+void Session::triggerAsmOptionsChanged()
 {
     emit asmOptionsChanged();
 }
 
-void CoreSession::triggerGraphOptionsChanged()
+void Session::triggerGraphOptionsChanged()
 {
     emit graphOptionsChanged();
 }
 
-void CoreSession::triggerDebugOptionsChanged()
+void Session::triggerDebugOptionsChanged()
 {
     emit debugOptionsChanged();
 }
 
-void CoreSession::triggerAnalysisOptionsChanged()
+void Session::triggerAnalysisOptionsChanged()
 {
     emit analysisOptionsChanged();
 }
 
-void CoreSession::triggerSymbolsOptionsChanged()
+void Session::triggerSymbolsOptionsChanged()
 {
     emit symbolsOptionsChanged();
 }
 
-RizinLocked::RizinLocked(CoreSession *session) : session(session)
+RizinLocked::RizinLocked(Session *session) : session(session)
 {
     lock();
 }

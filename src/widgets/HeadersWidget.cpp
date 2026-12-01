@@ -124,8 +124,8 @@ HeadersWidget::HeadersWidget(MainWindow *main)
     setModels(headersProxyModel);
     ui->treeView->sortByColumn(HeadersModel::OffsetColumn, Qt::AscendingOrder);
 
-    Session()->connect(&DynamicSession::codeRebased, this, &HeadersWidget::refreshHeaders);
-    Session()->connect(&DynamicSession::refreshAll, this, &HeadersWidget::refreshHeaders);
+    Session()->connect(&DebugController::codeRebased, this, &HeadersWidget::refreshHeaders);
+    Session()->connect(&Session::refreshAll, this, &HeadersWidget::refreshHeaders);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(headersModel, HeadersModel::CommentColumn);
     });

@@ -1,30 +1,30 @@
-#ifndef DYNAMICSESSION_H
-#define DYNAMICSESSION_H
+#ifndef DEBUGCONTROLLER_H
+#define DEBUGCONTROLLER_H
 
-#include "CoreSession.h"
+#include "core/CutterCommon.h"
 
+#include <QObject>
+#include <QString>
+#include <QStringList>
+
+#include <memory>
+
+class RizinTask;
 class RizinTaskDialog;
+class Session;
 
 /**
- * @brief Extends CoreSession to handle dynamic analysis
+ * @brief Debugging, emulation and tracing of a Session's core
  *
- * Contains logic for Debugging, emulation, tracing, etc
+ * Owned by its Session, @see Session::debug()
  */
-class CUTTER_EXPORT DynamicSession : public CoreSession
+class CUTTER_EXPORT DebugController : public QObject
 {
     Q_OBJECT
 
 public:
-    // To be removed ===========================
-    CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
-    static DynamicSession *instance();
-    CUTTER_DEPRECATED("Only for legacy compatibility, should not be used for anything other than "
-                      "signal/slot connections")
-    RizinWrapper *getWrapper() const;
-    // =========================================
-
-    explicit DynamicSession(QObject *parent = nullptr);
-    ~DynamicSession() override = default;
+    explicit DebugController(Session *session);
+    ~DebugController() override = default;
 
     void setCurrentDebugThread(int tid);
     /**
@@ -90,6 +90,8 @@ signals:
     void codeRebased();
 
 private:
+    Session *const session;
+
     bool currentlyDebugging = false;
     bool currentlyEmulating = false;
     bool currentlyTracing = false;
@@ -103,19 +105,4 @@ private:
     RVA offsetPriorDebugging = RVA_INVALID;
 };
 
-/**
- * @brief Fix for the legacy Core()->function() syntax, temporarily locks the wrapper and provides
- * access
- *
- * TODO: To be removed
- */
-struct LegacyLock
-{
-    RizinLocked activeLock;
-
-    LegacyLock(CoreSession *session) : activeLock(session->lock()) {}
-
-    RizinLocked &operator->() { return activeLock; }
-};
-
-#endif // DYNAMICSESSION_H
+#endif // DEBUGCONTROLLER_H

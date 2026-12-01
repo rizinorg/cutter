@@ -184,8 +184,8 @@ ImportsWidget::ImportsWidget(MainWindow *main)
     const QShortcut *toggleShortcut = Shortcuts()->makeQShortcut("Imports.toggle", main);
     connect(toggleShortcut, &QShortcut::activated, this, [=, this]() { toggleDockWidget(true); });
 
-    Session()->connect(&DynamicSession::codeRebased, this, &ImportsWidget::refreshImports);
-    Session()->connect(&DynamicSession::refreshAll, this, &ImportsWidget::refreshImports);
+    Session()->connect(&DebugController::codeRebased, this, &ImportsWidget::refreshImports);
+    Session()->connect(&Session::refreshAll, this, &ImportsWidget::refreshImports);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(importsModel, ImportsModel::CommentColumn);
     });

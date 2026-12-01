@@ -217,12 +217,11 @@ BreakpointWidget::BreakpointWidget(MainWindow *main)
     contextMenu->addAction(actionToggleBreakpoint);
     contextMenu->addAction(actionDelBreakpoint);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &BreakpointWidget::refreshBreakpoint);
+    Session()->connect(&Session::refreshAll, this, &BreakpointWidget::refreshBreakpoint);
     Session()->connect(&RizinWrapper::breakpointsChanged, this,
                        &BreakpointWidget::refreshBreakpoint);
-    Session()->connect(&DynamicSession::codeRebased, this, &BreakpointWidget::refreshBreakpoint);
-    Session()->connect(&DynamicSession::refreshCodeViews, this,
-                       &BreakpointWidget::refreshBreakpoint);
+    Session()->connect(&DebugController::codeRebased, this, &BreakpointWidget::refreshBreakpoint);
+    Session()->connect(&Session::refreshCodeViews, this, &BreakpointWidget::refreshBreakpoint);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(breakpointModel, BreakpointModel::CommentColumn);
     });

@@ -9,7 +9,7 @@
 
 AddressRangeScrollBar::AddressRangeScrollBar(QWidget *parent) : QScrollBar(parent)
 {
-    Session()->connect(&DynamicSession::refreshAll, this, &AddressRangeScrollBar::refreshRange);
+    Session()->connect(&Session::refreshAll, this, &AddressRangeScrollBar::refreshRange);
     connect(this, &AddressRangeScrollBar::actionTriggered, this, [this](int action) {
         switch (action) {
         // Due to the way the QScrollBar::actionTriggered signal works,
@@ -56,7 +56,7 @@ void AddressRangeScrollBar::refreshRange()
 {
     beginOffset = RVA_MAX;
     endOffset = 0;
-    if (!Session()->isCurrentlyEmulating() && Session()->isCurrentlyDebugging()) {
+    if (!Session()->debug()->isCurrentlyEmulating() && Session()->debug()->isCurrentlyDebugging()) {
         const QString currentlyOpenFile = Core()->getConfig("file.path");
         const QList<MemoryMapDescription> memoryMaps = Core()->getMemoryMap();
         for (const MemoryMapDescription &map : memoryMaps) {
@@ -80,7 +80,7 @@ void AddressRangeScrollBar::refreshRange()
         const CutterPVector<RzIOMap> maps { mapsPtr };
         for (const RzIOMap *const map : maps) {
             // Skip the ESIL memory stack region
-            if (Session()->isCurrentlyEmulating()
+            if (Session()->debug()->isCurrentlyEmulating()
                 && std::strncmp(rz_str_get(map->name), "mem.", 4) == 0) {
                 continue;
             }

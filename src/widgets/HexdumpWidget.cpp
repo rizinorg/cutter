@@ -74,8 +74,8 @@ HexdumpWidget::HexdumpWidget(MainWindow *main)
     this->ui->hexTextView->addAction(&syncAction);
 
     connect(Config(), &Configuration::fontsUpdated, this, &HexdumpWidget::fontsUpdated);
-    Session()->connect(&DynamicSession::refreshAll, this, [this]() { refresh(); });
-    Session()->connect(&DynamicSession::refreshCodeViews, this, [this]() { refresh(); });
+    Session()->connect(&Session::refreshAll, this, [this]() { refresh(); });
+    Session()->connect(&Session::refreshCodeViews, this, [this]() { refresh(); });
     Session()->connect(&RizinWrapper::instructionChanged, this, [this]() { refresh(); });
     Session()->connect(&RizinWrapper::stackChanged, this, [this]() { refresh(); });
     Session()->connect(&RizinWrapper::registersChanged, this, [this]() { refresh(); });

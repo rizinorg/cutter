@@ -32,7 +32,7 @@ void RizinTask::taskFinished()
 
 // RizinCmdTask
 
-RizinCmdTask::RizinCmdTask(CoreSession *session, const QString &cmd, bool transient)
+RizinCmdTask::RizinCmdTask(Session *session, const QString &cmd, bool transient)
     : RizinTask(session)
 {
     auto rizin = session->lock();
@@ -76,7 +76,7 @@ const char *RizinCmdTask::getResultRaw()
 
 // RizinFunctionTask
 
-RizinFunctionTask::RizinFunctionTask(CoreSession *session, std::function<void *(RzCore *)> fcn,
+RizinFunctionTask::RizinFunctionTask(Session *session, std::function<void *(RzCore *)> fcn,
                                      bool transient)
     : RizinTask(session), fcn(std::move(fcn)), res(nullptr)
 {

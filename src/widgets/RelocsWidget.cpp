@@ -138,8 +138,8 @@ RelocsWidget::RelocsWidget(MainWindow *main)
     setModels(relocsProxyModel);
     ui->treeView->sortByColumn(RelocsModel::NameColumn, Qt::AscendingOrder);
 
-    Session()->connect(&DynamicSession::codeRebased, this, &RelocsWidget::refreshRelocs);
-    Session()->connect(&DynamicSession::refreshAll, this, &RelocsWidget::refreshRelocs);
+    Session()->connect(&DebugController::codeRebased, this, &RelocsWidget::refreshRelocs);
+    Session()->connect(&Session::refreshAll, this, &RelocsWidget::refreshRelocs);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(relocsModel, RelocsModel::CommentColumn);
     });

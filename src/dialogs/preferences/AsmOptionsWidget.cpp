@@ -68,7 +68,7 @@ AsmOptionsWidget::AsmOptionsWidget(PreferencesDialog *dialog)
             &AsmOptionsWidget::offsetCheckBoxToggled);
     connect(ui->relOffsetCheckBox, &QCheckBox::toggled, this,
             &AsmOptionsWidget::relOffCheckBoxToggled);
-    Session()->connect(&DynamicSession::asmOptionsChanged, this,
+    Session()->connect(&Session::asmOptionsChanged, this,
                        &AsmOptionsWidget::updateAsmOptionsFromVars);
 
     connect(ui->varTooltipsCheckBox, &QCheckBox::toggled, [this](bool checked) {
@@ -191,10 +191,10 @@ void AsmOptionsWidget::resetToDefault()
 
 void AsmOptionsWidget::triggerAsmOptionsChanged() const
 {
-    Session()->disconnect(&DynamicSession::asmOptionsChanged, this,
+    Session()->disconnect(&Session::asmOptionsChanged, this,
                           &AsmOptionsWidget::updateAsmOptionsFromVars);
     Session()->triggerAsmOptionsChanged();
-    Session()->connect(&DynamicSession::asmOptionsChanged, this,
+    Session()->connect(&Session::asmOptionsChanged, this,
                        &AsmOptionsWidget::updateAsmOptionsFromVars);
 }
 

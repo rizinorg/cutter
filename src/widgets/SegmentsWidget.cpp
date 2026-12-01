@@ -149,8 +149,8 @@ SegmentsWidget::SegmentsWidget(MainWindow *main)
 
     ui->treeView->sortByColumn(SegmentsModel::NameColumn, Qt::AscendingOrder);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &SegmentsWidget::refreshSegments);
-    Session()->connect(&DynamicSession::codeRebased, this, &SegmentsWidget::refreshSegments);
+    Session()->connect(&Session::refreshAll, this, &SegmentsWidget::refreshSegments);
+    Session()->connect(&DebugController::codeRebased, this, &SegmentsWidget::refreshSegments);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(segmentsModel, SegmentsModel::CommentColumn);
     });

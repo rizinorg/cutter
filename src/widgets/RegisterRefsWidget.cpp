@@ -146,7 +146,7 @@ RegisterRefsWidget::RegisterRefsWidget(MainWindow *main)
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, registerRefProxyModel,
             &QSortFilterProxyModel::setFilterWildcard);
     setScrollMode();
-    Session()->connect(&DynamicSession::refreshAll, this, &RegisterRefsWidget::refreshRegisterRef);
+    Session()->connect(&Session::refreshAll, this, &RegisterRefsWidget::refreshRegisterRef);
     Session()->connect(&RizinWrapper::registersChanged, this,
                        &RegisterRefsWidget::refreshRegisterRef);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {

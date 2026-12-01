@@ -255,9 +255,9 @@ SearchWidget::SearchWidget(MainWindow *main)
 
     setScrollMode();
 
-    Session()->connect(&DynamicSession::toggleDebugView, this,
+    Session()->connect(&DebugController::toggleDebugView, this,
                        &SearchWidget::updateSearchBoundaries);
-    Session()->connect(&DynamicSession::refreshAll, this, &SearchWidget::refreshSearchspaces);
+    Session()->connect(&Session::refreshAll, this, &SearchWidget::refreshSearchspaces);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(searchModel, SearchModel::COMMENT);
     });
@@ -279,7 +279,7 @@ void SearchWidget::updateSearchBoundaries()
 {
     QVector<std::pair<QString, const char *>> boundaries;
 
-    if (Session()->isCurrentlyDebugging() && !Session()->isCurrentlyEmulating()) {
+    if (Session()->debug()->isCurrentlyDebugging() && !Session()->debug()->isCurrentlyEmulating()) {
         boundaries = searchBoundariesDebug;
     } else {
         boundaries = searchBoundaries;

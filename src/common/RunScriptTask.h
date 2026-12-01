@@ -3,7 +3,7 @@
 
 #include "common/AsyncTask.h"
 
-class CoreSession;
+class Session;
 
 /**
  * @brief Async task for running rizin scripts
@@ -13,7 +13,7 @@ class RunScriptTask : public AsyncTask
     Q_OBJECT
 
 public:
-    explicit RunScriptTask(CoreSession *session);
+    explicit RunScriptTask(Session *session);
     ~RunScriptTask();
 
     QString getTitle() const override { return tr("Run Script"); }
@@ -26,7 +26,7 @@ protected:
     void runTask() override;
 
 private:
-    CoreSession *const session;
+    Session *const session;
     QString fileName;
 };
 

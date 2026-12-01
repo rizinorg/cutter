@@ -540,15 +540,11 @@ RizinConfigOptionsWidget::RizinConfigOptionsWidget(PreferencesDialog *parent)
             &RizinConfigOptionsWidget::restoreBtnPressed);
 
     // refresh
-    Session()->connect(&DynamicSession::refreshAll, this, &RizinConfigOptionsWidget::refresh);
-    Session()->connect(&DynamicSession::asmOptionsChanged, this,
-                       &RizinConfigOptionsWidget::refresh);
-    Session()->connect(&DynamicSession::debugOptionsChanged, this,
-                       &RizinConfigOptionsWidget::refresh);
-    Session()->connect(&DynamicSession::analysisOptionsChanged, this,
-                       &RizinConfigOptionsWidget::refresh);
-    Session()->connect(&DynamicSession::symbolsOptionsChanged, this,
-                       &RizinConfigOptionsWidget::refresh);
+    Session()->connect(&Session::refreshAll, this, &RizinConfigOptionsWidget::refresh);
+    Session()->connect(&Session::asmOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
+    Session()->connect(&Session::debugOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
+    Session()->connect(&Session::analysisOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
+    Session()->connect(&Session::symbolsOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
 
     refreshComboQuickFilter();
     updateItemCount();
@@ -619,31 +615,29 @@ void RizinConfigOptionsWidget::handleConfigOptionChanged(const QModelIndex &topL
 void RizinConfigOptionsWidget::triggerOptionsChanged(int options) const
 {
     if (options & OptionChanged::Asm) {
-        Session()->disconnect(&DynamicSession::asmOptionsChanged, this,
+        Session()->disconnect(&Session::asmOptionsChanged, this,
                               &RizinConfigOptionsWidget::refresh);
         Session()->triggerAsmOptionsChanged();
-        Session()->connect(&DynamicSession::asmOptionsChanged, this,
-                           &RizinConfigOptionsWidget::refresh);
+        Session()->connect(&Session::asmOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
     }
     if (options & OptionChanged::Debug) {
-        Session()->disconnect(&DynamicSession::debugOptionsChanged, this,
+        Session()->disconnect(&Session::debugOptionsChanged, this,
                               &RizinConfigOptionsWidget::refresh);
         Session()->triggerDebugOptionsChanged();
-        Session()->connect(&DynamicSession::debugOptionsChanged, this,
-                           &RizinConfigOptionsWidget::refresh);
+        Session()->connect(&Session::debugOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
     }
     if (options & OptionChanged::Analysis) {
-        Session()->disconnect(&DynamicSession::analysisOptionsChanged, this,
+        Session()->disconnect(&Session::analysisOptionsChanged, this,
                               &RizinConfigOptionsWidget::refresh);
         Session()->triggerAnalysisOptionsChanged();
-        Session()->connect(&DynamicSession::analysisOptionsChanged, this,
+        Session()->connect(&Session::analysisOptionsChanged, this,
                            &RizinConfigOptionsWidget::refresh);
     }
     if (options & OptionChanged::Symbols) {
-        Session()->disconnect(&DynamicSession::symbolsOptionsChanged, this,
+        Session()->disconnect(&Session::symbolsOptionsChanged, this,
                               &RizinConfigOptionsWidget::refresh);
         Session()->triggerSymbolsOptionsChanged();
-        Session()->connect(&DynamicSession::symbolsOptionsChanged, this,
+        Session()->connect(&Session::symbolsOptionsChanged, this,
                            &RizinConfigOptionsWidget::refresh);
     }
 }

@@ -577,8 +577,8 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
             &FunctionsWidget::showTitleContextMenu);
 
     Session()->connect(&RizinWrapper::functionsChanged, this, &FunctionsWidget::refreshTree);
-    Session()->connect(&DynamicSession::codeRebased, this, &FunctionsWidget::refreshTree);
-    Session()->connect(&DynamicSession::refreshAll, this, &FunctionsWidget::refreshTree);
+    Session()->connect(&DebugController::codeRebased, this, &FunctionsWidget::refreshTree);
+    Session()->connect(&Session::refreshAll, this, &FunctionsWidget::refreshTree);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(functionModel, FunctionModel::CommentColumn);
     });

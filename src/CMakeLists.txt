@@ -175,8 +175,8 @@ set(SOURCES
     dialogs/IntervalDialog.cpp
     dialogs/StringListDialog.cpp
     core/RizinWrapper.cpp
-    core/sessions/CoreSession.cpp
-    core/sessions/DynamicSession.cpp
+    core/sessions/Session.cpp
+    core/sessions/DebugController.cpp
 )
 set(HEADER_FILES
     core/Cutter.h
@@ -361,8 +361,8 @@ set(HEADER_FILES
     dialogs/IntervalDialog.h
     dialogs/StringListDialog.h
     core/RizinWrapper.h
-    core/sessions/CoreSession.h
-    core/sessions/DynamicSession.h
+    core/sessions/Session.h
+    core/sessions/DebugController.h
 )
 set(UI_FILES
     dialogs/AboutDialog.ui

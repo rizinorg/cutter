@@ -18,7 +18,7 @@ class CUTTER_EXPORT CutterDockWidget : public QDockWidget
 
 public:
     CUTTER_DEPRECATED(
-            "Action will be ignored. Use CutterDockWidget(MainWindow*, DynamicSession*) instead.")
+            "Action will be ignored. Use CutterDockWidget(MainWindow*, Session*) instead.")
     CutterDockWidget(MainWindow *parent, QAction *action);
 
     explicit CutterDockWidget(MainWindow *parent);

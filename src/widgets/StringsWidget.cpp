@@ -213,8 +213,8 @@ StringsWidget::StringsWidget(MainWindow *main)
 
     ui->quickFilterView->attachTo(ui->stringsTreeView, this);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &StringsWidget::refreshStrings);
-    Session()->connect(&DynamicSession::codeRebased, this, &StringsWidget::refreshStrings);
+    Session()->connect(&Session::refreshAll, this, &StringsWidget::refreshStrings);
+    Session()->connect(&DebugController::codeRebased, this, &StringsWidget::refreshStrings);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(model, StringsModel::CommentColumn);
     });

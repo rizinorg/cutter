@@ -1,6 +1,7 @@
-#ifndef CORESESSION_H
-#define CORESESSION_H
+#ifndef SESSION_H
+#define SESSION_H
 
+#include "DebugController.h"
 #include "RizinCpp.h"
 #include "RizinWrapper.h"
 #include "common/BasicBlockHighlighter.h"
@@ -33,7 +34,7 @@ class RizinTask;
 class RizinCmdTask;
 class RizinFunctionTask;
 
-class CoreSession;
+class Session;
 
 #define LOCK(obj, ...)                                                                             \
     [&]() {                                                                                        \
@@ -43,11 +44,11 @@ class CoreSession;
 
 class CUTTER_EXPORT RizinLocked
 {
-    CoreSession *const session;
+    Session *const session;
     bool locked = false;
 
 public:
-    explicit RizinLocked(CoreSession *session);
+    explicit RizinLocked(Session *session);
     RizinLocked(const RizinLocked &) = delete;
     RizinLocked &operator=(const RizinLocked &) = delete;
     RizinLocked(RizinLocked &&) noexcept;
@@ -77,47 +78,66 @@ public:
     RzCore *core();
 };
 
-class CUTTER_EXPORT CoreSession : public QObject
+class CUTTER_EXPORT Session : public QObject
 {
     Q_OBJECT
     friend class RizinTask;
+    friend class DebugController;
     friend class RizinLocked;
 
 public:
     using QObject::connect;
     using QObject::disconnect;
 
-    explicit CoreSession(QObject *parent = nullptr);
-    ~CoreSession() override;
+    // To be removed ===========================
+    CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
+    static Session *instance();
+    CUTTER_DEPRECATED("Only for legacy compatibility, should not be used for anything other than "
+                      "signal/slot connections")
+    RizinWrapper *getWrapper() const;
+    // =========================================
+
+    explicit Session(QObject *parent = nullptr);
+    ~Session() override;
+
+    DebugController *debug() const { return debugController; }
 
     /**
-     * @brief Generic connect function for autmatically connecting to either Session or RizinWrapper
-     * based on the signal provided
+     * @brief Generic connect function for autmatically connecting to either Session, RizinWrapper
+     * or DebugController based on the signal provided
      */
     template<typename C, typename... Args, typename... Rest,
-             typename = std::enable_if_t<std::is_base_of_v<CoreSession, C>
-                                         || std::is_base_of_v<RizinWrapper, C>>>
+             typename = std::enable_if_t<std::is_base_of_v<Session, C>
+                                         || std::is_base_of_v<RizinWrapper, C>
+                                         || std::is_base_of_v<DebugController, C>>>
     QMetaObject::Connection connect(void (C::*signal)(Args...), Rest &&...rest)
     {
         if constexpr (std::is_base_of_v<RizinWrapper, C>) {
             // RizinWrapper signals are only emitted after the session lock is released
             // @see RizinWrapper::post, so a normal connection is safe here
             return QObject::connect(static_cast<C *>(wrapper), signal, std::forward<Rest>(rest)...);
+        } else if constexpr (std::is_base_of_v<DebugController, C>) {
+            return QObject::connect(static_cast<C *>(debugController), signal,
+                                    std::forward<Rest>(rest)...);
         } else {
             return QObject::connect(static_cast<C *>(this), signal, std::forward<Rest>(rest)...);
         }
     }
     /**
-     * @brief Generic connect function for autmatically disconnecting from either Session or
-     * RizinWrapper signal, based on the type of signal provided
+     * @brief Generic connect function for autmatically disconnecting from either Session,
+     * RizinWrapper or DebugController signal, based on the type of signal provided
      */
     template<typename C, typename... Args, typename... Rest,
-             typename = std::enable_if_t<std::is_base_of_v<CoreSession, C>
-                                         || std::is_base_of_v<RizinWrapper, C>>>
+             typename = std::enable_if_t<std::is_base_of_v<Session, C>
+                                         || std::is_base_of_v<RizinWrapper, C>
+                                         || std::is_base_of_v<DebugController, C>>>
     bool disconnect(void (C::*signal)(Args...), Rest &&...rest)
     {
         if constexpr (std::is_base_of_v<RizinWrapper, C>) {
             return QObject::disconnect(static_cast<C *>(wrapper), signal,
+                                       std::forward<Rest>(rest)...);
+        } else if constexpr (std::is_base_of_v<DebugController, C>) {
+            return QObject::disconnect(static_cast<C *>(debugController), signal,
                                        std::forward<Rest>(rest)...);
         } else {
             return QObject::disconnect(static_cast<C *>(this), signal, std::forward<Rest>(rest)...);
@@ -239,6 +259,7 @@ protected:
     QErrorMessage msgBox;
 
     RizinWrapper *wrapper = nullptr;
+    DebugController *debugController = nullptr;
 
 #if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)
     QMutex mutex;
@@ -266,4 +287,19 @@ private:
     void *coreBed = nullptr;
 };
 
-#endif // CORESESSION_H
+/**
+ * @brief Fix for the legacy Core()->function() syntax, temporarily locks the wrapper and provides
+ * access
+ *
+ * TODO: To be removed
+ */
+struct LegacyLock
+{
+    RizinLocked activeLock;
+
+    LegacyLock(Session *session) : activeLock(session->lock()) {}
+
+    RizinLocked &operator->() { return activeLock; }
+};
+
+#endif // SESSION_H

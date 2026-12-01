@@ -18,10 +18,10 @@ SymbolsOptionsWidget::SymbolsOptionsWidget(PreferencesDialog *parent)
     updateSymbolsOptions();
 
     auto symbolOptionsChanged = [this] {
-        Session()->disconnect(&DynamicSession::symbolsOptionsChanged, this,
+        Session()->disconnect(&Session::symbolsOptionsChanged, this,
                               &SymbolsOptionsWidget::updateSymbolsOptions);
         Session()->triggerSymbolsOptionsChanged();
-        Session()->connect(&DynamicSession::symbolsOptionsChanged, this,
+        Session()->connect(&Session::symbolsOptionsChanged, this,
                            &SymbolsOptionsWidget::updateSymbolsOptions);
     };
 
@@ -53,7 +53,7 @@ SymbolsOptionsWidget::SymbolsOptionsWidget(PreferencesDialog *parent)
         Core()->setConfig("pdb.server", ui->pdbServerEdit->text());
         symbolOptionsChanged();
     });
-    Session()->connect(&DynamicSession::symbolsOptionsChanged, this,
+    Session()->connect(&Session::symbolsOptionsChanged, this,
                        &SymbolsOptionsWidget::updateSymbolsOptions);
 }
 

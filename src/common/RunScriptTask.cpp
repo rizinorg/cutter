@@ -3,7 +3,7 @@
 #include "core/Cutter.h"
 #include "core/MainWindow.h"
 
-RunScriptTask::RunScriptTask(CoreSession *session) : AsyncTask(), session(session) {}
+RunScriptTask::RunScriptTask(Session *session) : AsyncTask(), session(session) {}
 
 RunScriptTask::~RunScriptTask() {}
 

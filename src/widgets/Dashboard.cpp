@@ -23,7 +23,7 @@ Dashboard::Dashboard(MainWindow *main) : CutterDockWidget(main), ui(new Ui::Dash
 {
     ui->setupUi(this);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &Dashboard::updateContents);
+    Session()->connect(&Session::refreshAll, this, &Dashboard::updateContents);
 
     connect(ui->certificateButton, &QPushButton::clicked, this,
             &Dashboard::onCertificateButtonClicked);

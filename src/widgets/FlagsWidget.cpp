@@ -167,8 +167,8 @@ FlagsWidget::FlagsWidget(MainWindow *main)
     setScrollMode();
 
     Session()->connect(&RizinWrapper::flagsChanged, this, &FlagsWidget::flagsChanged);
-    Session()->connect(&DynamicSession::codeRebased, this, &FlagsWidget::flagsChanged);
-    Session()->connect(&DynamicSession::refreshAll, this, &FlagsWidget::refreshFlagspaces);
+    Session()->connect(&DebugController::codeRebased, this, &FlagsWidget::flagsChanged);
+    Session()->connect(&Session::refreshAll, this, &FlagsWidget::refreshFlagspaces);
     Session()->connect(&RizinWrapper::commentsChanged, this,
                        [this]() { qhelpers::emitColumnChanged(flagsModel, FlagsModel::COMMENT); });
 

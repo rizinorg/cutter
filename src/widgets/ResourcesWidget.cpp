@@ -116,7 +116,7 @@ ResourcesWidget::ResourcesWidget(MainWindow *main)
     // Configure widget
     this->setWindowTitle(tr("Resources"));
 
-    Session()->connect(&DynamicSession::refreshAll, this, &ResourcesWidget::refreshResources);
+    Session()->connect(&Session::refreshAll, this, &ResourcesWidget::refreshResources);
     Session()->connect(&RizinWrapper::commentsChanged, this,
                        [this]() { qhelpers::emitColumnChanged(model, ResourcesModel::COMMENT); });
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,

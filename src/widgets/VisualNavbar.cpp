@@ -62,7 +62,7 @@ VisualNavbar::VisualNavbar(MainWindow *main, QWidget *parent)
 
     Session()->connect(&RizinWrapper::seekChanged, this, &VisualNavbar::onSeekChanged);
     Session()->connect(&RizinWrapper::registersChanged, this, &VisualNavbar::drawPCCursor);
-    Session()->connect(&DynamicSession::refreshAll, this, &VisualNavbar::fetchAndPaintData);
+    Session()->connect(&Session::refreshAll, this, &VisualNavbar::fetchAndPaintData);
     Session()->connect(&RizinWrapper::functionsChanged, this, &VisualNavbar::fetchAndPaintData);
     Session()->connect(&RizinWrapper::flagsChanged, this, &VisualNavbar::fetchAndPaintData);
     Session()->connect(&RizinWrapper::globalVarsChanged, this, &VisualNavbar::fetchAndPaintData);
@@ -448,7 +448,7 @@ QString VisualNavbar::toolTipForAddress(RVA address)
     QString ret = tr("Address: %1").arg(rzAddressString(address));
 
     // Don't append sections when a debug task is in progress to avoid freezing the interface
-    if (Session()->isDebugTaskInProgress()) {
+    if (Session()->debug()->isDebugTaskInProgress()) {
         return ret;
     }
 

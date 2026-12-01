@@ -189,8 +189,8 @@ GlobalsWidget::GlobalsWidget(MainWindow *main)
     connect(actionDeleteGlobal, &QAction::triggered, this, [this]() { deleteGlobal(); });
 
     Session()->connect(&RizinWrapper::globalVarsChanged, this, &GlobalsWidget::refreshGlobals);
-    Session()->connect(&DynamicSession::codeRebased, this, &GlobalsWidget::refreshGlobals);
-    Session()->connect(&DynamicSession::refreshAll, this, &GlobalsWidget::refreshGlobals);
+    Session()->connect(&DebugController::codeRebased, this, &GlobalsWidget::refreshGlobals);
+    Session()->connect(&Session::refreshAll, this, &GlobalsWidget::refreshGlobals);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(globalsModel, GlobalsModel::CommentColumn);
     });

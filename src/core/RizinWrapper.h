@@ -97,6 +97,11 @@ public:
      * @brief Wake up the core's main task put to sleep by handleSleepBegin().
      */
     void handleSleepEnd(void *bed);
+    /**
+     * @brief Ask the running Rizin operation to stop as soon as possible. Safe to call from any
+     * thread without the lock.
+     */
+    void interrupt();
 
     RVA getOffset() const { return core->offset; }
 

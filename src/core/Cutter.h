@@ -1,10 +1,10 @@
 #ifndef CUTTER_H
 #define CUTTER_H
 
-#include "sessions/DynamicSession.h"
+#include "sessions/Session.h"
 
-#define Core() (LegacyLock { DynamicSession::instance() })
-#define Signal() DynamicSession::instance()->getWrapper()
-#define Session() DynamicSession::instance()
+#define Core() (LegacyLock { Session::instance() })
+#define Signal() Session::instance()->getWrapper()
+#define Session() Session::instance()
 
 #endif // CUTTER_H

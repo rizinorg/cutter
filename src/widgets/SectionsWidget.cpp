@@ -224,8 +224,8 @@ void SectionsWidget::initAddrMapDocks()
 
 void SectionsWidget::initConnects()
 {
-    Session()->connect(&DynamicSession::refreshAll, this, &SectionsWidget::refreshSections);
-    Session()->connect(&DynamicSession::codeRebased, this, &SectionsWidget::refreshSections);
+    Session()->connect(&Session::refreshAll, this, &SectionsWidget::refreshSections);
+    Session()->connect(&DebugController::codeRebased, this, &SectionsWidget::refreshSections);
     connect(this, &QDockWidget::visibilityChanged, this, [=, this](bool visibility) {
         if (visibility) {
             refreshSections();
@@ -250,7 +250,8 @@ void SectionsWidget::initConnects()
 
 void SectionsWidget::refreshSections()
 {
-    if (!sectionsRefreshDeferrer->attemptRefresh(nullptr) || Session()->isDebugTaskInProgress()) {
+    if (!sectionsRefreshDeferrer->attemptRefresh(nullptr)
+        || Session()->debug()->isDebugTaskInProgress()) {
         return;
     }
     sectionsModel->beginResetModel();

@@ -609,7 +609,7 @@ void DisassemblyContextMenu::aboutToShowSlot()
     showInSubmenu.setMenu(mainWindow->createShowInMenu(this, offset));
 
     // Only show debug options if we are currently debugging
-    debugMenu->menuAction()->setVisible(Session()->isCurrentlyDebugging());
+    debugMenu->menuAction()->setVisible(Session()->debug()->isCurrentlyDebugging());
     const bool hasBreakpoint = Core()->breakpointIndexAt(offset) > -1;
     actionAddBreakpoint.setText(hasBreakpoint ? tr("Remove breakpoint") : tr("Add breakpoint"));
     actionAdvancedBreakpoint.setText(hasBreakpoint ? tr("Edit breakpoint")
@@ -741,7 +741,7 @@ void DisassemblyContextMenu::advancedBreakpointTriggered()
 
 void DisassemblyContextMenu::continueUntilTriggered() const
 {
-    Session()->continueUntilDebug(offset);
+    Session()->debug()->continueUntilDebug(offset);
 }
 
 void DisassemblyContextMenu::setPCTriggered() const

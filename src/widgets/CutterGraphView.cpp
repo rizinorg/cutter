@@ -26,7 +26,7 @@ CutterGraphView::CutterGraphView(QWidget *parent)
       actionExportGraph(tr("Export Graph"), this),
       graphLayout(GraphView::Layout::GridMedium)
 {
-    Session()->connect(&DynamicSession::graphOptionsChanged, this, &CutterGraphView::refreshView);
+    Session()->connect(&Session::graphOptionsChanged, this, &CutterGraphView::refreshView);
     connect(Config(), &Configuration::colorsUpdated, this, &CutterGraphView::colorsUpdatedSlot);
     connect(Config(), &Configuration::fontsUpdated, this, &CutterGraphView::fontsUpdatedSlot);
 

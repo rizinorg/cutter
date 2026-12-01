@@ -229,8 +229,8 @@ AnalysisClassesModel::AnalysisClassesModel(CutterDockWidget *parent)
     // Just use a simple refresh deferrer. If an event was triggered in the background, simply
     // refresh everything later.
 
-    Session()->connect(&DynamicSession::refreshAll, this, &AnalysisClassesModel::refreshAll);
-    Session()->connect(&DynamicSession::codeRebased, this, &AnalysisClassesModel::refreshAll);
+    Session()->connect(&Session::refreshAll, this, &AnalysisClassesModel::refreshAll);
+    Session()->connect(&DebugController::codeRebased, this, &AnalysisClassesModel::refreshAll);
     Session()->connect(&RizinWrapper::classNew, this, &AnalysisClassesModel::classNew);
     Session()->connect(&RizinWrapper::classDeleted, this, &AnalysisClassesModel::classDeleted);
     Session()->connect(&RizinWrapper::classRenamed, this, &AnalysisClassesModel::classRenamed);

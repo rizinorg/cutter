@@ -137,13 +137,13 @@ ThreadsWidget::ThreadsWidget(MainWindow *main)
 
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, modelFilter,
             &QSortFilterProxyModel::setFilterWildcard);
-    Session()->connect(&DynamicSession::refreshAll, this, &ThreadsWidget::updateContents);
+    Session()->connect(&Session::refreshAll, this, &ThreadsWidget::updateContents);
     Session()->connect(&RizinWrapper::registersChanged, this, &ThreadsWidget::updateContents);
-    Session()->connect(&DynamicSession::debugTaskStateChanged, this,
+    Session()->connect(&DebugController::debugTaskStateChanged, this,
                        &ThreadsWidget::updateContents);
     // Seek doesn't necessarily change when switching threads/processes
-    Session()->connect(&DynamicSession::switchedThread, this, &ThreadsWidget::updateContents);
-    Session()->connect(&DynamicSession::switchedProcess, this, &ThreadsWidget::updateContents);
+    Session()->connect(&DebugController::switchedThread, this, &ThreadsWidget::updateContents);
+    Session()->connect(&DebugController::switchedProcess, this, &ThreadsWidget::updateContents);
     connect(Config(), &Configuration::fontsUpdated, this, &ThreadsWidget::fontsUpdatedSlot);
     connect(ui->viewThreads, &QTableView::activated, this, &ThreadsWidget::onActivated);
     connect(ui->viewThreads, &QWidget::customContextMenuRequested, this,
@@ -161,13 +161,13 @@ void ThreadsWidget::updateContents()
         return;
     }
 
-    if (!Session()->isCurrentlyDebugging()) {
+    if (!Session()->debug()->isCurrentlyDebugging()) {
         // Remove rows from the previous debugging session
         modelThreads->setList(QList<ThreadDescription>());
         return;
     }
 
-    if (Session()->isDebugTaskInProgress()) {
+    if (Session()->debug()->isDebugTaskInProgress()) {
         ui->viewThreads->setDisabled(true);
     } else {
         setThreadsGrid();
@@ -220,7 +220,7 @@ void ThreadsWidget::onActivated(const QModelIndex &index)
     // attach to any given id. If it isn't found simply update the UI.
     for (const auto &value : Core()->getProcessThreads()) {
         if (tid == value.pid) {
-            Session()->setCurrentDebugThread(tid);
+            Session()->debug()->setCurrentDebugThread(tid);
             break;
         }
     }

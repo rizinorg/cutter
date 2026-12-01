@@ -131,7 +131,7 @@ MemoryMapWidget::MemoryMapWidget(MainWindow *main)
     setModels(memoryProxyModel);
     ui->treeView->sortByColumn(MemoryMapModel::AddrStartColumn, Qt::AscendingOrder);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &MemoryMapWidget::refreshMemoryMap);
+    Session()->connect(&Session::refreshAll, this, &MemoryMapWidget::refreshMemoryMap);
     Session()->connect(&RizinWrapper::registersChanged, this, &MemoryMapWidget::refreshMemoryMap);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(memoryModel, MemoryMapModel::CommentColumn);
@@ -148,7 +148,7 @@ void MemoryMapWidget::refreshMemoryMap()
         return;
     }
 
-    if (Session()->isCurrentlyEmulating()) {
+    if (Session()->debug()->isCurrentlyEmulating()) {
         return;
     }
     memoryModel->beginResetModel();

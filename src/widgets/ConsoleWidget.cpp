@@ -136,8 +136,8 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     connect(ui->inputCombo, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
             this, &ConsoleWidget::onIndexChange);
 
-    Session()->connect(&DynamicSession::debugTaskStateChanged, this, [=, this]() {
-        if (Session()->isRedirectableDebugee()) {
+    Session()->connect(&DebugController::debugTaskStateChanged, this, [=, this]() {
+        if (Session()->debug()->isRedirectableDebugee()) {
             ui->inputCombo->setVisible(true);
         } else {
             ui->inputCombo->setVisible(false);
@@ -173,8 +173,8 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
             &ConsoleWidget::onDebugeeInputLineEditReturnPressed);
     connect(ui->execButton, &QToolButton::clicked, this, &ConsoleWidget::onExecButtonClicked);
 
-    connect(Session(), &DynamicSession::newMessage, this, &ConsoleWidget::addOutput);
-    connect(Session(), &DynamicSession::newDebugMessage, this, &ConsoleWidget::addDebugOutput);
+    connect(Session(), &Session::newMessage, this, &ConsoleWidget::addOutput);
+    connect(Session(), &Session::newDebugMessage, this, &ConsoleWidget::addDebugOutput);
 }
 
 ConsoleWidget::~ConsoleWidget()

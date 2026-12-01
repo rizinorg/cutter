@@ -44,7 +44,7 @@ CallGraphView::CallGraphView(CutterDockWidget *parent, MainWindow *main, bool gl
     addressableItemContextMenu.toggleBreakpointAction(true);
     refreshDeferrer.registerFor(parent);
     connect(&refreshDeferrer, &RefreshDeferrer::refreshNow, this, &CallGraphView::refreshView);
-    Session()->connect(&DynamicSession::refreshAll, this, &SimpleTextGraphView::refreshView);
+    Session()->connect(&Session::refreshAll, this, &SimpleTextGraphView::refreshView);
     Session()->connect(&RizinWrapper::functionRenamed, this, &CallGraphView::refreshView);
 }
 

@@ -33,7 +33,7 @@ StackWidget::StackWidget(MainWindow *main)
     editAction = new QAction(tr("Edit stack value..."), this);
     viewStack->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &StackWidget::updateContents);
+    Session()->connect(&Session::refreshAll, this, &StackWidget::updateContents);
     Session()->connect(&RizinWrapper::registersChanged, this, &StackWidget::updateContents);
     Session()->connect(&RizinWrapper::stackChanged, this, &StackWidget::updateContents);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
@@ -58,7 +58,7 @@ StackWidget::~StackWidget() = default;
 
 void StackWidget::updateContents()
 {
-    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->isDebugTaskInProgress()) {
+    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->debug()->isDebugTaskInProgress()) {
         return;
     }
 

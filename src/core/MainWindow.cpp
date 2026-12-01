@@ -195,17 +195,16 @@ void MainWindow::initUI()
     connect(ui->actionZoomOut, &QAction::triggered, this, &MainWindow::onZoomOut);
     connect(ui->actionZoomReset, &QAction::triggered, this, &MainWindow::onZoomReset);
 
-    session->connect(&DynamicSession::toggleDebugView, this, &MainWindow::toggleDebugView);
+    session->connect(&DebugController::toggleDebugView, this, &MainWindow::toggleDebugView);
 
-    session->connect(&DynamicSession::showMemoryWidgetRequested, this,
+    session->connect(&Session::showMemoryWidgetRequested, this,
                      static_cast<void (MainWindow::*)()>(&MainWindow::showMemoryWidget));
-    session->connect(&DynamicSession::showAddressRequested, this, &MainWindow::showAddress);
+    session->connect(&Session::showAddressRequested, this, &MainWindow::showAddress);
 
-    session->connect(&DynamicSession::showTypeRequested, typesDock,
-                     [this](const QString &typeName) {
-                         typesDock->toggleDockWidget(true);
-                         typesDock->selectTypeByName(typeName);
-                     });
+    session->connect(&Session::showTypeRequested, typesDock, [this](const QString &typeName) {
+        typesDock->toggleDockWidget(true);
+        typesDock->selectTypeByName(typeName);
+    });
 
     updateTasksIndicator();
     connect(session->getAsyncTaskManager(), &AsyncTaskManager::tasksChanged, this,
@@ -842,10 +841,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
         }
     }
 
-    if (!session->isCurrentlyDebugging()) {
+    if (!session->debug()->isCurrentlyDebugging()) {
         saveSettings();
     } else {
-        session->stopDebug();
+        session->debug()->stopDebug();
     }
     QMainWindow::closeEvent(event);
 }
@@ -888,7 +887,8 @@ void MainWindow::saveSettings()
     settings.setValue("docksGroupedDragging", ui->actionGroupedDockDragging->isChecked());
     settings.setValue("geometry", saveGeometry());
 
-    layouts[session->isCurrentlyDebugging() ? layoutDebug : layoutDefault] = getViewLayout();
+    layouts[session->debug()->isCurrentlyDebugging() ? layoutDebug : layoutDefault] =
+            getViewLayout();
     saveLayouts(settings);
 }
 
@@ -1395,7 +1395,7 @@ void MainWindow::showDebugDocks()
         functionsDock, stringsDock, searchDock,    stackDock,      registersDock,
         backtraceDock, threadsDock, memoryMapDock, breakpointDock,
     };
-    if (QSysInfo::kernelType() == "linux" || session->isCurrentlyRemoteDebugging()) {
+    if (QSysInfo::kernelType() == "linux" || session->debug()->isCurrentlyRemoteDebugging()) {
         debugDocks.append(heapDock);
     }
     functionDockWidthToRestore = functionsDock->maximumWidth();
@@ -1485,7 +1485,7 @@ CutterLayout MainWindow::getViewLayout(const QString &name)
 void MainWindow::setViewLayout(const CutterLayout &layout)
 {
     const bool isDefault = layout.state.isEmpty() || layout.geometry.isEmpty();
-    const bool isDebug = session->isCurrentlyDebugging();
+    const bool isDebug = session->debug()->isCurrentlyDebugging();
 
     // make a copy to avoid iterating over container from which items are being removed
     auto widgetsToClose = dockWidgets;
@@ -1605,7 +1605,7 @@ void MainWindow::saveLayouts(QSettings &settings)
 
 void MainWindow::onActionDefaultTriggered()
 {
-    if (session->isCurrentlyDebugging()) {
+    if (session->debug()->isCurrentlyDebugging()) {
         layouts[layoutDebug] = {};
         setViewLayout(layouts[layoutDebug]);
     } else {
@@ -1683,7 +1683,8 @@ void MainWindow::onActionResetSettingsTriggered()
     if (ret == QMessageBox::Ok) {
         Config()->resetAll();
         readSettings();
-        setViewLayout(getViewLayout(session->isCurrentlyDebugging() ? layoutDebug : layoutDefault));
+        setViewLayout(getViewLayout(session->debug()->isCurrentlyDebugging() ? layoutDebug
+                                                                             : layoutDefault));
     }
 }
 
@@ -1949,7 +1950,7 @@ void MainWindow::seekToFunctionStart()
 void MainWindow::toggleDebugView()
 {
     const MemoryWidgetType memType = getMemoryWidgetTypeToRestore();
-    if (session->isCurrentlyDebugging()) {
+    if (session->debug()->isCurrentlyDebugging()) {
         layouts[layoutDefault] = getViewLayout();
         setViewLayout(getViewLayout(layoutDebug));
         enableDebugWidgetsMenu(true);

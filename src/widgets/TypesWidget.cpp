@@ -190,7 +190,7 @@ TypesWidget::TypesWidget(MainWindow *main)
 
     ui->quickFilterView->attachTo(ui->typesTreeView, this);
 
-    Session()->connect(&DynamicSession::refreshAll, this, &TypesWidget::refreshTypes);
+    Session()->connect(&Session::refreshAll, this, &TypesWidget::refreshTypes);
 
     connect(ui->quickFilterView->comboBox(), &QComboBox::currentTextChanged, this, [this]() {
         typesProxyModel->setCategory(ui->quickFilterView->comboBox()->currentData().toString());

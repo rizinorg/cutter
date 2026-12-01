@@ -149,8 +149,8 @@ VTablesWidget::VTablesWidget(MainWindow *main)
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,
             [this] { ui->quickFilterView->setItemCount(proxy->rowCount()); });
 
-    Session()->connect(&DynamicSession::codeRebased, this, &VTablesWidget::refreshVTables);
-    Session()->connect(&DynamicSession::refreshAll, this, &VTablesWidget::refreshVTables);
+    Session()->connect(&DebugController::codeRebased, this, &VTablesWidget::refreshVTables);
+    Session()->connect(&Session::refreshAll, this, &VTablesWidget::refreshVTables);
 
     connect(ui->vTableTreeView, &QTreeView::doubleClicked, this,
             &VTablesWidget::onVTableTreeViewDoubleClicked);

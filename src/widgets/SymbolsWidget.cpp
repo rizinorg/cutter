@@ -127,8 +127,8 @@ SymbolsWidget::SymbolsWidget(MainWindow *main)
     setModels(symbolsProxyModel);
     ui->treeView->sortByColumn(SymbolsModel::AddressColumn, Qt::AscendingOrder);
 
-    Session()->connect(&DynamicSession::codeRebased, this, &SymbolsWidget::refreshSymbols);
-    Session()->connect(&DynamicSession::refreshAll, this, &SymbolsWidget::refreshSymbols);
+    Session()->connect(&DebugController::codeRebased, this, &SymbolsWidget::refreshSymbols);
+    Session()->connect(&Session::refreshAll, this, &SymbolsWidget::refreshSymbols);
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(symbolsModel, SymbolsModel::CommentColumn);
     });

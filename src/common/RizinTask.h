@@ -13,10 +13,10 @@ class CUTTER_EXPORT RizinTask : public QObject
     Q_OBJECT
 
 protected:
-    CoreSession *const session;
+    Session *const session;
     RzCoreTask *task = nullptr;
 
-    explicit RizinTask(CoreSession *session) : session(session) {}
+    explicit RizinTask(Session *session) : session(session) {}
     void taskFinished();
 
 public:
@@ -43,7 +43,7 @@ private:
     static void taskFinishedCallback(const char *, void *user);
 
 public:
-    RizinCmdTask(CoreSession *session, const QString &cmd, bool transient = true);
+    RizinCmdTask(Session *session, const QString &cmd, bool transient = true);
 
     QString getResult();
     CutterJson getResultJson();
@@ -61,8 +61,7 @@ private:
     static void *runner(RzCore *core, void *user);
 
 public:
-    RizinFunctionTask(CoreSession *session, std::function<void *(RzCore *)> fcn,
-                      bool transient = true);
+    RizinFunctionTask(Session *session, std::function<void *(RzCore *)> fcn, bool transient = true);
 
     void *getResult() { return res; }
 };
