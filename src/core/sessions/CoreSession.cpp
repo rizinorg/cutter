@@ -131,7 +131,7 @@ bool CoreSession::asyncTask(std::function<void *(RzCore *)> fcn, std::shared_ptr
 
     auto rizin = this->lock();
     const RVA offset = rizin->getOffset();
-    task = std::shared_ptr<RizinTask>(new RizinFunctionTask(std::move(fcn), true));
+    task = std::shared_ptr<RizinTask>(new RizinFunctionTask(this, std::move(fcn), true));
     connect(task.get(), &RizinTask::finished, task.get(), [this, offset, task]() {
         auto rizin = this->lock();
 
@@ -145,14 +145,14 @@ bool CoreSession::asyncTask(std::function<void *(RzCore *)> fcn, std::shared_ptr
 
 void CoreSession::functionTask(std::function<void *(RzCore *)> fcn)
 {
-    auto task = std::unique_ptr<RizinTask>(new RizinFunctionTask(std::move(fcn), true));
+    auto task = std::unique_ptr<RizinTask>(new RizinFunctionTask(this, std::move(fcn), true));
     task->startTask();
     task->joinTask();
 }
 
 QString CoreSession::cmdTask(const QString &str)
 {
-    RizinCmdTask task(str);
+    RizinCmdTask task(this, str);
     task.startTask();
     task.joinTask();
     return task.getResult();

@@ -12,17 +12,17 @@ RizinTask::~RizinTask()
 
 void RizinTask::startTask()
 {
-    rz_core_task_enqueue(&Session()->wrapper->core->tasks, task);
+    rz_core_task_enqueue(&session->wrapper->core->tasks, task);
 }
 
 void RizinTask::breakTask()
 {
-    rz_core_task_break(&Session()->wrapper->core->tasks, task->id);
+    rz_core_task_break(&session->wrapper->core->tasks, task->id);
 }
 
 void RizinTask::joinTask()
 {
-    rz_core_task_join(&Session()->wrapper->core->tasks, nullptr, task->id);
+    rz_core_task_join(&session->wrapper->core->tasks, nullptr, task->id);
 }
 
 void RizinTask::taskFinished()
@@ -32,11 +32,12 @@ void RizinTask::taskFinished()
 
 // RizinCmdTask
 
-RizinCmdTask::RizinCmdTask(const QString &cmd, bool transient)
+RizinCmdTask::RizinCmdTask(CoreSession *session, const QString &cmd, bool transient)
+    : RizinTask(session)
 {
-    auto core = Core()->lock();
+    auto rizin = session->lock();
     task = rz_core_cmd_task_new(
-            core, cmd.toLocal8Bit().constData(),
+            rizin.core(), cmd.toLocal8Bit().constData(),
             static_cast<RzCoreCmdTaskFinished>(&RizinCmdTask::taskFinishedCallback), this);
     task->transient = transient;
     rz_core_task_incref(task);
@@ -64,7 +65,8 @@ CutterJson RizinCmdTask::getResultJson()
     }
     char *copy = static_cast<char *>(rz_mem_alloc(strlen(res) + 1));
     strcpy(copy, res);
-    return Core()->parseJson("task", copy, nullptr);
+    auto rizin = session->lock();
+    return rizin->parseJson("task", copy, nullptr);
 }
 
 const char *RizinCmdTask::getResultRaw()
@@ -74,12 +76,13 @@ const char *RizinCmdTask::getResultRaw()
 
 // RizinFunctionTask
 
-RizinFunctionTask::RizinFunctionTask(std::function<void *(RzCore *)> fcn, bool transient)
-    : fcn(std::move(fcn)), res(nullptr)
+RizinFunctionTask::RizinFunctionTask(CoreSession *session, std::function<void *(RzCore *)> fcn,
+                                     bool transient)
+    : RizinTask(session), fcn(std::move(fcn)), res(nullptr)
 {
-    auto core = Core()->lock();
+    auto rizin = session->lock();
     task = rz_core_function_task_new(
-            core, static_cast<RzCoreTaskFunction>(&RizinFunctionTask::runner), this);
+            rizin.core(), static_cast<RzCoreTaskFunction>(&RizinFunctionTask::runner), this);
     task->transient = transient;
     rz_core_task_incref(task);
 }
