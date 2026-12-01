@@ -221,6 +221,13 @@ void RizinWrapper::interrupt()
     }
 }
 
+void RizinWrapper::raiseInterrupt()
+{
+    if (core) {
+        rz_interrupt_raise(core->intr);
+    }
+}
+
 RizinWrapper::~RizinWrapper()
 {
     rz_core_task_sync_end(&core->tasks);
@@ -586,8 +593,13 @@ bool RizinWrapper::mapFile(const QString &path, RVA mapaddr)
 void RizinWrapper::renameFunction(const RVA offset, const QString &newName)
 {
 
-    rz_core_analysis_function_rename(core, offset, newName.toStdString().c_str());
-    post(&RizinWrapper::functionRenamed, offset, newName);
+    if (!rz_core_analysis_function_rename(core, offset, newName.toStdString().c_str())) {
+        return;
+    }
+    // rizin might trim the name or may change it, so report the name it gave the function
+    const RzAnalysisFunction *function = rz_analysis_get_function_at(core->analysis, offset);
+    post(&RizinWrapper::functionRenamed, offset,
+         function ? QString::fromUtf8(function->name) : newName);
 }
 
 void RizinWrapper::delFunction(RVA addr)
@@ -604,7 +616,8 @@ void RizinWrapper::renameFlag(const QString &old_name, const QString &new_name)
     if (!flag) {
         return;
     }
-    rz_flag_rename(core->flags, flag, new_name.toStdString().c_str());
+    const QString name = sanitizeStringForCommand(new_name);
+    rz_flag_rename(core->flags, flag, name.toStdString().c_str());
     post(&RizinWrapper::flagsChanged);
 }
 
@@ -1042,7 +1055,11 @@ void RizinWrapper::setConfig(const char *k, ut64 v)
 void RizinWrapper::setConfig(const char *k, bool v)
 {
 
-    rz_config_set_i(core->config, k, v ? 1 : 0);
+    if (rz_config_node_get(core->config, k)) {
+        rz_config_set_i(core->config, k, v ? 1 : 0);
+    } else {
+        rz_config_set_bool(core->config, k, v);
+    }
 }
 
 void RizinWrapper::setConfig(const char *k, const RzInterval &itv)
@@ -1078,7 +1095,10 @@ ut64 RizinWrapper::getConfigut64(const char *k)
 
 bool RizinWrapper::getConfigb(const char *k)
 {
-    return rz_config_get_i(core->config, k) != 0;
+    if (rz_config_node_get(core->config, k)) {
+        return rz_config_get_i(core->config, k) != 0;
+    }
+    return rz_config_get_bool(core->config, k);
 }
 
 RzInterval RizinWrapper::getConfigItv(const char *k)
@@ -1105,7 +1125,13 @@ QString RizinWrapper::getConfigDescription(const char *k)
 QString RizinWrapper::getConfig(const char *k)
 {
 
-    return { rz_config_get(core->config, k) };
+    if (rz_config_node_get(core->config, k)) {
+        return { rz_config_get(core->config, k) };
+    }
+    char *value = rz_config_get_as_string(core->config, k);
+    const QString result = QString::fromUtf8(value);
+    free(value);
+    return result;
 }
 
 QSet<QString> RizinWrapper::getConfigOptions(const char *k)
@@ -3035,6 +3061,12 @@ void RizinWrapper::renameAnalysisMethod(const QString &className, const QString 
                                     newMethodName.toUtf8().constData());
 }
 
+void RizinWrapper::deleteAnalysisMethod(const QString &className, const QString &methodName)
+{
+    rz_analysis_class_method_delete(core->analysis, className.toUtf8().constData(),
+                                    methodName.toUtf8().constData());
+}
+
 QList<ResourcesDescription> RizinWrapper::getAllResources()
 {
 
@@ -3788,7 +3820,10 @@ void RizinWrapper::modifyGlobalVariable(RVA offset, QString name, const QString 
     }
     // Compare if the name is not the same - also rename it
     if (name.compare(glob->name)) {
-        rz_analysis_var_global_rename(core->analysis, glob->name, name.toStdString().c_str());
+        // renaming frees glob->name
+        const QByteArray oldName = QByteArray(glob->name);
+        rz_analysis_var_global_rename(core->analysis, oldName.constData(),
+                                      name.toUtf8().constData());
     }
     char *errmsg = nullptr;
     RzType *globType = rz_type_parse_string_single(rz_analysis_get_type_db(core->analysis)->parser,
@@ -4280,15 +4315,17 @@ void RizinWrapper::commitWriteCache()
     // Temporarily disable cache mode
     TempConfig tempConfig;
     tempConfig.set("io.cache", false);
-    auto desc = core->io->desc;
+    // Reopening frees the current descriptor, so only its fd is kept.
+    const RzIODesc *desc = core->io->desc;
     const bool reopen = !isWriteModeEnabled() && desc;
+    const int fd = desc ? desc->fd : -1;
     if (reopen) {
-        rz_core_io_file_reopen(core, desc->fd, RZ_PERM_RW);
+        rz_core_io_file_reopen(core, fd, RZ_PERM_RW);
     }
     rz_io_cache_commit(core->io, 0, UT64_MAX);
     rz_core_block_read(core);
     if (reopen) {
-        rz_core_io_file_open(core, desc->fd);
+        rz_core_io_file_open(core, fd);
     }
 }
 

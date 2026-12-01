@@ -291,6 +291,11 @@ void DebugController::attachDebug(int pid)
 
 void DebugController::suspendDebug()
 {
+    // emulation ignores breakTask(), so interrupt the core too
+    // No lock: the running task holds it, and this only sets a flag
+    if (currentlyEmulating && isDebugTaskInProgress()) {
+        session->wrapper->raiseInterrupt();
+    }
     debugTask->breakTask();
     debugTask->joinTask();
 }

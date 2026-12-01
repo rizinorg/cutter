@@ -5,10 +5,10 @@
  * Covers: DisassemblyWidget, DisassemblerGraphView, DecompilerWidget.
  */
 
+#include "CutterApplication.h"
 #include "TestBins.h"
 #include "TestEnv.h"
 #include "ViewHelpers.h"
-
 #include "widgets/DecompilerWidget.h"
 
 #include <QPlainTextEdit>
@@ -55,7 +55,7 @@ void TestViewState::initTestCase()
     QVERIFY(disassembly);
     QVERIFY(graph);
 
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     RVA largestSize = 0;
     const QList<FunctionDescription> functions = core->getAllFunctions();
     for (const FunctionDescription &function : functions) {
@@ -78,7 +78,7 @@ void TestViewState::init()
  */
 void TestViewState::disassemblyKeepsTopLineAndSeekAfterComment()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     disassembly->raiseMemoryWidget();
     QTRY_VERIFY_WITH_TIMEOUT(CutterTest::disassemblyOffsets(disassembly).contains(target),
                              viewRefreshTimeoutMs);
@@ -122,7 +122,7 @@ void TestViewState::disassemblyKeepsTopLineAndSeekAfterComment()
  */
 void TestViewState::graphKeepsViewportAfterComment()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     graph->raiseMemoryWidget();
     QTRY_VERIFY_WITH_TIMEOUT(CutterTest::graphHasBlock(graph, target), viewRefreshTimeoutMs);
     QTest::qWait(settleMs);
@@ -161,8 +161,8 @@ void TestViewState::graphKeepsViewportAfterComment()
  */
 void TestViewState::decompilerKeepsScrollAfterVariableRename()
 {
-    CutterCore *core = CutterTest::core();
-    if (core->getDecompilers().isEmpty()) {
+    const auto core = CutterTest::core();
+    if (static_cast<CutterApplication *>(qApp)->getDecompilers().isEmpty()) {
         QSKIP("Cutter was built without a decompiler");
     }
     auto *decompiler = CutterTest::findSynchronizedDock<DecompilerWidget>(main);

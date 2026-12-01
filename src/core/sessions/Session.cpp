@@ -87,6 +87,8 @@ Session::Session(QObject *parent)
 
 Session::~Session()
 {
+    // Background tasks still use the core, stop them before it is freed
+    asyncTaskManager->interruptAndWait();
     if (coreBed) {
         wrapper->handleSleepEnd(coreBed);
         coreBed = nullptr;

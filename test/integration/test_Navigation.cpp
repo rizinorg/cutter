@@ -159,7 +159,7 @@ void TestNavigation::activatingAnyAddressableListRowSeeks()
  */
 void TestNavigation::backAndForwardMoveTheViews()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     RVA first = RVA_INVALID;
     RVA second = RVA_INVALID;
     const QList<FunctionDescription> functions = core->getAllFunctions();
@@ -202,7 +202,7 @@ void TestNavigation::backAndForwardMoveTheViews()
  */
 void TestNavigation::activatingXrefSeeksToReference()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     XrefsDialog dialog(main);
     auto *toView = dialog.findChild<QAbstractItemView *>("toTreeWidget");
     QVERIFY(toView);

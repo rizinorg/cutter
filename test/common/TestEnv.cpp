@@ -53,7 +53,7 @@ bool waitForOpenedFile()
     while (!deadline.hasExpired()) {
         MainWindow *main = CutterTest::mainWindow();
         if (main && main->isVisible()
-            && !CutterTest::core()->getAsyncTaskManager()->getTasksRunning()) {
+            && !CutterTest::session()->getAsyncTaskManager()->getTasksRunning()) {
             return true;
         }
         QTest::qWait(50);
@@ -95,9 +95,24 @@ const char *missingBinMessage()
     return message.constData();
 }
 
-CutterCore *core()
+LegacyLock CoreRef::operator->() const
 {
-    return CutterCore::instance();
+    return LegacyLock(session());
+}
+
+CoreRef core()
+{
+    return {};
+}
+
+Session *session()
+{
+    return Session::instance();
+}
+
+RizinWrapper *wrapper()
+{
+    return Session::instance()->getWrapper();
 }
 
 MainWindow *mainWindow()
@@ -132,9 +147,8 @@ int runCoreTest(std::unique_ptr<QObject> test, int &argc, char **argv)
     QTest::qInit(test.get(), argc, argv);
 
     const QApplication app(argc, argv);
-    CutterCore cutterCore;
-    cutterCore.initialize(false);
-    cutterCore.setSettings();
+    core()->initialize(false);
+    core()->setSettings();
 
     return runTests(test);
 }
