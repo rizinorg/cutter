@@ -44,7 +44,7 @@ class CoreSession;
 class CUTTER_EXPORT RizinLocked
 {
     CoreSession *const session;
-    bool locked;
+    bool locked = false;
 
 public:
     explicit RizinLocked(CoreSession *session);
