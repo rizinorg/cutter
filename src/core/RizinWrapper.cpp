@@ -24,6 +24,10 @@
 #include <rz_socket.h>
 #include <sdb.h>
 
+// signals must go through post() so they are emitted after the session lock is released.
+#undef emit
+#define emit static_assert(false, "use post(&RizinWrapper::signal, args...) instead of emit");
+
 #define RZ_JSON_KEY(name) static const QString name = QStringLiteral(#name)
 
 namespace RJsonKey {
@@ -304,8 +308,8 @@ void RizinWrapper::setRegister(const QString &regName, const QString &regValue)
 
     const ut64 val = rz_num_math(core->num, regValue.toUtf8().constData());
     rz_core_reg_assign_sync(core, getReg(), regSync, regName.toUtf8().constData(), val);
-    emit registersChanged();
-    emit refreshCodeViews();
+    post(&RizinWrapper::registersChanged);
+    post(&RizinWrapper::refreshCodeViews);
 }
 
 QString RizinWrapper::sanitizeStringForCommand(QString s)
@@ -394,7 +398,7 @@ void RizinWrapper::setRegisterProfile(const QString &profile)
 {
 
     rz_reg_set_profile_string(core->dbg->reg, profile.toUtf8().constData());
-    emit registersChanged();
+    post(&RizinWrapper::registersChanged);
 }
 
 QString RizinWrapper::convertGdbProfile(const QString &profilePath)
@@ -581,14 +585,14 @@ void RizinWrapper::renameFunction(const RVA offset, const QString &newName)
 {
 
     rz_core_analysis_function_rename(core, offset, newName.toStdString().c_str());
-    emit functionRenamed(offset, newName);
+    post(&RizinWrapper::functionRenamed, offset, newName);
 }
 
 void RizinWrapper::delFunction(RVA addr)
 {
 
     rz_core_analysis_undefine(core, addr);
-    emit functionsChanged();
+    post(&RizinWrapper::functionsChanged);
 }
 
 void RizinWrapper::renameFlag(const QString &old_name, const QString &new_name)
@@ -599,7 +603,7 @@ void RizinWrapper::renameFlag(const QString &old_name, const QString &new_name)
         return;
     }
     rz_flag_rename(core->flags, flag, new_name.toStdString().c_str());
-    emit flagsChanged();
+    post(&RizinWrapper::flagsChanged);
 }
 
 void RizinWrapper::renameFunctionVariable(const QString &newName, const QString &oldName,
@@ -612,21 +616,21 @@ void RizinWrapper::renameFunctionVariable(const QString &newName, const QString 
     if (variable) {
         rz_analysis_var_rename(variable, newName.toUtf8().constData(), true);
     }
-    emit refreshCodeViews();
+    post(&RizinWrapper::refreshCodeViews);
 }
 
 void RizinWrapper::delFlag(RVA addr)
 {
 
     rz_flag_unset_off(core->flags, addr);
-    emit flagsChanged();
+    post(&RizinWrapper::flagsChanged);
 }
 
 void RizinWrapper::delFlag(const QString &name)
 {
 
     rz_flag_unset_name(core->flags, name.toStdString().c_str());
-    emit flagsChanged();
+    post(&RizinWrapper::flagsChanged);
 }
 
 CutterRzIter<RzCoreDecodedBytes> RizinWrapper::getRzCoreDecodedBytesSingle(RVA addr)
@@ -662,7 +666,7 @@ void RizinWrapper::editInstruction(RVA addr, const QString &inst, bool fillWithN
     } else {
         rz_core_write_assembly(core, addr, inst.trimmed().toStdString().c_str());
     }
-    emit instructionChanged(addr);
+    post(&RizinWrapper::instructionChanged, addr);
 }
 
 void RizinWrapper::nopInstruction(RVA addr)
@@ -672,7 +676,7 @@ void RizinWrapper::nopInstruction(RVA addr)
         auto seek = seekTemp(addr);
         rz_core_hack(core, "nop");
     }
-    emit instructionChanged(addr);
+    post(&RizinWrapper::instructionChanged, addr);
 }
 
 void RizinWrapper::jmpReverse(RVA addr)
@@ -682,14 +686,14 @@ void RizinWrapper::jmpReverse(RVA addr)
         auto seek = seekTemp(addr);
         rz_core_hack(core, "recj");
     }
-    emit instructionChanged(addr);
+    post(&RizinWrapper::instructionChanged, addr);
 }
 
 void RizinWrapper::editBytes(RVA addr, const QString &bytes)
 {
 
     rz_core_write_hexpair(core, addr, bytes.toUtf8().constData());
-    emit instructionChanged(addr);
+    post(&RizinWrapper::instructionChanged, addr);
 }
 
 void RizinWrapper::editBytesEndian(RVA addr, const QString &bytes)
@@ -700,7 +704,7 @@ void RizinWrapper::editBytesEndian(RVA addr, const QString &bytes)
         return;
     }
     rz_core_write_value_at(core, addr, value, 0);
-    emit stackChanged();
+    post(&RizinWrapper::stackChanged);
 }
 
 void RizinWrapper::setToCode(RVA addr)
@@ -708,7 +712,7 @@ void RizinWrapper::setToCode(RVA addr)
 
     rz_meta_del(core->analysis, RZ_META_TYPE_STRING, core->offset, 1);
     rz_meta_del(core->analysis, RZ_META_TYPE_DATA, core->offset, 1);
-    emit instructionChanged(addr);
+    post(&RizinWrapper::instructionChanged, addr);
 }
 
 void RizinWrapper::setAsString(RVA addr, int size, StringTypeFormats type)
@@ -740,13 +744,13 @@ void RizinWrapper::setAsString(RVA addr, int size, StringTypeFormats type)
     /* seekAndShow(addr); */
 
     rz_core_meta_string_add(core, addr, size, encoding, nullptr);
-    emit instructionChanged(addr);
+    post(&RizinWrapper::instructionChanged, addr);
 }
 
 void RizinWrapper::removeString(RVA addr)
 {
     rz_meta_del(core->analysis, RZ_META_TYPE_STRING, addr, 1);
-    emit instructionChanged(addr);
+    post(&RizinWrapper::instructionChanged, addr);
 }
 
 QString RizinWrapper::getString(RVA addr)
@@ -784,7 +788,7 @@ void RizinWrapper::setToData(RVA addr, int size, int repeat)
     for (int i = 0; i < repeat; ++i, address += size) {
         rz_meta_set(core->analysis, RZ_META_TYPE_DATA, address, size, nullptr);
     }
-    emit instructionChanged(addr);
+    post(&RizinWrapper::instructionChanged, addr);
 }
 
 int RizinWrapper::sizeofDataMeta(RVA addr)
@@ -799,14 +803,14 @@ void RizinWrapper::setComment(RVA addr, const QString &cmt)
 {
 
     rz_meta_set_string(core->analysis, RZ_META_TYPE_COMMENT, addr, cmt.toStdString().c_str());
-    emit commentsChanged(addr);
+    post(&RizinWrapper::commentsChanged, addr);
 }
 
 void RizinWrapper::delComment(RVA addr)
 {
 
     rz_meta_del(core->analysis, RZ_META_TYPE_COMMENT, addr, 1);
-    emit commentsChanged(addr);
+    post(&RizinWrapper::commentsChanged, addr);
 }
 
 QString RizinWrapper::getCommentAt(RVA addr)
@@ -824,7 +828,7 @@ void RizinWrapper::setImmediateBase(const QString &rzBaseName, RVA offset)
     const int base =
             static_cast<int>(rz_num_base_of_string(core->num, rzBaseName.toUtf8().constData()));
     rz_analysis_hint_set_immbase(core->analysis, offset, base);
-    emit instructionChanged(offset);
+    post(&RizinWrapper::instructionChanged, offset);
 }
 
 void RizinWrapper::setCurrentBits(int bits, RVA offset)
@@ -834,7 +838,7 @@ void RizinWrapper::setCurrentBits(int bits, RVA offset)
     }
 
     rz_analysis_hint_set_bits(core->analysis, offset, bits);
-    emit instructionChanged(offset);
+    post(&RizinWrapper::instructionChanged, offset);
 }
 
 void RizinWrapper::applyStructureOffset(const QString &structureOffset, RVA offset)
@@ -848,7 +852,7 @@ void RizinWrapper::applyStructureOffset(const QString &structureOffset, RVA offs
         auto seek = seekTemp(offset);
         rz_core_analysis_hint_set_offset(core, structureOffset.toUtf8().constData());
     }
-    emit instructionChanged(offset);
+    post(&RizinWrapper::instructionChanged, offset);
 }
 
 void RizinWrapper::seekSilent(ut64 offset)
@@ -904,7 +908,7 @@ void RizinWrapper::seekNext()
 
 void RizinWrapper::updateSeek(SeekHistoryType type)
 {
-    emit seekChanged(getOffset(), type);
+    post(&RizinWrapper::seekChanged, getOffset(), type);
 }
 
 RVA RizinWrapper::prevOpAddr(RVA startAddr, int count)
@@ -935,33 +939,33 @@ void RizinWrapper::applySignature(const QString &filepath)
     const char *arch = rz_config_get(core->config, "asm.arch");
     const ut8 expectedArch = rz_core_flirt_arch_from_name(arch);
     if (expectedArch == RZ_FLIRT_SIG_ARCH_ANY && filepath.endsWith(".sig", Qt::CaseInsensitive)) {
-        emit log(LogLevel::Warning, tr("Signatures"),
-                 tr("Cannot apply signature file because the requested arch is not "
-                    "supported by .sig "
-                    "files"));
+        post(&RizinWrapper::log, LogLevel::Warning, tr("Signatures"),
+             tr("Cannot apply signature file because the requested arch is not "
+                "supported by .sig "
+                "files"));
         return;
     }
     oldCnt = rz_flag_count(core->flags, "flirt");
     if (rz_sign_flirt_apply(core->analysis, filepath.toStdString().c_str(), expectedArch)) {
         newCnt = rz_flag_count(core->flags, "flirt");
-        emit log(LogLevel::Info, tr("Signatures"),
-                 tr("Found %1 matching signatures!").arg(newCnt - oldCnt));
+        post(&RizinWrapper::log, LogLevel::Info, tr("Signatures"),
+             tr("Found %1 matching signatures!").arg(newCnt - oldCnt));
         return;
     }
-    emit log(LogLevel::Warning, tr("Signatures"),
-             tr("Failed to apply signature file!\nPlease check the console for more details."));
+    post(&RizinWrapper::log, LogLevel::Warning, tr("Signatures"),
+         tr("Failed to apply signature file!\nPlease check the console for more details."));
 }
 
 void RizinWrapper::createSignature(const QString &filepath)
 {
     ut32 nModules = 0;
     if (!rz_core_flirt_create_file(core, filepath.toStdString().c_str(), &nModules)) {
-        emit log(LogLevel::Warning, tr("Signatures"),
-                 tr("Cannot create signature file (check the console for more details)."));
+        post(&RizinWrapper::log, LogLevel::Warning, tr("Signatures"),
+             tr("Cannot create signature file (check the console for more details)."));
         return;
     }
-    emit log(LogLevel::Info, tr("Signatures"),
-             tr("Written %1 signatures to %2.").arg(nModules).arg(filepath));
+    post(&RizinWrapper::log, LogLevel::Info, tr("Signatures"),
+         tr("Written %1 signatures to %2.").arg(nModules).arg(filepath));
 }
 
 bool RizinWrapper::isValidInputNumValue(const QString &expression)
@@ -1274,7 +1278,7 @@ void RizinWrapper::createFunctionAt(RVA addr, QString name)
 
     const bool analyzeRecursively = rz_config_get_i(core->config, "analysis.calls");
     rz_core_analysis_function_add(core, name.toStdString().c_str(), addr, analyzeRecursively);
-    emit functionsChanged();
+    post(&RizinWrapper::functionsChanged);
 }
 
 RVA RizinWrapper::getOffsetJump(RVA addr)
@@ -1784,7 +1788,7 @@ RegisterRefValueDescription RizinWrapper::getRegisterRefValue(const QString &reg
 void RizinWrapper::toggleBreakpoint(RVA addr)
 {
     rz_core_debug_breakpoint_toggle(core, addr);
-    emit breakpointsChanged(addr);
+    post(&RizinWrapper::breakpointsChanged, addr);
 }
 
 void RizinWrapper::addBreakpoint(const BreakpointDescription &config)
@@ -1808,7 +1812,8 @@ void RizinWrapper::addBreakpoint(const BreakpointDescription &config)
     breakpoint = rz_debug_bp_add(core->dbg, address, config.size, config.hw, (watchpointProt != 0),
                                  watchpointProt, module, config.moduleDelta);
     if (!breakpoint) {
-        emit log(LogLevel::Error, tr("Breakpoint error"), tr("Failed to create breakpoint"));
+        post(&RizinWrapper::log, LogLevel::Error, tr("Breakpoint error"),
+             tr("Failed to create breakpoint"));
         return;
     }
     if (config.type == BreakpointDescription::Named) {
@@ -1836,7 +1841,7 @@ void RizinWrapper::addBreakpoint(const BreakpointDescription &config)
     if (!config.command.isEmpty()) {
         updateOwnedCharPtr(breakpoint->data, config.command);
     }
-    emit breakpointsChanged(breakpoint->addr);
+    post(&RizinWrapper::breakpointsChanged, breakpoint->addr);
 }
 
 void RizinWrapper::updateBreakpoint(int index, const BreakpointDescription &config)
@@ -1855,28 +1860,28 @@ void RizinWrapper::delBreakpoint(RVA addr)
 {
 
     rz_bp_del(core->dbg->bp, addr);
-    emit breakpointsChanged(addr);
+    post(&RizinWrapper::breakpointsChanged, addr);
 }
 
 void RizinWrapper::delAllBreakpoints()
 {
 
     rz_bp_del_all(core->dbg->bp);
-    emit refreshCodeViews();
+    post(&RizinWrapper::refreshCodeViews);
 }
 
 void RizinWrapper::enableBreakpoint(RVA addr)
 {
 
     rz_bp_enable(core->dbg->bp, addr, true, 1);
-    emit breakpointsChanged(addr);
+    post(&RizinWrapper::breakpointsChanged, addr);
 }
 
 void RizinWrapper::disableBreakpoint(RVA addr)
 {
 
     rz_bp_enable(core->dbg->bp, addr, false, 1);
-    emit breakpointsChanged(addr);
+    post(&RizinWrapper::breakpointsChanged, addr);
 }
 
 void RizinWrapper::setBreakpointTrace(int index, bool enabled)
@@ -3768,7 +3773,7 @@ void RizinWrapper::addGlobalVariable(RVA offset, QString name, const QString &ty
         return;
     }
 
-    emit globalVarsChanged();
+    post(&RizinWrapper::globalVarsChanged);
 }
 
 void RizinWrapper::modifyGlobalVariable(RVA offset, QString name, const QString &typ)
@@ -3793,7 +3798,7 @@ void RizinWrapper::modifyGlobalVariable(RVA offset, QString name, const QString 
     }
     rz_analysis_var_global_set_type(glob, globType);
 
-    emit globalVarsChanged();
+    post(&RizinWrapper::globalVarsChanged);
 }
 
 void RizinWrapper::delGlobalVariable(QString name)
@@ -3802,7 +3807,7 @@ void RizinWrapper::delGlobalVariable(QString name)
 
     rz_analysis_var_global_delete_byname(core->analysis, name.toStdString().c_str());
 
-    emit globalVarsChanged();
+    post(&RizinWrapper::globalVarsChanged);
 }
 
 void RizinWrapper::delGlobalVariable(RVA offset)
@@ -3810,7 +3815,7 @@ void RizinWrapper::delGlobalVariable(RVA offset)
 
     rz_analysis_var_global_delete_byaddr_at(core->analysis, offset);
 
-    emit globalVarsChanged();
+    post(&RizinWrapper::globalVarsChanged);
 }
 
 QString RizinWrapper::getGlobalVariableType(QString name)
@@ -3848,7 +3853,7 @@ void RizinWrapper::addFlag(RVA offset, QString name, RVA size)
     name = sanitizeStringForCommand(name);
 
     rz_flag_set(core->flags, name.toStdString().c_str(), offset, size);
-    emit flagsChanged();
+    post(&RizinWrapper::flagsChanged);
 }
 
 QString RizinWrapper::listFlagsAsStringAt(RVA addr)
@@ -3881,7 +3886,7 @@ void RizinWrapper::addMark(RVA from, RVA to, const QString &name, const QString 
         rz_mark_item_set_comment(m, comment.toStdString().c_str());
         rz_mark_item_set_color(m, color.name().toStdString().c_str());
     }
-    emit marksChanged();
+    post(&RizinWrapper::marksChanged);
 }
 
 void RizinWrapper::delMark(const QString &name)
@@ -3891,7 +3896,7 @@ void RizinWrapper::delMark(const QString &name)
     if (m) {
         rz_mark_unset(core->marks, m);
     }
-    emit marksChanged();
+    post(&RizinWrapper::marksChanged);
 }
 
 QList<MarkDescription> RizinWrapper::convertMarks(RzList *marks)
@@ -3962,37 +3967,38 @@ void RizinWrapper::handleREvent(int type, void *data)
     switch (type) {
     case RZ_EVENT_CLASS_NEW: {
         auto ev = reinterpret_cast<RzEventClass *>(data);
-        emit classNew(QString::fromUtf8(ev->name));
+        post(&RizinWrapper::classNew, QString::fromUtf8(ev->name));
         break;
     }
     case RZ_EVENT_CLASS_DEL: {
         auto ev = reinterpret_cast<RzEventClass *>(data);
-        emit classDeleted(QString::fromUtf8(ev->name));
+        post(&RizinWrapper::classDeleted, QString::fromUtf8(ev->name));
         break;
     }
     case RZ_EVENT_CLASS_RENAME: {
         auto ev = reinterpret_cast<RzEventClassRename *>(data);
-        emit classRenamed(QString::fromUtf8(ev->name_old), QString::fromUtf8(ev->name_new));
+        post(&RizinWrapper::classRenamed, QString::fromUtf8(ev->name_old),
+             QString::fromUtf8(ev->name_new));
         break;
     }
     case RZ_EVENT_CLASS_ATTR_SET: {
         auto ev = reinterpret_cast<RzEventClassAttrSet *>(data);
-        emit classAttrsChanged(QString::fromUtf8(ev->attr.class_name));
+        post(&RizinWrapper::classAttrsChanged, QString::fromUtf8(ev->attr.class_name));
         break;
     }
     case RZ_EVENT_CLASS_ATTR_DEL: {
         auto ev = reinterpret_cast<RzEventClassAttr *>(data);
-        emit classAttrsChanged(QString::fromUtf8(ev->class_name));
+        post(&RizinWrapper::classAttrsChanged, QString::fromUtf8(ev->class_name));
         break;
     }
     case RZ_EVENT_CLASS_ATTR_RENAME: {
         auto ev = reinterpret_cast<RzEventClassAttrRename *>(data);
-        emit classAttrsChanged(QString::fromUtf8(ev->attr.class_name));
+        post(&RizinWrapper::classAttrsChanged, QString::fromUtf8(ev->attr.class_name));
         break;
     }
     case RZ_EVENT_DEBUG_PROCESS_FINISHED: {
         auto ev = reinterpret_cast<RzEventDebugProcessFinished *>(data);
-        emit debugProcessFinished(ev->pid);
+        post(&RizinWrapper::debugProcessFinished, ev->pid);
         break;
     }
     default:
@@ -4002,17 +4008,17 @@ void RizinWrapper::handleREvent(int type, void *data)
 
 void RizinWrapper::triggerFlagsChanged()
 {
-    emit flagsChanged();
+    post(&RizinWrapper::flagsChanged);
 }
 
 void RizinWrapper::triggerVarsChanged()
 {
-    emit varsChanged();
+    post(&RizinWrapper::varsChanged);
 }
 
 void RizinWrapper::triggerFunctionRenamed(const RVA offset, const QString &newName)
 {
-    emit functionRenamed(offset, newName);
+    post(&RizinWrapper::functionRenamed, offset, newName);
 }
 
 void RizinWrapper::loadPDB(const QString &file)
@@ -4124,7 +4130,7 @@ void RizinWrapper::loadScript(const QString &scriptname)
 {
     rz_core_cmd_file(core, scriptname.toUtf8().constData());
     rz_cons_flush(core->cons);
-    emit reset();
+    post(&RizinWrapper::reset);
 }
 
 bool RizinWrapper::isFileLoaded()
@@ -4257,8 +4263,8 @@ void RizinWrapper::setIOCache(bool enabled)
     }
     setConfig("io.cache", enabled);
 
-    emit ioCacheChanged(enabled);
-    emit ioModeChanged();
+    post(&RizinWrapper::ioCacheChanged, enabled);
+    post(&RizinWrapper::ioModeChanged);
 }
 
 bool RizinWrapper::isIOCacheEnabled()
@@ -4316,8 +4322,8 @@ void RizinWrapper::setWriteMode(bool enabled)
     if (this->isIOCacheEnabled()) {
         setIOCache(false);
     }
-    emit writeModeChanged(enabled);
-    emit ioModeChanged();
+    post(&RizinWrapper::writeModeChanged, enabled);
+    post(&RizinWrapper::ioModeChanged);
 }
 
 bool RizinWrapper::isWriteModeEnabled()
@@ -4502,9 +4508,9 @@ void RizinWrapper::renameType(const QString &from, const QString &to)
 
     rz_core_types_rename(core, from.toUtf8().constData(), to.toUtf8().constData());
 
-    emit functionsChanged();
-    emit globalVarsChanged();
-    emit varsChanged();
+    post(&RizinWrapper::functionsChanged);
+    post(&RizinWrapper::globalVarsChanged);
+    post(&RizinWrapper::varsChanged);
 }
 
 void RizinWrapper::setTypeClass(const QString &type, const QString &typeClass)

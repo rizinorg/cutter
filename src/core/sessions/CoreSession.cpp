@@ -15,6 +15,7 @@
 #include <QVector>
 
 #include <cassert>
+#include <utility>
 #include <memory>
 #include <rz_asm.h>
 #include <rz_cmd.h>
@@ -273,14 +274,22 @@ void RizinLocked::unlock()
     if (!locked) {
         return;
     }
+    std::vector<std::function<void()>> pendingSignals;
     assert(session->lockDepth > 0);
     session->lockDepth--;
     if (session->lockDepth == 0) {
+        pendingSignals = std::exchange(session->wrapper->pendingSignals, {});
+        session->wrapper->lockOwner = nullptr;
         // put the core to sleep so that background RzCoreTasks can run while nobody holds the lock
         session->coreBed = session->wrapper->handleSleepBegin();
     }
     locked = false;
     session->mutex.unlock();
+
+    // emit the signals posted while the lock was held, slots are free to lock again
+    for (const auto &emitSignal : pendingSignals) {
+        emitSignal();
+    }
 }
 
 void RizinLocked::lock()
@@ -293,9 +302,12 @@ void RizinLocked::lock()
     assert(session->lockDepth >= 0);
     session->lockDepth++;
     // coreBed is null until RizinWrapper::initialize() has created the core
-    if (session->lockDepth == 1 && session->coreBed) {
-        session->wrapper->handleSleepEnd(session->coreBed);
-        session->coreBed = nullptr;
+    if (session->lockDepth == 1) {
+        if (session->coreBed) {
+            session->wrapper->handleSleepEnd(session->coreBed);
+            session->coreBed = nullptr;
+        }
+        session->wrapper->lockOwner = QThread::currentThread();
     }
 }
 

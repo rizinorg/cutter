@@ -15,9 +15,12 @@
 #include <QMutex>
 #include <QObject>
 #include <QStringList>
+#include <QThread>
 
+#include <atomic>
 #include <functional>
 #include <memory>
+#include <vector>
 #include <rz_heap_glibc.h>
 #include <rz_project.h>
 
@@ -944,6 +947,40 @@ private:
      * Internal reference to the RzCore
      */
     RzCore *core = nullptr;
+
+    /**
+     * @brief Thread currently holding the session lock (set by RizinLocked), nullptr if none.
+     */
+    std::atomic<QThread *> lockOwner = nullptr;
+    /**
+     * @brief Signals posted while the session lock was held. RizinLocked emits them after the
+     * outermost lock is released, so that slots never run with the lock held.
+     */
+    std::vector<std::function<void()>> pendingSignals;
+
+    /**
+     * @brief Emit @p signal with @p values once the session lock is released.
+     *
+     * Use this instead of `emit` inside RizinWrapper. When the calling thread does not hold the
+     * session lock (e.g. code running inside an RzCoreTask), the signal is emitted right away.
+     * 
+     * This will be removed once rizin implements it's own event posting system.
+     */
+    template<typename... SignalArgs, typename... Values>
+    void post(void (RizinWrapper::*signal)(SignalArgs...), Values &&...values)
+    {
+        static_assert(sizeof...(SignalArgs) == sizeof...(Values),
+                      "pass every signal argument explicitly, default arguments are not applied");
+        if (lockOwner.load() != QThread::currentThread()) {
+            (this->*signal)(std::forward<Values>(values)...);
+            return;
+        }
+        pendingSignals.emplace_back(
+                [this, signal,
+                 ... args = std::decay_t<SignalArgs>(std::forward<Values>(values))]() {
+                    (this->*signal)(args...);
+                });
+    }
 
     QList<TypeDescription> getBaseType(RzBaseTypeKind kind, const char *category);
     QList<SearchDescription> getAllSearchCommand(const QString &searchFor, SearchKind kind,

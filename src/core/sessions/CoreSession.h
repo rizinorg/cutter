@@ -102,9 +102,9 @@ public:
     QMetaObject::Connection connect(void (C::*signal)(Args...), Rest &&...rest)
     {
         if constexpr (std::is_base_of_v<RizinWrapper, C>) {
-            // Use QueuedConnection to avoid holding the lock for longer than needed
-            return QObject::connect(static_cast<C *>(wrapper), signal, std::forward<Rest>(rest)...,
-                                    Qt::ConnectionType::QueuedConnection);
+            // RizinWrapper signals are only emitted after the session lock is released
+            // @see RizinWrapper::post, so a normal connection is safe here
+            return QObject::connect(static_cast<C *>(wrapper), signal, std::forward<Rest>(rest)...);
         } else {
             return QObject::connect(static_cast<C *>(this), signal, std::forward<Rest>(rest)...);
         }
