@@ -90,7 +90,7 @@ public:
     using QObject::disconnect;
 
     explicit CoreSession(QObject *parent = nullptr);
-    ~CoreSession() override = default;
+    ~CoreSession() override;
 
     /**
      * @brief Generic connect function for autmatically connecting to either Session or RizinWrapper
@@ -236,9 +236,6 @@ protected:
 
     RizinWrapper *wrapper = nullptr;
 
-    // TODO: docs here
-    static thread_local CoreSession *currentActiveSession;
-
 #if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)
     QMutex mutex;
 #else
@@ -252,18 +249,17 @@ private:
 
     QVector<QString> getCutterRCFilePaths() const;
 
-    // TODO: docs here
+    /**
+     * @brief Number of RizinLocked objects currently holding this session's (recursive) mutex.
+     * Only modified while the mutex is held.
+     */
     int lockDepth = 0;
-    // TODO: maybe better name
-    void *sleepTask = nullptr;
-
-    // since creating new core objects overrides this callback, hence we need to call this each time
-    // a new session is created
-    void initConsCallbacks();
-    // also note that these functions assume lock is held, to be called from within RizinLocked only
-    // TODO: diff name??
-    static void *consSleepBegin(void *user);
-    static void consSleepEnd(void *user, void *bed);
+    /**
+     * @brief Handle returned by rz_interrupt_sleep_begin() while no RizinLocked holds the session.
+     * The core's main task is put to sleep when the outermost lock is released, so that background
+     * RzCoreTasks can run, and woken up again when the next outermost lock is taken.
+     */
+    void *coreBed = nullptr;
 };
 
 #endif // CORESESSION_H

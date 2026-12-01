@@ -205,12 +205,14 @@ void RizinWrapper::setDebugStateProvider(std::function<bool()> currentlyDebuggin
 
 void *RizinWrapper::handleSleepBegin()
 {
-    return rz_core_sleep_begin(core);
+    return core ? rz_interrupt_sleep_begin(core->intr) : nullptr;
 }
 
 void RizinWrapper::handleSleepEnd(void *bed)
 {
-    rz_core_sleep_end(core, bed);
+    if (core) {
+        rz_interrupt_sleep_end(core->intr, bed);
+    }
 }
 
 RizinWrapper::~RizinWrapper()

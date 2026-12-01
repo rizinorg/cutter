@@ -92,8 +92,14 @@ public:
     void setDebugStateProvider(std::function<bool()> currentlyDebuggingCb,
                                std::function<bool()> currentlyEmulatingCb);
 
-    // TODO: docs
+    /**
+     * @brief Put the core's main task to sleep so that other RzCoreTasks can run.
+     * @return Handle to pass to handleSleepEnd(), nullptr if the core has not been created yet
+     */
     void *handleSleepBegin();
+    /**
+     * @brief Wake up the core's main task put to sleep by handleSleepBegin().
+     */
     void handleSleepEnd(void *bed);
 
     RVA getOffset() const { return core->offset; }
