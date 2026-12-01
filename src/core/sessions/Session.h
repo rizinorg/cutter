@@ -103,45 +103,22 @@ public:
     DebugController *debug() const { return debugController; }
 
     /**
-     * @brief Generic connect function for autmatically connecting to either Session, RizinWrapper
-     * or DebugController based on the signal provided
+     * @brief Connects to a signal of this session, its RizinWrapper or its DebugController,
+     * picking the sender from the class of the signal
      */
-    template<typename C, typename... Args, typename... Rest,
-             typename = std::enable_if_t<std::is_base_of_v<Session, C>
-                                         || std::is_base_of_v<RizinWrapper, C>
-                                         || std::is_base_of_v<DebugController, C>>>
+    template<typename C, typename... Args, typename... Rest>
     QMetaObject::Connection connect(void (C::*signal)(Args...), Rest &&...rest)
     {
-        if constexpr (std::is_base_of_v<RizinWrapper, C>) {
-            // RizinWrapper signals are only emitted after the session lock is released
-            // @see RizinWrapper::post, so a normal connection is safe here
-            return QObject::connect(static_cast<C *>(wrapper), signal, std::forward<Rest>(rest)...);
-        } else if constexpr (std::is_base_of_v<DebugController, C>) {
-            return QObject::connect(static_cast<C *>(debugController), signal,
-                                    std::forward<Rest>(rest)...);
-        } else {
-            return QObject::connect(static_cast<C *>(this), signal, std::forward<Rest>(rest)...);
-        }
+        return QObject::connect(signalSource<C>(), signal, std::forward<Rest>(rest)...);
     }
     /**
-     * @brief Generic connect function for autmatically disconnecting from either Session,
-     * RizinWrapper or DebugController signal, based on the type of signal provided
+     * @brief Disconnects from a signal of this session, its RizinWrapper or its DebugController,
+     * picking the sender from the class of the signal
      */
-    template<typename C, typename... Args, typename... Rest,
-             typename = std::enable_if_t<std::is_base_of_v<Session, C>
-                                         || std::is_base_of_v<RizinWrapper, C>
-                                         || std::is_base_of_v<DebugController, C>>>
+    template<typename C, typename... Args, typename... Rest>
     bool disconnect(void (C::*signal)(Args...), Rest &&...rest)
     {
-        if constexpr (std::is_base_of_v<RizinWrapper, C>) {
-            return QObject::disconnect(static_cast<C *>(wrapper), signal,
-                                       std::forward<Rest>(rest)...);
-        } else if constexpr (std::is_base_of_v<DebugController, C>) {
-            return QObject::disconnect(static_cast<C *>(debugController), signal,
-                                       std::forward<Rest>(rest)...);
-        } else {
-            return QObject::disconnect(static_cast<C *>(this), signal, std::forward<Rest>(rest)...);
-        }
+        return QObject::disconnect(signalSource<C>(), signal, std::forward<Rest>(rest)...);
     }
 
     /**
@@ -268,6 +245,27 @@ protected:
 #endif
 
 private:
+    /**
+     * @brief Object that emits the signals of class C
+     *
+     * RizinWrapper signals are only emitted after the session lock is released
+     * (@see RizinWrapper::post), so a normal connection to the wrapper is safe.
+     */
+    template<typename C>
+    C *signalSource()
+    {
+        if constexpr (std::is_base_of_v<RizinWrapper, C>) {
+            return static_cast<C *>(wrapper);
+        } else if constexpr (std::is_base_of_v<DebugController, C>) {
+            return static_cast<C *>(debugController);
+        } else {
+            static_assert(std::is_base_of_v<Session, C>,
+                          "Session can only connect signals of Session, RizinWrapper or "
+                          "DebugController");
+            return static_cast<C *>(this);
+        }
+    }
+
     bool emptyGraph = false;
     std::unique_ptr<BasicBlockHighlighter> bbHighlighter;
     BasicInstructionHighlighter biHighlighter;
