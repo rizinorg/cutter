@@ -254,40 +254,48 @@ void CoreSession::triggerSymbolsOptionsChanged()
 RizinLocked::RizinLocked(CoreSession *session) : session(session)
 {
     lock();
+}
 
+RizinLocked::RizinLocked(RizinLocked &&other) noexcept
+    : session(other.session), locked(other.locked)
+{
+    // the moved-from object no longer owns the lock, its destructor does nothing
+    other.locked = false;
+}
+
+RizinLocked::~RizinLocked()
+{
+    unlock();
+}
+
+void RizinLocked::unlock()
+{
+    if (!locked) {
+        return;
+    }
+    assert(session->lockDepth > 0);
+    session->lockDepth--;
+    if (session->lockDepth == 0) {
+        // put the core to sleep so that background RzCoreTasks can run while nobody holds the lock
+        session->coreBed = session->wrapper->handleSleepBegin();
+    }
+    locked = false;
+    session->mutex.unlock();
+}
+
+void RizinLocked::lock()
+{
+    if (locked) {
+        return;
+    }
+    session->mutex.lock();
+    locked = true;
     assert(session->lockDepth >= 0);
     session->lockDepth++;
     // coreBed is null until RizinWrapper::initialize() has created the core
     if (session->lockDepth == 1 && session->coreBed) {
         session->wrapper->handleSleepEnd(session->coreBed);
         session->coreBed = nullptr;
-    }
-}
-
-RizinLocked::~RizinLocked()
-{
-    assert(session->lockDepth > 0);
-    session->lockDepth--;
-    if (session->lockDepth == 0) {
-        session->coreBed = session->wrapper->handleSleepBegin();
-    }
-
-    unlock();
-}
-
-void RizinLocked::unlock()
-{
-    if (locked) {
-        session->mutex.unlock();
-        locked = false;
-    }
-}
-
-void RizinLocked::lock()
-{
-    if (!locked) {
-        session->mutex.lock();
-        locked = true;
     }
 }
 
