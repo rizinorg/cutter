@@ -123,7 +123,7 @@ CutterApplication::CutterApplication(int &argc, char **argv) : QApplication(argc
     Config()->setOutputRedirectionEnabled(clOptions.outputRedirectionEnabled);
 
 #if CUTTER_RZGHIDRA_STATIC
-    Core()->registerDecompiler(new RzGhidraDecompiler(Core()));
+    registerDecompiler(new RzGhidraDecompiler(this));
 #endif
 
     Plugins()->loadPlugins(clOptions.enableCutterPlugins);

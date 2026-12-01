@@ -24,6 +24,8 @@
 #include <rz_heap_glibc.h>
 #include <rz_project.h>
 
+class Decompiler;
+
 struct CUTTER_EXPORT AddrRefs
 {
     RVA addr;
@@ -86,6 +88,8 @@ public:
 
     CUTTER_DEPRECATED("Only for the legacy cutter.core() Python API, will be removed")
     static RizinWrapper *instance();
+    CUTTER_DEPRECATED("Only for external plugins, use CutterApplication::registerDecompiler()")
+    bool registerDecompiler(Decompiler *decompiler);
 
     void initialize(bool loadPlugins = true);
     void setDebugStateProvider(std::function<bool()> currentlyDebuggingCb,

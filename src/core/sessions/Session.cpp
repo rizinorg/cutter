@@ -41,6 +41,11 @@ RizinWrapper *Session::getWrapper() const
     return wrapper;
 }
 
+RzCoreLocked Session::core()
+{
+    return RzCoreLocked(this);
+}
+
 Session::Session(QObject *parent)
     : QObject(parent)
 #if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)

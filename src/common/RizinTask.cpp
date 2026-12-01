@@ -43,6 +43,11 @@ RizinCmdTask::RizinCmdTask(Session *session, const QString &cmd, bool transient)
     rz_core_task_incref(task);
 }
 
+RizinCmdTask::RizinCmdTask(const QString &cmd, bool transient)
+    : RizinCmdTask(Session::instance(), cmd, transient)
+{
+}
+
 void RizinCmdTask::taskFinishedCallback(const char *, void *user)
 {
     reinterpret_cast<RizinCmdTask *>(user)->taskFinished();
@@ -85,6 +90,11 @@ RizinFunctionTask::RizinFunctionTask(Session *session, std::function<void *(RzCo
             rizin.core(), static_cast<RzCoreTaskFunction>(&RizinFunctionTask::runner), this);
     task->transient = transient;
     rz_core_task_incref(task);
+}
+
+RizinFunctionTask::RizinFunctionTask(std::function<void *(RzCore *)> fcn, bool transient)
+    : RizinFunctionTask(Session::instance(), std::move(fcn), transient)
+{
 }
 
 void *RizinFunctionTask::runner(RzCore *core, void *user)

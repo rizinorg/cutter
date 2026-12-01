@@ -1,5 +1,7 @@
 #include "RizinWrapper.h"
 
+#include "CutterApplication.h"
+
 #include "CutterDescriptions.h"
 #include "common/Configuration.h"
 #include "common/Json.h"
@@ -193,6 +195,11 @@ void RizinWrapper::setDebugStateProvider(std::function<bool()> currentlyDebuggin
 RizinWrapper *RizinWrapper::instance()
 {
     return Session::instance()->getWrapper();
+}
+
+bool RizinWrapper::registerDecompiler(Decompiler *decompiler)
+{
+    return static_cast<CutterApplication *>(qApp)->registerDecompiler(decompiler);
 }
 
 void *RizinWrapper::handleSleepBegin()

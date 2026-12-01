@@ -35,6 +35,7 @@ class RizinCmdTask;
 class RizinFunctionTask;
 
 class Session;
+class RzCoreLocked;
 
 #define LOCK(obj, ...)                                                                             \
     [&]() {                                                                                        \
@@ -101,6 +102,9 @@ public:
     ~Session() override;
 
     DebugController *debug() const { return debugController; }
+
+    CUTTER_DEPRECATED("Only for external plugins, use lock() and RizinLocked::core() instead")
+    RzCoreLocked core();
 
     /**
      * @brief Connects to a signal of this session, its RizinWrapper or its DebugController,
@@ -293,11 +297,34 @@ private:
  */
 struct LegacyLock
 {
+    Session *session;
     RizinLocked activeLock;
 
-    LegacyLock(Session *session) : activeLock(session->lock()) {}
+    LegacyLock(Session *session) : session(session), activeLock(session->lock()) {}
 
     RizinLocked &operator->() { return activeLock; }
+
+    // Lets external plugins pass Core() where a CutterCore * or QObject * is expected
+    operator Session *() const { return session; }
+};
+
+// Legacy API kept so external plugins (jsdec, rz-ghidra, ...) keep compiling.
+// TODO: To be removed together with the Core() macro
+
+using CutterCore CUTTER_DEPRECATED("Use Session instead") = Session;
+
+/**
+ * @brief Locks the session for as long as it lives and converts to the raw RzCore
+ */
+class CUTTER_EXPORT RzCoreLocked
+{
+    RizinLocked lock;
+
+public:
+    explicit RzCoreLocked(Session *session) : lock(session->lock()) {}
+
+    operator RzCore *() { return lock.core(); }
+    RzCore *operator->() { return lock.core(); }
 };
 
 #endif // SESSION_H
