@@ -207,8 +207,13 @@ RzCoreLocked RizinWrapper::lock()
 
 void RizinWrapper::triggerRefreshAll()
 {
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+    QMetaObject::invokeMethod(qobject_cast<Session *>(parent()), "triggerRefreshAll",
+                              Qt::QueuedConnection);
+#else
     QMetaObject::invokeMethod(qobject_cast<Session *>(parent()), &Session::triggerRefreshAll,
                               Qt::QueuedConnection);
+#endif
 }
 
 void *RizinWrapper::handleSleepBegin()

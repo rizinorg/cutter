@@ -188,7 +188,7 @@ public:
     BasicBlockHighlighter *getBBHighlighter();
     BasicInstructionHighlighter *getBIHighlighter();
 
-    void triggerRefreshAll();
+    Q_INVOKABLE void triggerRefreshAll();
     void triggerAsmOptionsChanged();
     void triggerGraphOptionsChanged();
     void triggerDebugOptionsChanged();
