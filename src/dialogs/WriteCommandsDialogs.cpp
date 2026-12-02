@@ -84,7 +84,7 @@ size_t DuplicateFromOffsetDialog::getNBytes() const
 void DuplicateFromOffsetDialog::refresh()
 {
     const QSignalBlocker sbS(Session());
-    const QSignalBlocker sbR(Signal());
+    const QSignalBlocker sbR(Session()->getWrapper());
     auto buf = Core()->ioRead(getOffset(), (int)getNBytes());
 
     // Add space every two characters for word wrap in hex sequence

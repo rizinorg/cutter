@@ -20,9 +20,10 @@
 #include <atomic>
 #include <functional>
 #include <memory>
-#include <vector>
 #include <rz_heap_glibc.h>
 #include <rz_project.h>
+#include <tuple>
+#include <vector>
 
 class Decompiler;
 
@@ -841,7 +842,6 @@ public:
     /* Signals related */
     void triggerVarsChanged();
     void triggerFunctionRenamed(const RVA offset, const QString &newName);
-    void triggerRefreshAll();
 
     QStringList getSectionList();
 
@@ -973,7 +973,7 @@ private:
      *
      * Use this instead of `emit` inside RizinWrapper. When the calling thread does not hold the
      * session lock (e.g. code running inside an RzCoreTask), the signal is emitted right away.
-     * 
+     *
      * This will be removed once rizin implements it's own event posting system.
      */
     template<typename... SignalArgs, typename... Values>
@@ -985,11 +985,11 @@ private:
             (this->*signal)(std::forward<Values>(values)...);
             return;
         }
-        pendingSignals.emplace_back(
-                [this, signal,
-                 ... args = std::decay_t<SignalArgs>(std::forward<Values>(values))]() {
-                    (this->*signal)(args...);
-                });
+        pendingSignals.emplace_back([this, signal,
+                                     args = std::tuple<std::decay_t<SignalArgs>...>(
+                                             std::forward<Values>(values)...)]() {
+            std::apply([this, signal](const auto &...arg) { (this->*signal)(arg...); }, args);
+        });
     }
 
     QList<TypeDescription> getBaseType(RzBaseTypeKind kind, const char *category);

@@ -486,6 +486,10 @@ if(CUTTER_ENABLE_PYTHON_BINDINGS)
     include_directories("${BINDINGS_BUILD_DIR}/CutterBindings")
 
     set(SHIBOKEN_OPTIONS)
+    if (CUTTER_QT EQUAL 5)
+        # shiboken2 parses headers as C++14 by default
+        list(APPEND SHIBOKEN_OPTIONS --language-level=c++17)
+    endif()
     if (WIN32)
         list(APPEND SHIBOKEN_OPTIONS --avoid-protected-hack)
     endif()

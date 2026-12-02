@@ -56,6 +56,9 @@ Session::Session(QObject *parent)
     wrapper = new RizinWrapper(this);
     debugController = new DebugController(this);
 
+    // Legacy relay for external plugins, see Session::flagsChanged
+    QObject::connect(wrapper, &RizinWrapper::flagsChanged, this, &Session::flagsChanged);
+
     // Initialize graph node highlighter
     bbHighlighter = std::make_unique<BasicBlockHighlighter>();
 

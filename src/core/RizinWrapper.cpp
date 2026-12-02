@@ -1,7 +1,6 @@
 #include "RizinWrapper.h"
 
 #include "CutterApplication.h"
-
 #include "CutterDescriptions.h"
 #include "common/Configuration.h"
 #include "common/Json.h"

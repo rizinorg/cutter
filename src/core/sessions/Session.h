@@ -235,6 +235,14 @@ signals:
      */
     void showTypeRequested(const QString &typeName);
 
+    /**
+     * @brief Relay of RizinWrapper::flagsChanged, only for external plugins that still connect to
+     * &CutterCore::flagsChanged. Use RizinWrapper::flagsChanged instead.
+     *
+     * TODO: To be removed together with the Core() macro
+     */
+    void flagsChanged();
+
 protected:
     AsyncTaskManager *asyncTaskManager;
     QErrorMessage msgBox;
