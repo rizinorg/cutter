@@ -282,6 +282,12 @@ void DecompilerWidget::doRefresh()
     mCtxMenu->setDecompiledFunctionAddress(decompiledFunctionAddr);
     connect(dec, &Decompiler::finished, this, &DecompilerWidget::decompilationFinished);
     decompilerBusy = true;
+
+    if (!scrollHistory.empty() && previousFunctionAddr == decompiledFunctionAddr) {
+        scrollHistory[historyPos] = { ui->textEdit->horizontalScrollBar()->sliderPosition(),
+                                      ui->textEdit->verticalScrollBar()->sliderPosition() };
+    }
+
     dec->decompileAt(addr);
 }
 
@@ -421,6 +427,11 @@ void DecompilerWidget::seekChanged(RVA /* addr */, CutterCore::SeekHistoryType t
         --historyPos;
     } else if (type == CutterCore::SeekHistoryType::Redo) {
         ++historyPos;
+    }
+    if (historyPos < 0 || historyPos >= scrollHistory.size()) {
+        // The widget was created after the history being undone or redone; start it here.
+        scrollHistory = { { 0, 0 } };
+        historyPos = 0;
     }
     const RVA fcnAddr = Core()->getFunctionStart(seekable->getOffset());
     if (fcnAddr == RVA_INVALID || fcnAddr != decompiledFunctionAddr) {
