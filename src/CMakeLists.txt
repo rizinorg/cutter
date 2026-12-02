@@ -3,7 +3,6 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/CutterConfig.h.in"
 
 set(SOURCES
     Main.cpp
-    core/Cutter.cpp
     core/CutterJson.cpp
     core/RizinCpp.cpp
     core/Basefind.cpp
@@ -175,6 +174,9 @@ set(SOURCES
     dialogs/preferences/RizinConfigOptionsWidget.cpp
     dialogs/IntervalDialog.cpp
     dialogs/StringListDialog.cpp
+    core/RizinWrapper.cpp
+    core/sessions/Session.cpp
+    core/sessions/DebugController.cpp
 )
 set(HEADER_FILES
     core/Cutter.h
@@ -358,6 +360,9 @@ set(HEADER_FILES
     dialogs/preferences/RizinConfigOptionsWidget.h
     dialogs/IntervalDialog.h
     dialogs/StringListDialog.h
+    core/RizinWrapper.h
+    core/sessions/Session.h
+    core/sessions/DebugController.h
 )
 set(UI_FILES
     dialogs/AboutDialog.ui
@@ -481,6 +486,10 @@ if(CUTTER_ENABLE_PYTHON_BINDINGS)
     include_directories("${BINDINGS_BUILD_DIR}/CutterBindings")
 
     set(SHIBOKEN_OPTIONS)
+    if (CUTTER_QT EQUAL 5)
+        # shiboken2 parses headers as C++14 by default
+        list(APPEND SHIBOKEN_OPTIONS --language-level=c++17)
+    endif()
     if (WIN32)
         list(APPEND SHIBOKEN_OPTIONS --avoid-protected-hack)
     endif()

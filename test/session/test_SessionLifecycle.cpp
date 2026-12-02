@@ -1,8 +1,8 @@
 /**
  * @file test_SessionLifecycle.cpp
- * @brief Tearing down a core while its background work is still running.
+ * @brief Tearing down a session while its background work is still running.
  *
- * Covers: CutterCore teardown, AnalysisTask.
+ * Covers: Session teardown, AnalysisTask.
  */
 
 #include "TestBins.h"
@@ -29,22 +29,24 @@ class TestSessionLifecycle : public QObject
     Q_OBJECT
 
 private slots:
-    void destroyingCoreStopsRunningAnalysisFirst();
+    void destroyingSessionStopsRunningAnalysisFirst();
 };
 
 /**
- * @brief Destroying the core stops the running analysis before freeing rizin.
+ * @brief Destroying the session stops the running analysis before freeing rizin.
  *
  * Regression: closing Cutter during analysis used to crash, because the analysis kept using the
  * freed rizin (seen under ASan).
  */
-void TestSessionLifecycle::destroyingCoreStopsRunningAnalysisFirst()
+void TestSessionLifecycle::destroyingSessionStopsRunningAnalysisFirst()
 {
     CUTTER_REQUIRE_BIN(const QString path, CutterTest::Bins::coreutilsLs());
 
-    auto core = std::make_unique<CutterCore>();
-    core->initialize(false);
-    core->setSettings();
+    auto session = std::make_unique<Session>();
+    LOCK(session, {
+        rizin->initialize(false);
+        rizin->setSettings();
+    });
 
     InitialOptions options;
     options.filename = path;
@@ -52,7 +54,7 @@ void TestSessionLifecycle::destroyingCoreStopsRunningAnalysisFirst()
     options.analysisCmd = { { "aaaa", "Auto analysis (experimental)" } };
 
     std::atomic<bool> finished { false };
-    auto task = std::make_shared<AnalysisTask>();
+    auto task = std::make_shared<AnalysisTask>(session.get());
     task->setOptions(options);
     connect(
             task.get(), &AsyncTask::finished, task.get(), [&finished]() { finished = true; },
@@ -65,24 +67,24 @@ void TestSessionLifecycle::destroyingCoreStopsRunningAnalysisFirst()
     });
 
     const auto stopOnEarlyExit = qScopeGuard([&]() {
-        if (core) {
+        if (session) {
             task->interrupt();
             task->wait();
         }
     });
-    core->getAsyncTaskManager()->start(task);
+    session->getAsyncTaskManager()->start(task);
     QTRY_VERIFY_WITH_TIMEOUT(analysisStarted, analysisStartTimeoutMs);
     if (finished) {
-        QSKIP("analysis finished before the core could be destroyed");
+        QSKIP("analysis finished before the session could be destroyed");
     }
 
     QElapsedTimer teardown;
     teardown.start();
-    core.reset();
+    session.reset();
 
     QVERIFY(finished);
     QVERIFY2(teardown.elapsed() < teardownTimeoutMs,
-             "destroying the core waited for the analysis instead of interrupting it");
+             "destroying the session waited for the analysis instead of interrupting it");
 }
 
 CUTTER_NO_CORE_TEST_MAIN(TestSessionLifecycle)

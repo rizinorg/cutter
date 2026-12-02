@@ -2,7 +2,7 @@
  * @file test_CoreSignals.cpp
  * @brief The signals the core's edit operations emit.
  *
- * Covers: CutterCore edit functions and the signals they emit.
+ * Covers: RizinWrapper edit functions and the signals they emit.
  */
 
 #include "TestBins.h"
@@ -19,7 +19,7 @@ constexpr RVA commentSearchRange = 0x100;
 /**
  * @brief The first address at or after start with no comment, or RVA_INVALID if none is found.
  */
-RVA addressWithoutComment(CutterCore *core, RVA start)
+RVA addressWithoutComment(CutterTest::CoreRef core, RVA start)
 {
     for (RVA candidate = start; candidate < start + commentSearchRange; ++candidate) {
         if (core->getCommentAt(candidate).isEmpty()) {
@@ -29,7 +29,7 @@ RVA addressWithoutComment(CutterCore *core, RVA start)
     return RVA_INVALID;
 }
 
-bool hasFlag(CutterCore *core, RVA address, const QString &name)
+bool hasFlag(CutterTest::CoreRef core, RVA address, const QString &name)
 {
     const QStringList flags = core->listFlagsAsStringAt(address).split(',', Qt::SkipEmptyParts);
     for (const QString &flag : flags) {
@@ -40,7 +40,7 @@ bool hasFlag(CutterCore *core, RVA address, const QString &name)
     return false;
 }
 
-bool hasVariable(CutterCore *core, RVA function, const QString &name)
+bool hasVariable(CutterTest::CoreRef core, RVA function, const QString &name)
 {
     const QList<VariableDescription> variables = core->getVariables(function);
     for (const VariableDescription &variable : variables) {
@@ -54,7 +54,7 @@ bool hasVariable(CutterCore *core, RVA function, const QString &name)
 /**
  * @brief The name of the global variable at address, or an empty string.
  */
-QString globalNameAt(CutterCore *core, RVA address)
+QString globalNameAt(CutterTest::CoreRef core, RVA address)
 {
     const QList<GlobalDescription> globals = core->getAllGlobals();
     for (const GlobalDescription &global : globals) {
@@ -96,7 +96,7 @@ void TestCoreSignals::initTestCase()
     QVERIFY(CutterTest::openFile(path));
     CutterTest::analyze();
 
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     const RVA start = core->getOffset();
     QVERIFY(start != RVA_INVALID);
 
@@ -130,10 +130,10 @@ void TestCoreSignals::initTestCase()
  */
 void TestCoreSignals::commentEditsNotifyOnceWithAddress()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     QVERIFY(core->getCommentAt(freeAddress).isEmpty());
 
-    QSignalSpy spy(core, &CutterCore::commentsChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::commentsChanged);
 
     core->setComment(freeAddress, "first");
     QCOMPARE(spy.count(), 1);
@@ -159,10 +159,10 @@ void TestCoreSignals::commentEditsNotifyOnceWithAddress()
  */
 void TestCoreSignals::renameFunctionNotifiesOnceWithNewName()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     const QString newName = QStringLiteral("cutter_test_renamed_function");
 
-    QSignalSpy spy(core, &CutterCore::functionRenamed);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::functionRenamed);
 
     core->renameFunction(renameTarget, newName);
     QCOMPARE(spy.count(), 1);
@@ -182,11 +182,11 @@ void TestCoreSignals::renameFunctionNotifiesOnceWithNewName()
  */
 void TestCoreSignals::renameFunctionWithoutFunctionNotifiesNothing()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     const RVA notAFunction = renameTarget + 1;
     QVERIFY(!core->functionAt(notAFunction));
 
-    QSignalSpy spy(core, &CutterCore::functionRenamed);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::functionRenamed);
 
     core->renameFunction(notAFunction, QStringLiteral("cutter_test_missing_function"));
     QCOMPARE(spy.count(), 0);
@@ -197,14 +197,14 @@ void TestCoreSignals::renameFunctionWithoutFunctionNotifiesNothing()
  */
 void TestCoreSignals::renameVariableNotifiesCodeViewsOnce()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     const QList<VariableDescription> variables = core->getVariables(variableFunction);
     QVERIFY(!variables.isEmpty());
     const QString oldName = variables.first().name;
     const QString newName = QStringLiteral("cutter_test_var");
     QVERIFY(!hasVariable(core, variableFunction, newName));
 
-    QSignalSpy spy(core, &CutterCore::refreshCodeViews);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::refreshCodeViews);
 
     core->renameFunctionVariable(newName, oldName, variableFunction);
     QCOMPARE(spy.count(), 1);
@@ -217,13 +217,13 @@ void TestCoreSignals::renameVariableNotifiesCodeViewsOnce()
  */
 void TestCoreSignals::flagEditsNotifyOnce()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     const QString name = QStringLiteral("cutter_test_flag_a");
     const QString renamed = QStringLiteral("cutter_test_renamed");
     QVERIFY(!hasFlag(core, freeAddress, name));
     QVERIFY(!hasFlag(core, freeAddress, renamed));
 
-    QSignalSpy spy(core, &CutterCore::flagsChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::flagsChanged);
 
     core->addFlag(freeAddress, name, 1);
     QCOMPARE(spy.count(), 1);
@@ -249,7 +249,7 @@ void TestCoreSignals::flagEditsNotifyOnce()
  */
 void TestCoreSignals::renameGlobalVariableKeepsTypeAndNotifiesOnce()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     const QString name = QStringLiteral("cutter_test_global");
     const QString renamed = QStringLiteral("cutter_test_global_renamed");
     const QString type = QStringLiteral("int");
@@ -259,7 +259,7 @@ void TestCoreSignals::renameGlobalVariableKeepsTypeAndNotifiesOnce()
     const auto removeGlobal = qScopeGuard([&]() { core->delGlobalVariable(freeAddress); });
     QCOMPARE(globalNameAt(core, freeAddress), name);
 
-    QSignalSpy spy(core, &CutterCore::globalVarsChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::globalVarsChanged);
     core->modifyGlobalVariable(freeAddress, renamed, type);
     QCOMPARE(spy.count(), 1);
     QCOMPARE(globalNameAt(core, freeAddress), renamed);
@@ -271,7 +271,7 @@ void TestCoreSignals::renameGlobalVariableKeepsTypeAndNotifiesOnce()
  */
 void TestCoreSignals::byteEditNotifiesInstructionChangedWithAddress()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->setIOCache(true);
     QVERIFY(core->isIOCacheEnabled());
 
@@ -279,7 +279,7 @@ void TestCoreSignals::byteEditNotifiesInstructionChangedWithAddress()
     QCOMPARE(original.size(), 1);
     const QByteArray patched = QByteArray(1, static_cast<char>(original.at(0) ^ 0xff));
 
-    QSignalSpy spy(core, &CutterCore::instructionChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::instructionChanged);
 
     core->editBytes(freeAddress, QString::fromLatin1(patched.toHex()));
     QCOMPARE(spy.count(), 1);
@@ -297,10 +297,10 @@ void TestCoreSignals::byteEditNotifiesInstructionChangedWithAddress()
  */
 void TestCoreSignals::undefineFunctionNotifiesFunctionsChanged()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     QVERIFY(core->functionAt(undefineTarget));
 
-    QSignalSpy spy(core, &CutterCore::functionsChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::functionsChanged);
 
     core->delFunction(undefineTarget);
     QCOMPARE(spy.count(), 1);

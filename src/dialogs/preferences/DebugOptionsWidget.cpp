@@ -34,7 +34,7 @@ DebugOptionsWidget::DebugOptionsWidget(PreferencesDialog *dialog)
     connect(ui->pluginComboBox, &QComboBox::currentTextChanged, this,
             &DebugOptionsWidget::onDebugPluginChanged);
 
-    connect(Core(), &CutterCore::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
+    Session()->connect(&Session::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
 }
 
 DebugOptionsWidget::~DebugOptionsWidget() {}
@@ -52,12 +52,12 @@ void DebugOptionsWidget::updateDebugPlugin()
 
     ui->pluginComboBox->blockSignals(true);
     ui->pluginComboBox->clear();
-    const QStringList plugins = Core()->getDebugPlugins();
+    const QStringList plugins = Session()->debug()->getDebugPlugins();
     for (const QString &str : plugins) {
         ui->pluginComboBox->addItem(str);
     }
 
-    const QString plugin = Core()->getActiveDebugPlugin();
+    const QString plugin = Session()->debug()->getActiveDebugPlugin();
     ui->pluginComboBox->setCurrentText(plugin);
     ui->pluginComboBox->blockSignals(false);
 
@@ -74,7 +74,7 @@ void DebugOptionsWidget::updateDebugPlugin()
 
 void DebugOptionsWidget::onDebugPluginChanged(const QString &plugin)
 {
-    Core()->setDebugPlugin(plugin);
+    Session()->debug()->setDebugPlugin(plugin);
 
     this->debugOptionsChanged();
 }
@@ -99,8 +99,8 @@ void DebugOptionsWidget::updateStackAddr()
 
 void DebugOptionsWidget::debugOptionsChanged() const
 {
-    disconnect(Core(), &CutterCore::debugOptionsChanged, this,
-               &DebugOptionsWidget::updateDebugPlugin);
-    Core()->triggerDebugOptionsChanged();
-    connect(Core(), &CutterCore::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
+    Session()->disconnect(&Session::debugOptionsChanged, this,
+                          &DebugOptionsWidget::updateDebugPlugin);
+    Session()->triggerDebugOptionsChanged();
+    Session()->connect(&Session::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
 }
