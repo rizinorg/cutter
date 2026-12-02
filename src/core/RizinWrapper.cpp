@@ -201,6 +201,17 @@ bool RizinWrapper::registerDecompiler(Decompiler *decompiler)
     return static_cast<CutterApplication *>(qApp)->registerDecompiler(decompiler);
 }
 
+RzCoreLocked RizinWrapper::lock()
+{
+    return RzCoreLocked(qobject_cast<Session *>(parent()));
+}
+
+void RizinWrapper::triggerRefreshAll()
+{
+    QMetaObject::invokeMethod(qobject_cast<Session *>(parent()), &Session::triggerRefreshAll,
+                              Qt::QueuedConnection);
+}
+
 void *RizinWrapper::handleSleepBegin()
 {
     return core ? rz_interrupt_sleep_begin(core->intr) : nullptr;
