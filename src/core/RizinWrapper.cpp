@@ -7,7 +7,6 @@
 // #include "common/RizinTask.h"
 #include "common/TempConfig.h"
 #include "sessions/Session.h"
-// #include "dialogs/IntervalDialog.h" // IWYU pragma: keep
 // #include "dialogs/MarkDialog.h"
 
 #include <QCoreApplication>
