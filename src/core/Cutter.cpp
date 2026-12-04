@@ -1466,7 +1466,7 @@ QString CutterCore::getFunctionDisassembly(RVA addr)
                 }
                 RzCoreDisasmOptions options = {};
                 options.cbytes = 1;
-                rz_core_print_disasm(core, start, buf, size, 0, nullptr, &options);
+                rz_core_print_disasm(core, start, buf, size, size, nullptr, &options);
                 free(buf);
                 return true;
             },
