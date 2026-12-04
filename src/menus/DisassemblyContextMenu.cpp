@@ -1,8 +1,6 @@
 #include "DisassemblyContextMenu.h"
 
 #include "MainWindow.h"
-#include "common/CommandTask.h"
-#include "common/TempConfig.h"
 #include "dialogs/BreakpointsDialog.h"
 #include "dialogs/CommentsDialog.h"
 #include "dialogs/EditFunctionDialog.h"
@@ -20,6 +18,7 @@
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QJsonArray>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QShortcut>
 #include <QtCore>
@@ -745,13 +744,15 @@ void DisassemblyContextMenu::exportDisassemblyTriggered()
 
     const QString disassembly = Core()->getFunctionDisassembly(offset);
     if (disassembly.isEmpty()) {
-        qWarning() << "Failed to generate function disassembly.";
+        QMessageBox::warning(this, tr("Export Disassembly"),
+                             tr("Failed to generate function disassembly."));
         return;
     }
 
     QFile file(dialog.selectedFiles().first());
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qWarning() << tr("Can't open file");
+        QMessageBox::warning(this, tr("Export Disassembly"),
+                             tr("Could not open the file for writing: %1").arg(file.errorString()));
         return;
     }
     QTextStream fileOut(&file);

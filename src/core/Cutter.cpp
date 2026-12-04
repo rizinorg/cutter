@@ -22,6 +22,7 @@
 #include <QVector>
 
 #include <cassert>
+#include <climits>
 #include <memory>
 #include <rz_asm.h>
 #include <rz_cmd.h>
@@ -1436,26 +1437,26 @@ RVA CutterCore::getFunctionStart(RVA addr)
     return fcn ? fcn->addr : RVA_INVALID;
 }
 
-RVA CutterCore::getFunctionMinAddr(RVA addr)
-{
-    const auto core = Core()->lock();
-    const RzAnalysisFunction *fcn = Core()->functionIn(addr);
-    return fcn ? rz_analysis_function_min_addr(const_cast<RzAnalysisFunction *>(fcn)) : RVA_INVALID;
-}
-
 QString CutterCore::getFunctionDisassembly(RVA addr)
 {
     const auto core = lock();
-    const RVA start = getFunctionMinAddr(addr);
-    const ut64 size = getFunctionSize(addr);
-    if (start == RVA_INVALID || size == 0) {
+    auto *function = functionIn(addr);
+    if (!function) {
+        return {};
+    }
+
+    const RVA start = rz_analysis_function_min_addr(function);
+    const ut64 size = rz_analysis_function_linear_size(function);
+    // Match Rizin's pdf guard against large gaps between blocks.
+    const ut64 maxSize = rz_analysis_function_realsize(function) + 4096;
+    if (start == RVA_INVALID || size == 0 || size > maxSize || size > INT_MAX) {
         return {};
     }
 
     TempConfig config;
     config.set("asm.lines", false);
     return getFunctionExecOut(
-            [start, size](RzCore *core) {
+            [start, size, function](RzCore *core) {
                 ut8 *buf = static_cast<ut8 *>(malloc(size));
                 if (!buf) {
                     return false;
@@ -1466,6 +1467,7 @@ QString CutterCore::getFunctionDisassembly(RVA addr)
                 }
                 RzCoreDisasmOptions options = {};
                 options.cbytes = 1;
+                options.function = function;
                 rz_core_print_disasm(core, start, buf, size, size, nullptr, &options);
                 free(buf);
                 return true;
@@ -1478,13 +1480,6 @@ RVA CutterCore::getFunctionEnd(RVA addr)
     const auto core = Core()->lock();
     const RzAnalysisFunction *fcn = Core()->functionIn(addr);
     return fcn ? fcn->addr : RVA_INVALID;
-}
-
-ut64 CutterCore::getFunctionSize(RVA addr)
-{
-    const auto core = Core()->lock();
-    RzAnalysisFunction *fcn = Core()->functionIn(addr);
-    return fcn ? rz_analysis_function_linear_size(fcn) : 0;
 }
 
 RVA CutterCore::getLastFunctionInstruction(RVA addr)
