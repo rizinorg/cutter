@@ -250,6 +250,12 @@ public:
      */
     RVA getFunctionStart(RVA addr);
     /**
+     * @brief Get plain text disassembly of the function containing an address.
+     * @param addr An address within the function.
+     * @returns The function disassembly, or an empty string if it cannot be generated.
+     */
+    QString getFunctionDisassembly(RVA addr);
+    /**
      * @brief finds the end address of a function in a given address
      * @param addr - an address which belongs to a function
      * @returns if function exists, return its end address. Otherwise return RVA_INVALID
