@@ -1,3 +1,8 @@
+/**
+ * @file test_FunctionDisassembly.cpp
+ * @brief Tests function disassembly export.
+ */
+
 #include "TestEnv.h"
 
 #include <QRegularExpression>
@@ -27,18 +32,24 @@ private slots:
     void exportSplitFunction();
 };
 
+/**
+ * @brief Export all instructions in a split function, skip unrelated blocks, and reject large gaps.
+ */
 void TestFunctionDisassembly::exportSplitFunction()
 {
+    constexpr char x86Nop = '\x90';
+    constexpr char x86Int3 = '\xcc';
+    constexpr char x86Ret = '\xc3';
     constexpr int start = 0x100;
     constexpr int nopCount = 300;
     constexpr int gap = start + nopCount;
     constexpr int tail = gap + 8;
     constexpr int distantTail = tail + 8192;
 
-    QByteArray bytes(distantTail + 1, '\xcc');
-    bytes.replace(start, nopCount, QByteArray(nopCount, '\x90'));
-    bytes[tail] = '\xc3';
-    bytes[distantTail] = '\xc3';
+    QByteArray bytes(distantTail + 1, x86Int3);
+    bytes.replace(start, nopCount, QByteArray(nopCount, x86Nop));
+    bytes[tail] = x86Ret;
+    bytes[distantTail] = x86Ret;
     QTemporaryFile file;
     QVERIFY(file.open());
     QCOMPARE(file.write(bytes), bytes.size());
