@@ -1138,8 +1138,13 @@ void CutterCore::setConfig(const QString &k, const char *v)
 
 void CutterCore::setConfig(const char *k, const QString &v)
 {
-    CORE_LOCK();
-    rz_config_set(core->config, k, v.toUtf8().constData());
+    {
+        CORE_LOCK();
+        rz_config_set(core->config, k, v.toUtf8().constData());
+    }
+    if (strcmp(k, "hex.pairs") == 0) {
+        emit hexPairsChanged(getConfigb(k));
+    }
 }
 
 AddressTypeHint CutterCore::getAddressType(RVA addr)
@@ -1180,11 +1185,16 @@ void CutterCore::setConfig(const char *k, ut64 v)
 
 void CutterCore::setConfig(const char *k, bool v)
 {
-    CORE_LOCK();
-    if (rz_config_node_get(core->config, k)) {
-        rz_config_set_i(core->config, k, v ? 1 : 0);
-    } else {
-        rz_config_set_bool(core->config, k, v);
+    {
+        CORE_LOCK();
+        if (rz_config_node_get(core->config, k)) {
+            rz_config_set_i(core->config, k, v ? 1 : 0);
+        } else {
+            rz_config_set_bool(core->config, k, v);
+        }
+    }
+    if (strcmp(k, "hex.pairs") == 0) {
+        emit hexPairsChanged(v);
     }
 }
 
@@ -5513,8 +5523,11 @@ QStringList CutterCore::getConfigVariableSpaces(const QString &key)
 
 void CutterCore::resetConfig()
 {
-    CORE_LOCK();
-    rz_core_config_init(core);
+    {
+        CORE_LOCK();
+        rz_core_config_init(core);
+    }
+    emit hexPairsChanged(getConfigb("hex.pairs"));
 }
 
 char *CutterCore::getTextualGraphAt(RzCoreGraphType type, RzCoreGraphFormat format, RVA address)

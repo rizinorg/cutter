@@ -62,6 +62,8 @@ HexWidget::HexWidget(QWidget *parent)
     connect(Config(), &Configuration::colorsUpdated, this, &HexWidget::updateColors);
     connect(Config(), &Configuration::fontsUpdated, this,
             [this]() { setMonospaceFont(Config()->getFont()); });
+    connect(Core(), &CutterCore::hexPairsChanged, this,
+            [this](bool enabled) { setItemGroupSize(enabled ? 2 : 1); });
 
     setVerticalScrollBar(vScrollBar);
     vScrollBar->setPageStep(10);
@@ -127,10 +129,6 @@ HexWidget::HexWidget(QWidget *parent)
     actionItemBigEndian->setCheckable(true);
     actionItemBigEndian->setEnabled(false);
     connect(actionItemBigEndian, &QAction::triggered, this, &HexWidget::setItemEndianness);
-
-    actionHexPairs = new QAction(tr("Bytes as pairs"), this);
-    actionHexPairs->setCheckable(true);
-    connect(actionHexPairs, &QAction::triggered, this, &HexWidget::onHexPairsModeEnabled);
 
     actionCopy = Shortcuts()->makeAction("Hex.copy", this);
     addAction(actionCopy);
@@ -352,10 +350,8 @@ bool HexWidget::isItemDifferentAt(uint64_t address)
 
 void HexWidget::updateCounts()
 {
-    actionHexPairs->setEnabled(rowSizeBytes > 1 && itemByteLen == 1
-                               && itemFormat == ItemFormat::ItemFormatHex);
-    actionHexPairs->setChecked(Core()->getConfigb("hex.pairs"));
-    if (actionHexPairs->isChecked() && actionHexPairs->isEnabled()) {
+    if (Core()->getConfigb("hex.pairs") && rowSizeBytes > 1 && itemByteLen == 1
+        && itemFormat == ItemFormat::ItemFormatHex) {
         itemGroupSize = 2;
     } else {
         itemGroupSize = 1;
@@ -1231,7 +1227,6 @@ void HexWidget::contextMenuEvent(QContextMenuEvent *event)
     QMenu *formatMenu = menu->addMenu(tr("Item format:"));
     formatMenu->addActions(actionsItemFormat);
     menu->addMenu(rowSizeMenu);
-    menu->addAction(actionHexPairs);
     menu->addAction(actionItemBigEndian);
     QMenu *writeMenu = menu->addMenu(tr("Edit"));
     writeMenu->addActions(actionsWriteString);
@@ -1289,17 +1284,6 @@ void HexWidget::onCursorBlinked()
     cursor.blink();
     const QRect cursorRect = cursor.screenPos.toAlignedRect();
     viewport()->update(cursorRect.translated(-horizontalScrollBar()->value(), 0));
-}
-
-void HexWidget::onHexPairsModeEnabled(bool enable)
-{
-    // Sync configuration
-    Core()->setConfig("hex.pairs", enable);
-    if (enable) {
-        setItemGroupSize(2);
-    } else {
-        setItemGroupSize(1);
-    }
 }
 
 void HexWidget::copy()

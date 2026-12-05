@@ -29,9 +29,13 @@ signals:
 private:
     std::unique_ptr<Ui::InterfaceOptionsWidget> ui;
 
+    void setUpConsole();
     void setUpFunctions();
+    void setUpHexdump();
+    void setUpNavigationBar();
     void setUpOmnibar();
     void setUpQuickFilter();
+    void setUpStrings();
 };
 
 #endif // INTERFACEOPTIONSWIDGET_H

@@ -398,7 +398,6 @@ protected:
 
 private slots:
     void onCursorBlinked();
-    void onHexPairsModeEnabled(bool enable);
     void copy();
     void copyAddress();
     void onRangeDialogAccepted();
@@ -613,7 +612,6 @@ private:
     QList<QAction *> actionsItemSize;
     QList<QAction *> actionsItemFormat;
     QAction *actionItemBigEndian;
-    QAction *actionHexPairs;
     QAction *actionCopy;
     QAction *actionCopyAddress;
     QAction *actionComment;

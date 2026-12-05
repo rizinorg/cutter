@@ -45,6 +45,25 @@
       </property>
       <layout class="QVBoxLayout" name="scrollLayout">
        <item>
+        <widget class="QGroupBox" name="consoleGroupBox">
+         <property name="title">
+          <string>Console</string>
+         </property>
+         <layout class="QVBoxLayout" name="consoleGroupLayout">
+          <property name="topMargin">
+           <number>24</number>
+          </property>
+          <item>
+           <widget class="QCheckBox" name="consoleWrapCheckBox">
+            <property name="text">
+             <string>Wrap lines</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="fcnWidgetGroupBox">
          <property name="title">
           <string>Functions</string>
@@ -85,6 +104,58 @@
              </widget>
             </item>
            </layout>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="functionsLayoutRow">
+            <item>
+             <widget class="QLabel" name="functionsLayoutLabel">
+              <property name="text">
+               <string>Layout</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QComboBox" name="functionsLayoutComboBox"/>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+       </item>
+      <item>
+       <widget class="QGroupBox" name="hexdumpGroupBox">
+        <property name="title">
+         <string>Hexdump</string>
+        </property>
+        <layout class="QVBoxLayout" name="hexdumpGroupLayout">
+         <property name="topMargin">
+          <number>24</number>
+         </property>
+         <item>
+          <widget class="QCheckBox" name="hexPairsCheckBox">
+           <property name="text">
+            <string>Show bytes as pairs in all Hexdump views</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+       <item>
+        <widget class="QGroupBox" name="navbarGroupBox">
+         <property name="title">
+          <string>Navigation bar</string>
+         </property>
+         <layout class="QVBoxLayout" name="navbarGroupLayout">
+          <property name="topMargin">
+           <number>24</number>
+          </property>
+          <item>
+           <widget class="QCheckBox" name="navbarLegendCheckBox">
+            <property name="text">
+             <string>Show legend</string>
+            </property>
+           </widget>
           </item>
          </layout>
         </widget>
@@ -191,6 +262,25 @@
            <widget class="QCheckBox" name="hideItemCountCheckBox">
             <property name="text">
              <string>Hide Item Count on overflow</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="stringsGroupBox">
+         <property name="title">
+          <string>Strings</string>
+         </property>
+         <layout class="QVBoxLayout" name="stringsGroupLayout">
+          <property name="topMargin">
+           <number>24</number>
+          </property>
+          <item>
+           <widget class="QCheckBox" name="showRawStringsCheckBox">
+            <property name="text">
+             <string>Show raw strings</string>
             </property>
            </widget>
           </item>
