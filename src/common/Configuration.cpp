@@ -820,11 +820,23 @@ bool Configuration::getPreviewValue() const
 void Configuration::setShowRawStrings(bool enabled)
 {
     s.setValue("showRawStrings", enabled);
+    emit showRawStringsChanged(enabled);
 }
 
 bool Configuration::getShowRawStrings() const
 {
     return s.value("showRawStrings", false).toBool();
+}
+
+void Configuration::setConsoleWrapEnabled(bool enabled)
+{
+    s.setValue("console.wrap", enabled);
+    emit consoleWrapChanged(enabled);
+}
+
+bool Configuration::getConsoleWrapEnabled() const
+{
+    return s.value("console.wrap", true).toBool();
 }
 
 void Configuration::setShowVarTooltips(bool enabled)
@@ -938,11 +950,13 @@ QString Configuration::getFunctionsWidgetLayout()
 void Configuration::setFunctionsWidgetLayout(const QString &layout)
 {
     s.setValue("functionsWidgetLayout", layout);
+    emit functionsWidgetLayoutChanged(layout);
 }
 
 void Configuration::setNavBarLegendEnabled(bool enabled)
 {
     s.setValue("navBarLegend", enabled);
+    emit navBarLegendChanged(enabled);
 }
 
 bool Configuration::getNavBarLegendEnabled()

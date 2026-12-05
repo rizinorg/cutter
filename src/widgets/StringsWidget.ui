@@ -60,17 +60,10 @@
      </widget>
     </item>
     <item>
-     <layout class="QHBoxLayout" name="horizontalLayout" stretch="1,9">
+     <layout class="QHBoxLayout" name="horizontalLayout" stretch="1">
       <property name="leftMargin">
        <number>0</number>
       </property>
-      <item>
-       <widget class="QCheckBox" name="rawStringsCheckBox">
-        <property name="text">
-         <string>Show Raw Strings</string>
-        </property>
-       </widget>
-      </item>
       <item>
        <widget class="ComboQuickFilterView" name="quickFilterView" native="true"/>
       </item>

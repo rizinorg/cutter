@@ -125,9 +125,7 @@ public:
 private slots:
     void onActionFunctionsRenameTriggered();
     void onActionFunctionsUndefineTriggered();
-    void onActionHorizontalToggled(bool enable);
-    void onActionVerticalToggled(bool enable);
-    void showTitleContextMenu(const QPoint &pt);
+    void applyFunctionsLayout(const QString &layout);
     /**
      * @brief a SLOT to set the stylesheet for a tooltip
      */
@@ -139,12 +137,8 @@ private:
     FunctionModel *functionModel;
     FunctionSortFilterProxyModel *functionProxyModel;
 
-    QMenu *titleContextMenu;
-
     QAction actionRename;
     QAction actionUndefine;
-    QAction actionHorizontal;
-    QAction actionVertical;
 
     int maxFunctionNameWidth;
 };
