@@ -564,13 +564,14 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     itemContextMenu->setWholeFunction(true);
 
     ui->treeView->addActions(itemContextMenu->actions());
+    // Restore previously selected layout
+QString savedLayout = Config()->getFunctionsWidgetLayout();
 
-    // Use a custom context menu on the dock title bar
-    if (!functionModel->isNested()) {
-        actionHorizontal.setChecked(true);
-    } else {
-        actionVertical.setChecked(true);
-    }
+if (savedLayout == "vertical") {
+    actionVertical.setChecked(true);
+} else {
+    actionHorizontal.setChecked(true);
+}
     this->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this,
             &FunctionsWidget::showTitleContextMenu);
