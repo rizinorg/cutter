@@ -165,7 +165,7 @@ public slots:
 
     void toggleResponsive(bool maybe);
 
-    void openNewFileFailed();
+    void openNewFileFailed(const QString &message);
 
     void toggleOverview(bool visibility, GraphWidget *targetGraph);
 private slots:
@@ -307,6 +307,11 @@ private:
     void initBackForwardMenu();
     void displayInitialOptionsDialog(const InitialOptions &options = InitialOptions(),
                                      bool skipOptionsDialog = false);
+    /**
+     * @brief If the file holds several binaries (e.g. fat Mach-O), ask which one to load.
+     * @return false if the user cancelled.
+     */
+    bool askForSubBinary(InitialOptions &options);
 
     Cutter::CutterLayout getViewLayout();
     Cutter::CutterLayout getViewLayout(const QString &name);

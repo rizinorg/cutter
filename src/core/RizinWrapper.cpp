@@ -512,6 +512,20 @@ QStringList RizinWrapper::autocomplete(const QString &cmd, RzLinePromptType prom
     return r;
 }
 
+/**
+ * @brief Helper to make every IO map writable.
+ *
+ * For files opened in write mode. The maps are created from the bin segments, which usually aren't
+ * writable.
+ */
+static void addWritePermToMaps(RzCore *core)
+{
+    const RzPVector *maps = rz_io_maps(core->io);
+    for (auto map : CutterPVector<RzIOMap>(maps)) {
+        map->perm |= RZ_PERM_W;
+    }
+}
+
 bool RizinWrapper::loadFile(const QString &path, ut64 baddr, ut64 mapaddr, int perms, int va,
                             bool loadbin, const QString &forceBinPlugin)
 {
@@ -533,17 +547,13 @@ bool RizinWrapper::loadFile(const QString &path, ut64 baddr, ut64 mapaddr, int p
         if (!rz_core_bin_load(core, path.toUtf8().constData(), baddr)) {
             eprintf("CANNOT GET RBIN INFO\n");
         }
-
-#if HAVE_MULTIPLE_RBIN_FILES_INSIDE_SELECT_WHICH_ONE
-        if (!rz_core_file_open(core, path.toUtf8(), RZ_IO_READ | (rw ? RZ_IO_WRITE : 0, mapaddr))) {
-            eprintf("Cannot open file\n");
-        } else {
-            // load RzBin information
-            // XXX only for sub-bins
-            rz_core_bin_load(core, path.toUtf8(), baddr);
-            rz_bin_select_idx(core->bin, nullptr, idx);
+    } else if (!loadbin) {
+        // without bin info nothing maps the file, so map all of it like `rizin -n` does
+        RzIODesc *desc = rz_io_desc_get(core->io, f->fd);
+        if (desc) {
+            rz_io_map_new(core->io, desc->fd, desc->perm, 0, mapaddr == RVA_INVALID ? 0 : mapaddr,
+                          rz_io_desc_size(desc));
         }
-#endif
     }
 
     auto iod = core->io ? core->io->desc : nullptr;
@@ -556,10 +566,7 @@ bool RizinWrapper::loadFile(const QString &path, ut64 baddr, ut64 mapaddr, int p
     }
 
     if (perms & RZ_PERM_W) {
-        const RzPVector *maps = rz_io_maps(core->io);
-        for (auto map : CutterPVector<RzIOMap>(maps)) {
-            map->perm |= RZ_PERM_W;
-        }
+        addWritePermToMaps(core);
     }
 
     rz_cons_flush(core->cons);
@@ -588,6 +595,113 @@ bool RizinWrapper::tryFile(const QString &path, bool rw)
 
     rz_core_file_close(cf);
 
+    return true;
+}
+
+QList<SubBinaryDescription> RizinWrapper::getSubBinaries(const QString &path)
+{
+    QList<SubBinaryDescription> result;
+
+    const QByteArray pathUtf8 = path.toUtf8();
+    RzBuffer *buf = rz_buf_new_mmap(pathUtf8.constData(), RZ_PERM_R, 0, nullptr);
+    if (!buf) {
+        return result;
+    }
+    RzBin *bin = rz_bin_new();
+    if (!bin) {
+        rz_buf_free(buf);
+        return result;
+    }
+
+    bool isContainer = false;
+    CutterHtSP<RzBinXtrPlugin>(bin->binxtrs)
+            .ForEach([&](const char * /*k*/, const RzBinXtrPlugin *xtr) {
+                isContainer = xtr->check_buffer && xtr->check_buffer(buf);
+                // stop at the first match
+                return !isContainer;
+            });
+    if (!isContainer) {
+        rz_bin_free(bin);
+        rz_buf_free(buf);
+        return result;
+    }
+
+    // A fresh RzBin has extractor plugins disabled; turn them on so
+    // fat Mach-O and similar containers are split into their parts.
+    bin->use_xtr = true;
+
+    RzBinOptions opt;
+    rz_bin_options_init(&opt, -1, 0, 0, false);
+    opt.filename = pathUtf8.constData();
+
+    RzBinFile *bf = rz_bin_open_buf(bin, buf, &opt);
+    if (bf && bf->curxtr && bf->xtr_data) {
+        int index = -1;
+        RzListIter *it;
+        RzBinXtrData *data;
+        CutterRzListForeach (bf->xtr_data, it, RzBinXtrData, data) {
+            // index is the position in xtr_data, so count skipped entries too
+            index++;
+            if (!data || !data->metadata || !data->metadata->arch) {
+                continue;
+            }
+            SubBinaryDescription desc;
+            desc.index = index;
+            desc.arch = QString::fromUtf8(data->metadata->arch);
+            desc.bits = data->metadata->bits;
+            desc.machine = QString::fromUtf8(data->metadata->machine);
+            desc.offset = data->offset;
+            desc.size = data->size;
+            desc.bigEndian = data->metadata->big_endian;
+            result << desc;
+        }
+    }
+
+    rz_bin_free(bin);
+    rz_buf_free(buf);
+    return result;
+}
+
+bool RizinWrapper::selectSubBinary(int index)
+{
+    RzBinFile *bf = rz_bin_cur(core->bin);
+    if (!bf || !bf->xtr_data) {
+        return false;
+    }
+    auto data = reinterpret_cast<RzBinXtrData *>(rz_list_get_n(bf->xtr_data, index));
+    if (!data || !data->metadata) {
+        return false;
+    }
+    if (data->loaded) {
+        return true;
+    }
+    // drop the maps and extra files (reloc vfiles, zeroed maps) of the object loaded by default
+    if (RzCoreFile *cf = rz_core_file_find_by_fd(core, bf->fd)) {
+        while (!rz_pvector_empty(&cf->maps)) {
+            auto map = reinterpret_cast<RzIOMap *>(
+                    rz_pvector_at(&cf->maps, rz_pvector_len(&cf->maps) - 1));
+            rz_io_map_del(core->io, map->id);
+        }
+        while (!rz_pvector_empty(&cf->extra_files)) {
+            rz_io_desc_close(reinterpret_cast<RzIODesc *>(
+                    rz_pvector_at(&cf->extra_files, rz_pvector_len(&cf->extra_files) - 1)));
+        }
+    }
+
+    // same steps as the `obs` in rizin, drop the flags of the object loaded by default,
+    // load the chosen one and apply its info
+    rz_flag_reset_obj_flags(core->flags, nullptr);
+    if (!rz_bin_file_set_xtr_data_as_current_obj(core->bin, bf, &data->obj_opts, data)
+        || !rz_bin_file_set_obj(bf, bf->o) || !rz_bin_set_cur_binfile(core->bin, bf)
+        || !rz_core_bin_apply_all_info(core, bf)) {
+        return false;
+    }
+
+    // loadFile() made the maps of the default object writable, do the same for the new ones
+    RzIODesc *desc = rz_io_desc_get(core->io, bf->fd);
+    if (desc && (desc->perm & RZ_PERM_W)) {
+        addWritePermToMaps(core);
+    }
     return true;
 }
 
