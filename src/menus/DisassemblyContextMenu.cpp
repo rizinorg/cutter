@@ -753,13 +753,12 @@ void DisassemblyContextMenu::exportDisassemblyTriggered()
     }
 
     QFile file(dialog.selectedFiles().first());
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+    if (!file.open(QIODevice::WriteOnly)) {
         QMessageBox::warning(this, tr("Export Disassembly"),
                              tr("Could not open the file for writing: %1").arg(file.errorString()));
         return;
     }
-    QTextStream fileOut(&file);
-    fileOut << disassembly;
+    file.write(disassembly.toUtf8());
 }
 
 void DisassemblyContextMenu::addBreakpointTriggered() const
