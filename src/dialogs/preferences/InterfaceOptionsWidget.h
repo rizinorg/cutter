@@ -31,7 +31,6 @@ private:
 
     void setUpConsole();
     void setUpFunctions();
-    void setUpHexdump();
     void setUpNavigationBar();
     void setUpOmnibar();
     void setUpQuickFilter();

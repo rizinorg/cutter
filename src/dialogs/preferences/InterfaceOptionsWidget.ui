@@ -122,25 +122,6 @@
          </layout>
         </widget>
        </item>
-      <item>
-       <widget class="QGroupBox" name="hexdumpGroupBox">
-        <property name="title">
-         <string>Hexdump</string>
-        </property>
-        <layout class="QVBoxLayout" name="hexdumpGroupLayout">
-         <property name="topMargin">
-          <number>24</number>
-         </property>
-         <item>
-          <widget class="QCheckBox" name="hexPairsCheckBox">
-           <property name="text">
-            <string>Show bytes as pairs in all Hexdump views</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </widget>
-      </item>
        <item>
         <widget class="QGroupBox" name="navbarGroupBox">
          <property name="title">

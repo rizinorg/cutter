@@ -195,6 +195,16 @@ StringsWidget::StringsWidget(MainWindow *main)
     ui->stringsTreeView->setModel(static_cast<AddressableItemModelI *>(proxyModel));
     ui->stringsTreeView->sortByColumn(-1, Qt::AscendingOrder);
 
+    ui->rawStringsCheckBox->setChecked(Config()->getShowRawStrings());
+    ui->rawStringsCheckBox->setStyleSheet("QCheckBox {"
+                                          "    padding-left: 10px;"
+                                          "    padding-right: 10px;"
+                                          "    padding-top: 5px;"
+                                          "    padding-bottom: 0px;"
+                                          "}");
+    connect(ui->rawStringsCheckBox, &QCheckBox::toggled, Config(),
+            &Configuration::setShowRawStrings);
+
     auto menu = ui->stringsTreeView->getItemContextMenu();
     menu->addAction(ui->actionCopyString);
 
@@ -208,7 +218,10 @@ StringsWidget::StringsWidget(MainWindow *main)
 
     connect(Core(), &CutterCore::refreshAll, this, &StringsWidget::refreshStrings);
     connect(Core(), &CutterCore::codeRebased, this, &StringsWidget::refreshStrings);
-    connect(Config(), &Configuration::showRawStringsChanged, this, &StringsWidget::refreshStrings);
+    connect(Config(), &Configuration::showRawStringsChanged, this, [this](bool enabled) {
+        qhelpers::setCheckedWithoutSignals(ui->rawStringsCheckBox, enabled);
+        refreshStrings();
+    });
     connect(Core(), &CutterCore::commentsChanged, this,
             [this]() { qhelpers::emitColumnChanged(model, StringsModel::CommentColumn); });
 

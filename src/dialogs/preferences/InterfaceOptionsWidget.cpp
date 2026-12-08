@@ -2,7 +2,6 @@
 
 #include "Configuration.h"
 #include "PreferencesDialog.h"
-#include "core/Cutter.h"
 #include "ui_InterfaceOptionsWidget.h"
 
 #include <QComboBox>
@@ -15,7 +14,6 @@ InterfaceOptionsWidget::InterfaceOptionsWidget(PreferencesDialog *dialog)
 
     setUpConsole();
     setUpFunctions();
-    setUpHexdump();
     setUpNavigationBar();
     setUpOmnibar();
     setUpQuickFilter();
@@ -29,16 +27,9 @@ void InterfaceOptionsWidget::setUpConsole()
     ui->consoleWrapCheckBox->setChecked(Config()->getConsoleWrapEnabled());
     connect(ui->consoleWrapCheckBox, &QCheckBox::toggled, Config(),
             &Configuration::setConsoleWrapEnabled);
-}
-
-void InterfaceOptionsWidget::setUpHexdump()
-{
-    ui->hexPairsCheckBox->setChecked(Core()->getConfigb("hex.pairs"));
-    connect(ui->hexPairsCheckBox, &QCheckBox::toggled, this,
-            [](bool enabled) { Core()->setConfig("hex.pairs", enabled); });
-    connect(Core(), &CutterCore::hexPairsChanged, this, [this](bool enabled) {
-        const QSignalBlocker blocker(ui->hexPairsCheckBox);
-        ui->hexPairsCheckBox->setChecked(enabled);
+    connect(Config(), &Configuration::consoleWrapChanged, this, [this](bool enabled) {
+        const QSignalBlocker blocker(ui->consoleWrapCheckBox);
+        ui->consoleWrapCheckBox->setChecked(enabled);
     });
 }
 
@@ -47,6 +38,10 @@ void InterfaceOptionsWidget::setUpNavigationBar()
     ui->navbarLegendCheckBox->setChecked(Config()->getNavBarLegendEnabled());
     connect(ui->navbarLegendCheckBox, &QCheckBox::toggled, Config(),
             &Configuration::setNavBarLegendEnabled);
+    connect(Config(), &Configuration::navBarLegendChanged, this, [this](bool enabled) {
+        const QSignalBlocker blocker(ui->navbarLegendCheckBox);
+        ui->navbarLegendCheckBox->setChecked(enabled);
+    });
 }
 
 void InterfaceOptionsWidget::setUpStrings()
@@ -54,6 +49,10 @@ void InterfaceOptionsWidget::setUpStrings()
     ui->showRawStringsCheckBox->setChecked(Config()->getShowRawStrings());
     connect(ui->showRawStringsCheckBox, &QCheckBox::toggled, Config(),
             &Configuration::setShowRawStrings);
+    connect(Config(), &Configuration::showRawStringsChanged, this, [this](bool enabled) {
+        const QSignalBlocker blocker(ui->showRawStringsCheckBox);
+        ui->showRawStringsCheckBox->setChecked(enabled);
+    });
 }
 
 void InterfaceOptionsWidget::setUpFunctions()
@@ -62,9 +61,16 @@ void InterfaceOptionsWidget::setUpFunctions()
     ui->functionsLayoutComboBox->addItem(tr("Vertical"), "vertical");
     ui->functionsLayoutComboBox->setCurrentIndex(
             Config()->getFunctionsWidgetLayout() == "vertical" ? 1 : 0);
-    connect(ui->functionsLayoutComboBox, &QComboBox::currentIndexChanged, this, [this](int index) {
-        Config()->setFunctionsWidgetLayout(ui->functionsLayoutComboBox->itemData(index).toString());
-    });
+    connect(ui->functionsLayoutComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            [this](int index) {
+                Config()->setFunctionsWidgetLayout(
+                        ui->functionsLayoutComboBox->itemData(index).toString());
+            });
+    connect(Config(), &Configuration::functionsWidgetLayoutChanged, this,
+            [this](const QString &layout) {
+                const QSignalBlocker blocker(ui->functionsLayoutComboBox);
+                ui->functionsLayoutComboBox->setCurrentIndex(layout == "vertical" ? 1 : 0);
+            });
 
     const bool truncate = Config()->getTruncateFunctionNameCol();
     ui->fcnTruncateCheckBox->setChecked(truncate);

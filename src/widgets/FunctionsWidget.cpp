@@ -8,11 +8,13 @@
 #include "shortcuts/ShortcutManager.h"
 #include "ui_ListDockWidget.h"
 
+#include <QActionGroup>
 #include <QBitmap>
 #include <QDebug>
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMenu>
 #include <QPainter>
 #include <QResource>
 #include <QShortcut>
@@ -513,7 +515,12 @@ bool FunctionSortFilterProxyModel::lessThan(const QModelIndex &left, const QMode
 }
 
 FunctionsWidget::FunctionsWidget(MainWindow *main)
-    : ListDockWidget(main), actionRename(tr("Rename"), this), actionUndefine(tr("Undefine"), this)
+    : ListDockWidget(main),
+      titleContextMenu(new QMenu(this)),
+      actionRename(tr("Rename"), this),
+      actionUndefine(tr("Undefine"), this),
+      actionHorizontal(tr("Horizontal"), this),
+      actionVertical(tr("Vertical"), this)
 {
     setWindowTitle(tr("Functions"));
     setObjectName("FunctionsWidget");
@@ -545,6 +552,26 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     itemContextMenu->addAction(&actionRename);
     itemContextMenu->addAction(&actionUndefine);
     itemContextMenu->setWholeFunction(true);
+
+    auto *layoutGroup = new QActionGroup(this);
+    actionHorizontal.setCheckable(true);
+    actionVertical.setCheckable(true);
+    layoutGroup->addAction(&actionHorizontal);
+    layoutGroup->addAction(&actionVertical);
+    connect(&actionHorizontal, &QAction::triggered, this,
+            []() { Config()->setFunctionsWidgetLayout("horizontal"); });
+    connect(&actionVertical, &QAction::triggered, this,
+            []() { Config()->setFunctionsWidgetLayout("vertical"); });
+
+    qhelpers::addGlobalSection(itemContextMenu, tr("Functions widgets"));
+    itemContextMenu->addAction(&actionHorizontal);
+    itemContextMenu->addAction(&actionVertical);
+    qhelpers::addGlobalSection(titleContextMenu, tr("Functions widgets"));
+    titleContextMenu->addAction(&actionHorizontal);
+    titleContextMenu->addAction(&actionVertical);
+    setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(this, &QWidget::customContextMenuRequested, this,
+            &FunctionsWidget::showTitleContextMenu);
 
     ui->treeView->addActions(itemContextMenu->actions());
 
@@ -677,6 +704,7 @@ void FunctionsWidget::onActionFunctionsUndefineTriggered()
 void FunctionsWidget::applyFunctionsLayout(const QString &layout)
 {
     const bool vertical = layout == "vertical";
+    (vertical ? actionVertical : actionHorizontal).setChecked(true);
     if (functionModel->isNested() != vertical) {
         functionModel->setNested(vertical);
     }
@@ -688,6 +716,11 @@ void FunctionsWidget::applyFunctionsLayout(const QString &layout)
         qhelpers::adjustColumn(ui->treeView, FunctionModel::NameColumn,
                                Config()->getTruncateFunctionNameCol() ? maxFunctionNameWidth : -1);
     }
+}
+
+void FunctionsWidget::showTitleContextMenu(const QPoint &pt)
+{
+    titleContextMenu->exec(mapToGlobal(pt));
 }
 
 void FunctionsWidget::setTooltipStylesheet()

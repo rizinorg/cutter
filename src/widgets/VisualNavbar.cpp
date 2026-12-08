@@ -1,6 +1,7 @@
 #include "VisualNavbar.h"
 
 #include "common/Configuration.h"
+#include "common/Helpers.h"
 #include "core/Cutter.h"
 #include "core/MainWindow.h"
 
@@ -13,6 +14,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QLayout>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QToolTip>
 
@@ -91,6 +93,18 @@ VisualNavbar::VisualNavbar(MainWindow *main, QWidget *parent)
     this->graphicsView->installEventFilter(this);
     this->graphicsView->setMouseTracking(true);
     setMouseTracking(true);
+    setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(this, &QWidget::customContextMenuRequested, this, &VisualNavbar::showLegendContextMenu);
+}
+
+void VisualNavbar::showLegendContextMenu(const QPoint &pos)
+{
+    QMenu menu(this);
+    qhelpers::addGlobalSection(&menu, tr("navigation bars"));
+    qhelpers::addGlobalToggle(&menu, tr("Show Legend"), Config()->getNavBarLegendEnabled(),
+                              &Configuration::setNavBarLegendEnabled,
+                              &Configuration::navBarLegendChanged);
+    menu.exec(mapToGlobal(pos));
 }
 
 unsigned int nextPow2(unsigned int n)

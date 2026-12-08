@@ -997,7 +997,6 @@ public:
 
 signals:
     void refreshAll();
-    void hexPairsChanged(bool enabled);
 
     void functionRenamed(const RVA offset, const QString &new_name);
     void varsChanged();

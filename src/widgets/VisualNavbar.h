@@ -43,6 +43,7 @@ private slots:
     void drawCursor(RVA addr, QColor color, QGraphicsRectItem *&graphicsItem);
     void onSeekChanged(RVA addr);
     void setLegendVisible(bool visible);
+    void showLegendContextMenu(const QPoint &pos);
 
 private:
     QGraphicsView *graphicsView;
