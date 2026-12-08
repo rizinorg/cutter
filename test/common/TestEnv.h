@@ -19,7 +19,23 @@ inline constexpr char testbinsVariable[] = "CUTTER_TESTBINS_DIR";
 QString binPath(const QString &relativePath);
 const char *missingBinMessage();
 
-CutterCore *core();
+/**
+ * @brief Calls RizinWrapper functions of the test session, locking the session for each call
+ * like Core() does. Signals are emitted when the call returns, so a QSignalSpy sees them right
+ * after the call.
+ */
+class CoreRef
+{
+public:
+    LegacyLock operator->() const;
+};
+
+CoreRef core();
+Session *session();
+/**
+ * @brief The RizinWrapper of the test session, only for QSignalSpy and signal connections
+ */
+RizinWrapper *wrapper();
 MainWindow *mainWindow();
 
 bool openFile(const QString &path);
@@ -64,7 +80,7 @@ int runAppTest(std::unique_ptr<QObject> test, int &argc, char **argv, const QStr
         return CutterTest::runWithoutCore(std::make_unique<TestClass>(), argc, argv);              \
     }
 
-// Cutter environment plus an initialized CutterCore, but no main window.
+// Cutter environment plus an initialized Session, but no main window.
 #define CUTTER_CORE_TEST_MAIN(TestClass)                                                           \
     int main(int argc, char *argv[])                                                               \
     {                                                                                              \

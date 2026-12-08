@@ -216,14 +216,15 @@ StringsWidget::StringsWidget(MainWindow *main)
 
     ui->quickFilterView->attachTo(ui->stringsTreeView, this);
 
-    connect(Core(), &CutterCore::refreshAll, this, &StringsWidget::refreshStrings);
-    connect(Core(), &CutterCore::codeRebased, this, &StringsWidget::refreshStrings);
+    Session()->connect(&Session::refreshAll, this, &StringsWidget::refreshStrings);
+    Session()->connect(&DebugController::codeRebased, this, &StringsWidget::refreshStrings);
     connect(Config(), &Configuration::showRawStringsChanged, this, [this](bool enabled) {
         qhelpers::setCheckedWithoutSignals(ui->rawStringsCheckBox, enabled);
         refreshStrings();
     });
-    connect(Core(), &CutterCore::commentsChanged, this,
-            [this]() { qhelpers::emitColumnChanged(model, StringsModel::CommentColumn); });
+    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+        qhelpers::emitColumnChanged(model, StringsModel::CommentColumn);
+    });
 
     connect(ui->quickFilterView->comboBox(), &QComboBox::currentTextChanged, this, [this]() {
         proxyModel->setSelectedSection(ui->quickFilterView->comboBox()->currentData().toString());
@@ -243,7 +244,7 @@ void StringsWidget::refreshStrings()
                     stringSearchFinished(strings);
                 }
             });
-    Core()->getAsyncTaskManager()->start(task);
+    Session()->getAsyncTaskManager()->start(task);
 
     refreshSectionCombo();
 }

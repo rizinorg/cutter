@@ -425,7 +425,7 @@ void InitialOptionsDialog::setupAndStartAnalysis()
         break;
     }
 
-    auto *analysisTask = new AnalysisTask();
+    auto *analysisTask = new AnalysisTask(Session());
     analysisTask->setOptions(options);
 
     MainWindow *main = this->main;
@@ -445,7 +445,7 @@ void InitialOptionsDialog::setupAndStartAnalysis()
     taskDialog->setAttribute(Qt::WA_DeleteOnClose);
     taskDialog->show();
 
-    Core()->getAsyncTaskManager()->start(analysisTaskPtr);
+    Session()->getAsyncTaskManager()->start(analysisTaskPtr);
 
     done(0);
 

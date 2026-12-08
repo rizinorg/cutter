@@ -12,7 +12,6 @@ namespace Ui {
 class InitialOptionsDialog;
 }
 
-class CutterCore;
 class MainWindow;
 class InitialOptionsDialog : public QDialog
 {

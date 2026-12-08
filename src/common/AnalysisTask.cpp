@@ -8,21 +8,20 @@
 #include <QDebug>
 #include <QJsonArray>
 
-AnalysisTask::AnalysisTask() : AsyncTask() {}
+AnalysisTask::AnalysisTask(Session *session) : AsyncTask(), session(session) {}
 
 AnalysisTask::~AnalysisTask() {}
 
 void AnalysisTask::interrupt()
 {
     AsyncTask::interrupt();
-
-    // assume caller holds the lock already so it should be safe to use raw rzCore here
-    rz_interrupt_set_breaked(Core()->rzCore->intr, true);
+    session->interrupt();
 }
 
 QString AnalysisTask::getTitle() const
 {
-    if (Core()->isFileLoaded()) {
+    auto rizin = session->lock();
+    if (rizin->isFileLoaded()) {
         return tr("Initial Analysis");
     }
     return tr("Analyzing Program");
@@ -30,15 +29,16 @@ QString AnalysisTask::getTitle() const
 
 void AnalysisTask::runTask()
 {
+    auto rizin = session->lock();
+    RzCore *core = rizin.core();
+
     int perms = RZ_PERM_RX;
     if (options.writeEnabled) {
         perms |= RZ_PERM_W;
-        emit Core()->ioModeChanged();
+        emit rizin->ioModeChanged();
     }
-    // Need to lock Core here, so avoid the use of Core()-> functions as much as possible
-    RzCoreLocked core(Core());
 
-    // recursive mutex Demangle (must be before file Core()->loadFile)
+    // recursive mutex Demangle (must be before loadFile)
     rz_config_set_b(core->config, "bin.demangle", options.demangle);
 
     // Do not reload the file if already loaded
@@ -47,8 +47,8 @@ void AnalysisTask::runTask()
         log(tr("Loading the file..."));
         openFailed = false;
         const bool fileLoaded =
-                Core()->loadFile(options.filename, options.binLoadAddr, options.mapAddr, perms,
-                                 options.useVA, options.loadBinInfo, options.forceBinPlugin);
+                rizin->loadFile(options.filename, options.binLoadAddr, options.mapAddr, perms,
+                                options.useVA, options.loadBinInfo, options.forceBinPlugin);
         if (!fileLoaded) {
             // Something wrong happened, fallback to open dialog
             openFailed = true;
@@ -59,7 +59,7 @@ void AnalysisTask::runTask()
     }
 
     // rz_core_bin_load might change asm.bits, so let's set that after the bin is loaded
-    Core()->setCPU(options.arch, options.cpu, options.bits);
+    rizin->setCPU(options.arch, options.cpu, options.bits);
 
     if (isInterrupted()) {
         return;
@@ -74,7 +74,7 @@ void AnalysisTask::runTask()
         rz_core_bin_pdb_load(core, options.pdbFile.toUtf8().constData());
     }
 
-    if (Core()->getConfigb("bin.dbginfo.debuginfod")) {
+    if (rizin->getConfigb("bin.dbginfo.debuginfod")) {
         log(tr("Applying Dwarf..."));
         rz_core_bin_apply_dwarf(core, rz_bin_cur(core->bin));
     }
@@ -97,7 +97,7 @@ void AnalysisTask::runTask()
 
     if (!options.script.isNull()) {
         log(tr("Executing script..."));
-        Core()->loadScript(options.script);
+        rizin->loadScript(options.script);
     }
 
     if (isInterrupted()) {
@@ -112,7 +112,7 @@ void AnalysisTask::runTask()
             }
             log(cmd.translatedDescription());
             // use cmd instead of cmdRaw because commands can be unexpected
-            Core()->cmd(cmd.command);
+            rizin->cmd(cmd.command);
         }
         log(tr("Analysis complete!"));
     } else {

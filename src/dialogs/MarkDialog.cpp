@@ -37,7 +37,8 @@ MarkDialog::MarkDialog(RVA start, RVA end, QWidget *parent, QString name)
     if (!markName.isEmpty()) {
         // Editing existing Mark
         setWindowTitle("Edit Mark");
-        RzCoreLocked core(Core());
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         const RzMarkItem *mark = rz_mark_get(core->marks, markName.toStdString().c_str());
         if (mark) {
             markFrom = mark->from;

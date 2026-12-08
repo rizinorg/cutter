@@ -49,7 +49,7 @@ std::shared_ptr<CutterTest::CallbackTask> gatedTask(const std::shared_ptr<Gate> 
 
 AsyncTaskManager *manager()
 {
-    return CutterTest::core()->getAsyncTaskManager();
+    return CutterTest::session()->getAsyncTaskManager();
 }
 
 } // namespace
@@ -243,7 +243,7 @@ void TestAsyncTasks::interruptedAnalysisFinishesQuickly()
     options.endian = InitialOptions::Endianness::Auto;
     options.analysisCmd = { analysis };
 
-    auto task = std::make_shared<AnalysisTask>();
+    auto task = std::make_shared<AnalysisTask>(CutterTest::session());
     task->setOptions(options);
 
     QObject context;
