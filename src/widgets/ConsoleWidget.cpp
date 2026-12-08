@@ -136,8 +136,8 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     connect(ui->inputCombo, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
             this, &ConsoleWidget::onIndexChange);
 
-    connect(Core(), &CutterCore::debugTaskStateChanged, this, [=, this]() {
-        if (Core()->isRedirectableDebugee()) {
+    Session()->connect(&DebugController::debugTaskStateChanged, this, [=, this]() {
+        if (Session()->debug()->isRedirectableDebugee()) {
             ui->inputCombo->setVisible(true);
         } else {
             ui->inputCombo->setVisible(false);
@@ -172,6 +172,9 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     connect(ui->debugeeInputLineEdit, &QLineEdit::returnPressed, this,
             &ConsoleWidget::onDebugeeInputLineEditReturnPressed);
     connect(ui->execButton, &QToolButton::clicked, this, &ConsoleWidget::onExecButtonClicked);
+
+    connect(Session(), &Session::newMessage, this, &ConsoleWidget::addOutput);
+    connect(Session(), &Session::newDebugMessage, this, &ConsoleWidget::addDebugOutput);
 }
 
 ConsoleWidget::~ConsoleWidget()
@@ -268,7 +271,8 @@ void ConsoleWidget::executeCommand(const QString &command)
     addOutput(cmdLine);
 
     const RVA oldOffset = Core()->getOffset();
-    commandTask = std::make_shared<CommandTask>(command, CommandTask::ColorMode::MODE_16M);
+    commandTask =
+            std::make_shared<CommandTask>(Session(), command, CommandTask::ColorMode::MODE_16M);
     connect(commandTask.get(), &CommandTask::finished, this,
             [this, cmdLine, command, oldOffset](const QString &result) {
                 ui->outputTextEdit->appendHtml(Core()->ansiEscapeToHtml(result));
@@ -283,7 +287,8 @@ void ConsoleWidget::executeCommand(const QString &command)
                 }
             });
 
-    Core()->getAsyncTaskManager()->start(commandTask);
+    // When we run this, rizin runs its own async call?
+    Session()->getAsyncTaskManager()->start(commandTask);
 }
 
 void ConsoleWidget::sendToStdin(const QString &input)

@@ -86,7 +86,7 @@ void TestCancelAnalysis::cancelDuringAnalysisDoesNotFreeze()
     QVERIFY(cancel);
     cancel->click();
 
-    AsyncTaskManager *tasks = CutterTest::core()->getAsyncTaskManager();
+    AsyncTaskManager *tasks = CutterTest::session()->getAsyncTaskManager();
     QTRY_VERIFY_WITH_TIMEOUT(!tasks->getTasksRunning(), cancelTimeoutMs);
     QTRY_VERIFY(taskDialog.isNull() || !taskDialog->isVisible());
     QTRY_VERIFY(CutterTest::mainWindow()->isVisible()

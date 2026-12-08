@@ -7,6 +7,8 @@
 #include <QString>
 #include <QVariant>
 
+class Session;
+
 /**
  * @brief Class for temporary modifying Rizin `e` configuration.
  *
@@ -26,7 +28,11 @@
 class CUTTER_EXPORT TempConfig
 {
 public:
-    TempConfig() = default;
+    /**
+     * @brief Modifies the configuration of the current session
+     */
+    TempConfig();
+    explicit TempConfig(Session *session);
     ~TempConfig();
 
     TempConfig &set(const QString &key, const QString &value);
@@ -37,6 +43,7 @@ public:
 private:
     TempConfig(const TempConfig &) = delete;
     TempConfig &operator=(const TempConfig &) = delete;
+    Session *const session;
     QMap<QString, QVariant> resetValues;
 };
 

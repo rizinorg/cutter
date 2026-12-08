@@ -2,7 +2,7 @@
  * @file test_SeekHistory.cpp
  * @brief Seek and seek history signals of core.
  *
- * Covers: CutterCore seek functions and seekChanged.
+ * Covers: RizinWrapper seek functions and seekChanged.
  */
 
 #include "TestBins.h"
@@ -15,7 +15,7 @@ namespace {
 
 constexpr RVA seekDistance = 0x10;
 
-using HistoryType = CutterCore::SeekHistoryType;
+using HistoryType = RizinWrapper::SeekHistoryType;
 
 RVA seekedAddress(const QList<QVariant> &arguments)
 {
@@ -64,10 +64,10 @@ void TestSeekHistory::initTestCase()
  */
 void TestSeekHistory::seekNotifiesNewWithAddress()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->seek(first);
 
-    QSignalSpy spy(core, &CutterCore::seekChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::seekChanged);
 
     core->seek(second);
     QCOMPARE(spy.count(), 1);
@@ -82,11 +82,11 @@ void TestSeekHistory::seekNotifiesNewWithAddress()
  */
 void TestSeekHistory::seekPrevNextNotifyUndoRedo()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->seek(first);
     core->seek(second);
 
-    QSignalSpy spy(core, &CutterCore::seekChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::seekChanged);
 
     core->seekPrev();
     QCOMPARE(spy.count(), 1);
@@ -108,10 +108,10 @@ void TestSeekHistory::seekPrevNextNotifyUndoRedo()
  */
 void TestSeekHistory::seekToCurrentAddressDoesNotNotify()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->seek(second);
 
-    QSignalSpy spy(core, &CutterCore::seekChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::seekChanged);
 
     core->seek(second);
     QCOMPARE(spy.count(), 0);
@@ -123,10 +123,10 @@ void TestSeekHistory::seekToCurrentAddressDoesNotNotify()
  */
 void TestSeekHistory::seekInvalidAddressIsIgnored()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->seek(first);
 
-    QSignalSpy spy(core, &CutterCore::seekChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::seekChanged);
 
     core->seek(RVA_INVALID);
     QCOMPARE(spy.count(), 0);
@@ -138,10 +138,10 @@ void TestSeekHistory::seekInvalidAddressIsIgnored()
  */
 void TestSeekHistory::seekSilentDoesNotNotify()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->seek(first);
 
-    QSignalSpy spy(core, &CutterCore::seekChanged);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::seekChanged);
 
     core->seekSilent(second);
     QCOMPARE(spy.count(), 0);

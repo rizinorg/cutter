@@ -2,7 +2,7 @@
  * @file test_IOModes.cpp
  * @brief Cutter's IO modes: read-only, cache and write.
  *
- * Covers: CutterCore setIOCache, setWriteMode and commitWriteCache.
+ * Covers: RizinWrapper setIOCache, setWriteMode and commitWriteCache.
  */
 
 #include "TestBins.h"
@@ -82,7 +82,7 @@ void TestIOModes::init()
 
 void TestIOModes::cleanup()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->resetWriteCache();
     core->setWriteMode(false);
     core->setIOCache(false);
@@ -110,7 +110,7 @@ QByteArray TestIOModes::fileHash() const
 
 bool TestIOModes::inMode(bool cache, bool write)
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     return core->isIOCacheEnabled() == cache && core->isWriteModeEnabled() == write;
 }
 
@@ -119,7 +119,7 @@ bool TestIOModes::inMode(bool cache, bool write)
  */
 void TestIOModes::cacheModeEditLeavesFileUntouched()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->setIOCache(true);
     QVERIFY(inMode(true, false));
 
@@ -141,7 +141,7 @@ void TestIOModes::cacheModeEditLeavesFileUntouched()
  */
 void TestIOModes::commitWriteCacheWritesFile()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->setIOCache(true);
 
     const QByteArray original = core->ioRead(address, 1);
@@ -156,7 +156,7 @@ void TestIOModes::commitWriteCacheWritesFile()
  */
 void TestIOModes::writeModeEditPersists()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     core->setWriteMode(true);
     QVERIFY(inMode(false, true));
 
@@ -170,10 +170,10 @@ void TestIOModes::writeModeEditPersists()
  */
 void TestIOModes::modeSwitchesKeepCacheAndWriteExclusive()
 {
-    CutterCore *core = CutterTest::core();
-    QSignalSpy modeSpy(core, &CutterCore::ioModeChanged);
-    QSignalSpy cacheSpy(core, &CutterCore::ioCacheChanged);
-    QSignalSpy writeSpy(core, &CutterCore::writeModeChanged);
+    const auto core = CutterTest::core();
+    QSignalSpy modeSpy(CutterTest::wrapper(), &RizinWrapper::ioModeChanged);
+    QSignalSpy cacheSpy(CutterTest::wrapper(), &RizinWrapper::ioCacheChanged);
+    QSignalSpy writeSpy(CutterTest::wrapper(), &RizinWrapper::writeModeChanged);
 
     core->setIOCache(true);
     QVERIFY(inMode(true, false));

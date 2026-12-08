@@ -195,7 +195,8 @@ void TypesVariablesDialog::refreshModel(const QString &typeName)
         return;
     }
 
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     auto typedb = rz_analysis_get_type_db(core->analysis);
     if (!typedb) {
         return;
@@ -253,7 +254,7 @@ void TypesVariablesDialog::onItemDoubleClicked(const QModelIndex &index)
         return;
     }
     const auto v = index.data(TypesVariablesModel::typeVariableRole).value<VariableEntry>();
-    Core()->seekAndShow(v.offset);
+    Session()->seekAndShow(v.offset);
     close();
 }
 

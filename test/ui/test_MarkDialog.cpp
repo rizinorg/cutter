@@ -59,7 +59,7 @@ void TestMarkDialog::initTestCase()
 
 void TestMarkDialog::init()
 {
-    CutterCore *core = CutterTest::core();
+    const auto core = CutterTest::core();
     const QList<MarkDescription> marks = core->getMarks();
     for (const MarkDescription &mark : marks) {
         core->delMark(mark.name);
