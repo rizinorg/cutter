@@ -44,8 +44,8 @@ CallGraphView::CallGraphView(CutterDockWidget *parent, MainWindow *main, bool gl
     addressableItemContextMenu.toggleBreakpointAction(true);
     refreshDeferrer.registerFor(parent);
     connect(&refreshDeferrer, &RefreshDeferrer::refreshNow, this, &CallGraphView::refreshView);
-    connect(Core(), &CutterCore::refreshAll, this, &SimpleTextGraphView::refreshView);
-    connect(Core(), &CutterCore::functionRenamed, this, &CallGraphView::refreshView);
+    Session()->connect(&Session::refreshAll, this, &SimpleTextGraphView::refreshView);
+    Session()->connect(&RizinWrapper::functionRenamed, this, &CallGraphView::refreshView);
 }
 
 void CallGraphView::showExportDialog()
@@ -113,7 +113,8 @@ void CallGraphView::loadCurrentGraph()
         addBlock(std::move(block), name, fcn->addr);
     };
 
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     if (global) {
         for (const auto &fcn :
              CutterRzList<RzAnalysisFunction>(rz_analysis_function_list(core->analysis))) {

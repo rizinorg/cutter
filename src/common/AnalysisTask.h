@@ -5,7 +5,7 @@
 #include "common/InitialOptions.h"
 // #include "core/Cutter.h"
 
-class CutterCore;
+class Session;
 class MainWindow;
 class InitialOptionsDialog;
 
@@ -17,7 +17,7 @@ class AnalysisTask : public AsyncTask
     Q_OBJECT
 
 public:
-    explicit AnalysisTask();
+    explicit AnalysisTask(Session *session);
     ~AnalysisTask();
 
     QString getTitle() const override;
@@ -35,6 +35,7 @@ signals:
     void openFileFailed();
 
 private:
+    Session *const session;
     InitialOptions options;
 
     bool openFailed = false;

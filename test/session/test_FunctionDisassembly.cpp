@@ -55,12 +55,12 @@ void TestFunctionDisassembly::exportSplitFunction()
     QCOMPARE(file.write(bytes), bytes.size());
     file.close();
 
-    auto *core = CutterTest::core();
+    const auto core = CutterTest::core();
     QVERIFY(core->loadFile(file.fileName(), 0, 0, RZ_PERM_R, 0, false));
     core->setConfig("asm.arch", "x86");
     core->setConfig("asm.bits", 64);
-    auto lockedCore = core->lock();
-    auto *analysis = lockedCore->analysis;
+    auto rizin = CutterTest::session()->lock();
+    auto *analysis = rizin.core()->analysis;
     auto *split = rz_analysis_create_function(analysis, "split", start, RZ_ANALYSIS_FCN_TYPE_FCN);
     auto *middle = rz_analysis_create_function(analysis, "middle", gap, RZ_ANALYSIS_FCN_TYPE_FCN);
     QVERIFY(split);
@@ -69,13 +69,13 @@ void TestFunctionDisassembly::exportSplitFunction()
     QVERIFY(addBlock(analysis, split, tail, 1));
     QVERIFY(addBlock(analysis, middle, gap, tail - gap));
 
-    const QString disassembly = core->getFunctionDisassembly(start + 1);
+    const QString disassembly = rizin->getFunctionDisassembly(start + 1);
     QCOMPARE(disassembly.count(QRegularExpression(QStringLiteral("\\bnop\\b"))), nopCount);
     QVERIFY(disassembly.contains(QStringLiteral("ret")));
     QVERIFY(!disassembly.contains(QStringLiteral("int3")));
 
     QVERIFY(addBlock(analysis, split, distantTail, 1));
-    QVERIFY(core->getFunctionDisassembly(start).isEmpty());
+    QVERIFY(rizin->getFunctionDisassembly(start).isEmpty());
 }
 
 CUTTER_CORE_TEST_MAIN(TestFunctionDisassembly)

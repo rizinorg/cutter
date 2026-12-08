@@ -155,7 +155,8 @@ void VersionInfoDialog::onCopyVersionInfoButtonClicked()
 
 void VersionInfoDialog::fillVersionInfo()
 {
-    RzCoreLocked core(Core());
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     RzBinObject *bobj = rz_bin_cur_object(core->bin);
     if (!bobj) {
         return;

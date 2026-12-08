@@ -93,7 +93,7 @@ void TestOpenFile::reselectAfterCancelingOptions()
 
     QTRY_VERIFY(optionsDialog.isNull() || !optionsDialog->isVisible());
     QTRY_VERIFY((newFileDialog = CutterTest::findVisibleTopLevel<NewFileDialog>()));
-    QVERIFY(!CutterTest::core()->getAsyncTaskManager()->getTasksRunning());
+    QVERIFY(!CutterTest::session()->getAsyncTaskManager()->getTasksRunning());
     QVERIFY(!CutterTest::mainWindow()->isVisible());
     QVERIFY(submitFile(newFileDialog, crackmePath));
 
