@@ -93,12 +93,21 @@ public:
     // To be removed ===========================
     CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
     static Session *instance();
+    CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
+    static void createInstance(bool loadRizinPlugins);
     CUTTER_DEPRECATED("Only for legacy compatibility, should not be used for anything other than "
                       "signal/slot connections")
     RizinWrapper *getWrapper() const;
     // =========================================
 
-    explicit Session(QObject *parent = nullptr);
+    /**
+     * @brief Creates a rizin core and sets it up.
+     *
+     * Setting up includes cutter's rizin defaults, the saved config and cutterrc
+     *
+     * @param loadRizinPlugins load the rizin plugins found in the plugin directories
+     */
+    explicit Session(bool loadRizinPlugins = true, QObject *parent = nullptr);
     ~Session() override;
 
     DebugController *debug() const { return debugController; }

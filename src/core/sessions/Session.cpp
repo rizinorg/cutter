@@ -2,6 +2,7 @@
 
 #include "common/AsyncTask.h"
 #include "common/BasicInstructionHighlighter.h"
+#include "common/Configuration.h"
 #include "common/RizinTask.h"
 
 #include <QCoreApplication>
@@ -36,6 +37,12 @@ Session *Session::instance()
     return currentSession;
 }
 
+void Session::createInstance(bool loadRizinPlugins)
+{
+    assert(!currentSession);
+    currentSession = new Session(loadRizinPlugins);
+}
+
 RizinWrapper *Session::getWrapper() const
 {
     return wrapper;
@@ -46,7 +53,29 @@ RzCoreLocked Session::core()
     return RzCoreLocked(this);
 }
 
-Session::Session(QObject *parent)
+/**
+ * @brief Points rz-ghidra to the sleigh files shipped with packaged builds
+ */
+static void setBundledSleighHome(RizinLocked &rizin)
+{
+#if defined(APPIMAGE)                                                                              \
+        || (defined(CUTTER_ENABLE_PACKAGING) && (defined(Q_OS_MACOS) || defined(Q_OS_WIN)))
+    // AppImage: appdir/bin, macOS: Contents/MacOS, Windows: install dir
+    QDir sleighHome(QCoreApplication::applicationDirPath());
+#    if defined(APPIMAGE) || defined(Q_OS_MACOS)
+    sleighHome.cdUp();
+#    endif
+#    ifdef Q_OS_MACOS
+    sleighHome.cd("Resources");
+#    endif
+    sleighHome.cd("lib/rizin/plugins/rz_ghidra_sleigh");
+    rizin->setConfig("ghidra.sleighhome", sleighHome.absolutePath());
+#else
+    Q_UNUSED(rizin)
+#endif
+}
+
+Session::Session(bool loadRizinPlugins, QObject *parent)
     : QObject(parent)
 #if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)
       ,
@@ -86,6 +115,16 @@ Session::Session(QObject *parent)
                     }
                 });
             });
+
+    {
+        auto rizin = lock();
+        rizin->initialize(loadRizinPlugins);
+        rizin->setSettings();
+        setBundledSleighHome(rizin);
+    }
+    // the saved configuration first, so the user's cutterrc can override it
+    Config()->applyTo(this);
+    loadCutterRC();
 }
 
 Session::~Session()

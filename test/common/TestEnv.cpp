@@ -147,8 +147,7 @@ int runCoreTest(std::unique_ptr<QObject> test, int &argc, char **argv)
     QTest::qInit(test.get(), argc, argv);
 
     const QApplication app(argc, argv);
-    core()->initialize(false);
-    core()->setSettings();
+    Session::createInstance(false);
 
     return runTests(test);
 }

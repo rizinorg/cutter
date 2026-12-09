@@ -142,11 +142,7 @@ static void cutterREventCallback(RzEvent *, int type, void *user, void *data)
     core->handleREvent(type, data);
 }
 
-RizinWrapper::RizinWrapper(QObject *parent) : QObject(parent)
-{
-    // TODO:
-    initialize();
-}
+RizinWrapper::RizinWrapper(QObject *parent) : QObject(parent) {}
 
 void RizinWrapper::initialize(bool loadPlugins)
 {
