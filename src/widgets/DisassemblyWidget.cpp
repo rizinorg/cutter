@@ -33,8 +33,8 @@
 
 namespace DisHlp = DisassemblyHelper;
 
-DisassemblyWidget::DisassemblyWidget(MainWindow *main)
-    : MemoryDockWidget(MemoryWidgetType::Disassembly, main),
+DisassemblyWidget::DisassemblyWidget(MainWindow *main, Session *session)
+    : MemoryDockWidget(MemoryWidgetType::Disassembly, main, session),
       mCtxMenu(new DisassemblyContextMenu(this, main)),
       mDisasScrollArea(new DisassemblyScrollArea(this)),
       mDisasTextEdit(new DisassemblyTextEdit(this)),

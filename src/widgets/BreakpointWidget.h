@@ -74,7 +74,7 @@ class BreakpointWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit BreakpointWidget(MainWindow *main);
+    explicit BreakpointWidget(MainWindow *main, Session *session);
     ~BreakpointWidget();
 
 private slots:

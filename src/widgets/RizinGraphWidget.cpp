@@ -8,8 +8,8 @@
 
 #include <utility>
 
-RizinGraphWidget::RizinGraphWidget(MainWindow *main)
-    : CutterDockWidget(main),
+RizinGraphWidget::RizinGraphWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::RizinGraphWidget),
       graphView(new GenericRizinGraphView(this, main))
 {

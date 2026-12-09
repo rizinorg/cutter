@@ -69,7 +69,7 @@ class SegmentsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit SegmentsWidget(MainWindow *main);
+    explicit SegmentsWidget(MainWindow *main, Session *session);
     ~SegmentsWidget();
 
 private slots:

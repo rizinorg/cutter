@@ -72,7 +72,7 @@ class CommentsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit CommentsWidget(MainWindow *main);
+    explicit CommentsWidget(MainWindow *main, Session *session);
     ~CommentsWidget() override;
 
 private slots:

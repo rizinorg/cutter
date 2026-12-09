@@ -117,8 +117,8 @@ bool RegisterRefProxyModel::lessThan(const QModelIndex &left, const QModelIndex 
     return leftRegRef.reg < rightRegRef.reg;
 }
 
-RegisterRefsWidget::RegisterRefsWidget(MainWindow *main)
-    : CutterDockWidget(main),
+RegisterRefsWidget::RegisterRefsWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::RegisterRefsWidget),
       registerRefModel(new RegisterRefModel(this)),
       registerRefProxyModel(new RegisterRefProxyModel(registerRefModel, this)),

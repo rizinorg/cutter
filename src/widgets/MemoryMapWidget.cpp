@@ -119,8 +119,8 @@ bool MemoryProxyModel::lessThan(const QModelIndex &left, const QModelIndex &righ
     return leftMemMap.addrStart < rightMemMap.addrStart;
 }
 
-MemoryMapWidget::MemoryMapWidget(MainWindow *main)
-    : ListDockWidget(main),
+MemoryMapWidget::MemoryMapWidget(MainWindow *main, Session *session)
+    : ListDockWidget(main, session),
       memoryModel(new MemoryMapModel(this)),
       memoryProxyModel(new MemoryProxyModel(memoryModel, this)),
       refreshDeferrer(createRefreshDeferrer([this]() { refreshMemoryMap(); }))

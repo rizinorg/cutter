@@ -11,8 +11,8 @@
 
 #define DEBUGGED_PID (-1)
 
-ProcessesWidget::ProcessesWidget(MainWindow *main)
-    : CutterDockWidget(main),
+ProcessesWidget::ProcessesWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::ProcessesWidget),
       modelProcesses(new QStandardItemModel(1, 4, this)),
       modelFilter(new ProcessesFilterModel(this)),

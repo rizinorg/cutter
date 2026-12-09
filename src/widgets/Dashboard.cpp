@@ -19,7 +19,7 @@
 #include <QStringList>
 #include <QTreeWidget>
 
-Dashboard::Dashboard(MainWindow *main) : CutterDockWidget(main), ui(new Ui::Dashboard)
+Dashboard::Dashboard(MainWindow *main, Session *session) : CutterDockWidget(main, session), ui(new Ui::Dashboard)
 {
     ui->setupUi(this);
 

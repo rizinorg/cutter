@@ -29,7 +29,7 @@ class HexdumpWidget : public MemoryDockWidget
 {
     Q_OBJECT
 public:
-    explicit HexdumpWidget(MainWindow *main);
+    explicit HexdumpWidget(MainWindow *main, Session *session);
     ~HexdumpWidget() override;
 
     static QString getWidgetType();

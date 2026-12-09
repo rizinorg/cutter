@@ -15,7 +15,7 @@ ColorThemeEditDialog::ColorThemeEditDialog(QWidget *parent)
       ui(new Ui::ColorThemeEditDialog),
       configSignalBlocker(
               Config()), // Blocks signals from Config to avoid updating of widgets during editing
-      previewDisasmWidget(new DisassemblyWidget(nullptr)),
+      previewDisasmWidget(new DisassemblyWidget(nullptr, Session())),
       colorTheme(Config()->getColorTheme())
 {
     showAlphaOptions = { "gui.overview.border", "gui.overview.fill", "wordHighlight",

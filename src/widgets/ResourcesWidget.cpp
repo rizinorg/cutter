@@ -101,8 +101,8 @@ RVA ResourcesModel::address(const QModelIndex &index) const
     return res.vaddr;
 }
 
-ResourcesWidget::ResourcesWidget(MainWindow *main)
-    : ListDockWidget(main),
+ResourcesWidget::ResourcesWidget(MainWindow *main, Session *session)
+    : ListDockWidget(main, session),
       model(new ResourcesModel(this)),
       filterModel(new AddressableFilterProxyModel(model, this))
 {

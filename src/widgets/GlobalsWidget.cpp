@@ -145,8 +145,8 @@ void GlobalsWidget::deleteGlobal()
     Core()->delGlobalVariable(globalVariableAddress);
 }
 
-GlobalsWidget::GlobalsWidget(MainWindow *main)
-    : CutterDockWidget(main),
+GlobalsWidget::GlobalsWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::GlobalsWidget),
       globalsModel(new GlobalsModel(this)),
       globalsProxyModel(new GlobalsProxyModel(globalsModel, this))

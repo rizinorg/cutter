@@ -599,8 +599,8 @@ bool ClassesSortFilterProxyModel::hasChildren(const QModelIndex &parent) const
     return !parent.isValid() || !parent.parent().isValid();
 }
 
-ClassesWidget::ClassesWidget(MainWindow *main)
-    : ListDockWidget(main),
+ClassesWidget::ClassesWidget(MainWindow *main, Session *session)
+    : ListDockWidget(main, session),
       proxyModel(new ClassesSortFilterProxyModel(this)),
       classSourceCombo(new QComboBox(this)),
       seekToVTableAction(tr("Seek to VTable"), this),

@@ -515,8 +515,8 @@ bool FunctionSortFilterProxyModel::lessThan(const QModelIndex &left, const QMode
     }
 }
 
-FunctionsWidget::FunctionsWidget(MainWindow *main)
-    : ListDockWidget(main),
+FunctionsWidget::FunctionsWidget(MainWindow *main, Session *session)
+    : ListDockWidget(main, session),
       titleContextMenu(new QMenu(this)),
       actionRename(tr("Rename"), this),
       actionUndefine(tr("Undefine"), this),

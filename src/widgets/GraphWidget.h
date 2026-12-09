@@ -16,7 +16,7 @@ class GraphWidget : public MemoryDockWidget
     Q_OBJECT
 
 public:
-    explicit GraphWidget(MainWindow *main);
+    explicit GraphWidget(MainWindow *main, Session *session);
     ~GraphWidget() override {}
 
     DisassemblerGraphView *getGraphView() const;

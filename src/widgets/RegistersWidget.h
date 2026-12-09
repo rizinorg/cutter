@@ -25,7 +25,7 @@ class RegistersWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit RegistersWidget(MainWindow *main);
+    explicit RegistersWidget(MainWindow *main, Session *session);
     ~RegistersWidget();
 
 private slots:

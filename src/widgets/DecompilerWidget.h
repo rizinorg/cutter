@@ -29,7 +29,7 @@ protected:
     DecompilerContextMenu *mCtxMenu;
 
 public:
-    explicit DecompilerWidget(MainWindow *main);
+    explicit DecompilerWidget(MainWindow *main, Session *session);
     ~DecompilerWidget();
     static QString getWidgetType();
 public slots:
