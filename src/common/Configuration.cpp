@@ -232,13 +232,12 @@ void Configuration::resetAll()
     // Don't reset all rizin vars, that currently breaks a bunch of stuff.
     // settingsFile.remove()+loadInitials() should reset all settings configurable using Cutter GUI.
 
-    Core()->setSettings();
     // Delete the file so no extra configuration is in it.
     QFile settingsFile(s.fileName());
     settingsFile.remove();
     s.clear();
 
-    applyTo(Session());
+    emit rizinSettingsReset();
     loadInitial();
     emit fontsUpdated();
 }
@@ -549,7 +548,7 @@ const QColor Configuration::getColor(const QString &name) const
 void Configuration::setColorTheme(const QString &theme)
 {
     s.setValue("theme", theme);
-    applyColorTheme(Session());
+    emit colorThemeChanged();
     loadCutterColors(theme);
 }
 
@@ -670,7 +669,7 @@ void Configuration::setConfig(const QString &key, const QVariant &value)
         s.setValue(key, value);
     }
 
-    Core()->setConfig(key, value);
+    emit rizinConfigChanged(key, value);
 }
 
 std::vector<Configuration::LangInfo> Configuration::getAvailableTranslations()
