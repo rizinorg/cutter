@@ -42,11 +42,7 @@ void TestSessionLifecycle::destroyingSessionStopsRunningAnalysisFirst()
 {
     CUTTER_REQUIRE_BIN(const QString path, CutterTest::Bins::coreutilsLs());
 
-    auto session = std::make_unique<Session>();
-    LOCK(session, {
-        rizin->initialize(false);
-        rizin->setSettings();
-    });
+    auto session = std::make_unique<Session>(false);
 
     InitialOptions options;
     options.filename = path;

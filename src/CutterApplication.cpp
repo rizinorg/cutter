@@ -115,11 +115,8 @@ CutterApplication::CutterApplication(int &argc, char **argv) : QApplication(argc
     Python()->initialize();
 #endif
 
-    Core()->initialize(clOptions.enableRizinPlugins);
-    Core()->setSettings();
-    Config()->applyTo(Session());
+    Session::createInstance(clOptions.enableRizinPlugins);
     Config()->loadInitial();
-    Session()->loadCutterRC();
 
     Config()->setOutputRedirectionEnabled(clOptions.outputRedirectionEnabled);
 
@@ -154,39 +151,6 @@ CutterApplication::CutterApplication(int &argc, char **argv) : QApplication(argc
                 || !clOptions.fileOpenOptions.projectFile.isEmpty();
         mainWindow->openNewFile(clOptions.fileOpenOptions, askOptions);
     }
-
-#ifdef APPIMAGE
-    {
-        auto appdir = QDir(QCoreApplication::applicationDirPath()); // appdir/bin
-        appdir.cdUp(); // appdir
-
-        auto sleighHome = appdir;
-        // appdir/lib/rizin/plugins/rz_ghidra_sleigh/
-        sleighHome.cd("lib/rizin/plugins/rz_ghidra_sleigh/");
-        Core()->setConfig("ghidra.sleighhome", sleighHome.absolutePath());
-    }
-#endif
-
-#if defined(Q_OS_MACOS) && defined(CUTTER_ENABLE_PACKAGING)
-    {
-        auto rzprefix = QDir(QCoreApplication::applicationDirPath()); // Contents/MacOS
-        rzprefix.cdUp(); // Contents
-        rzprefix.cd("Resources"); // Contents/Resources/
-
-        auto sleighHome = rzprefix;
-        // Contents/Resources/lib/rizin/plugins/rz_ghidra_sleigh
-        sleighHome.cd("lib/rizin/plugins/rz_ghidra_sleigh");
-        Core()->setConfig("ghidra.sleighhome", sleighHome.absolutePath());
-    }
-#endif
-
-#if defined(Q_OS_WIN) && defined(CUTTER_ENABLE_PACKAGING)
-    {
-        auto sleighHome = QDir(QCoreApplication::applicationDirPath());
-        sleighHome.cd("lib/rizin/plugins/rz_ghidra_sleigh");
-        Core()->setConfig("ghidra.sleighhome", sleighHome.absolutePath());
-    }
-#endif
 }
 
 CutterApplication::~CutterApplication()
