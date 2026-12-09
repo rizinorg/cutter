@@ -31,16 +31,12 @@ static Session *currentSession = nullptr;
 
 Session *Session::instance()
 {
-    if (!currentSession) {
-        currentSession = new Session();
-    }
     return currentSession;
 }
 
-void Session::createInstance(bool loadRizinPlugins)
+void Session::setInstance(Session *session)
 {
-    assert(!currentSession);
-    currentSession = new Session(loadRizinPlugins);
+    currentSession = session;
 }
 
 RizinWrapper *Session::getWrapper() const
@@ -149,6 +145,9 @@ Session::~Session()
     if (coreBed) {
         wrapper->handleSleepEnd(coreBed);
         coreBed = nullptr;
+    }
+    if (currentSession == this) {
+        currentSession = nullptr;
     }
 }
 

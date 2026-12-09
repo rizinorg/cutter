@@ -71,8 +71,16 @@ class CUTTER_EXPORT MainWindow : public QMainWindow
 public:
     bool responsive;
 
+    /**
+     * @brief Creates the window and its session, call @ref initUI() to build the interface
+     */
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
+
+    /**
+     * @brief Builds the interface, after the configuration and the Cutter plugins are loaded
+     */
+    void initUI();
 
     void openNewFile(InitialOptions &options, bool skipOptionsDialog = false);
     void displayNewFileDialog();
@@ -240,6 +248,9 @@ private slots:
     void setAvailableIOModeOptions();
 
 private:
+    // The session of the currently opened binary.
+    // Later a window can hold several sessions, one per opened binary, all shown in the same
+    // window. (might require a better solution like a session manager maybe?)
     Session *session;
 
     bool tabsOnTop;
@@ -301,7 +312,6 @@ private:
 
     QMap<QString, Cutter::CutterLayout> layouts;
 
-    void initUI();
     void initToolBar();
     void initDocks();
     void initBackForwardMenu();

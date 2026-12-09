@@ -115,7 +115,7 @@ CutterApplication::CutterApplication(int &argc, char **argv) : QApplication(argc
     Python()->initialize();
 #endif
 
-    Session::createInstance(clOptions.enableRizinPlugins);
+    mainWindow = new MainWindow();
     Config()->loadInitial();
 
     Config()->setOutputRedirectionEnabled(clOptions.outputRedirectionEnabled);
@@ -130,7 +130,7 @@ CutterApplication::CutterApplication(int &argc, char **argv) : QApplication(argc
         plugin->registerDecompilers();
     }
 
-    mainWindow = new MainWindow();
+    mainWindow->initUI();
     installEventFilter(mainWindow);
 
     // set up context menu shortcut display fix
