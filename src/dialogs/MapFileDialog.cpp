@@ -5,7 +5,7 @@
 
 #include <QFileDialog>
 
-MapFileDialog::MapFileDialog(QWidget *parent) : QDialog(parent), ui(new Ui::MapFileDialog)
+MapFileDialog::MapFileDialog(Session *session, QWidget *parent) : QDialog(parent), ui(new Ui::MapFileDialog), session(session)
 {
     ui->setupUi(this);
 
@@ -34,10 +34,10 @@ void MapFileDialog::onButtonBoxAccepted()
     RVA mapAddress = RVA_INVALID;
     const QString mapAddressStr = ui->mapAddressLineEdit->text();
     if (!mapAddressStr.isEmpty()) {
-        mapAddress = Core()->math(mapAddressStr);
+        mapAddress = LOCK(session, { return rizin->math(mapAddressStr); });
     }
 
-    if (!Core()->mapFile(filePath, mapAddress)) {
+    if (!LOCK(session, { return rizin->mapFile(filePath, mapAddress); })) {
         QMessageBox::critical(this, tr("Map new file"), tr("Failed to map a new file"));
         return;
     }

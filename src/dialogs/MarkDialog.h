@@ -11,6 +11,7 @@
 constexpr qreal markAlphaF = 0.5; // 50% alpha to show blending of multiple overalapping marks
 
 namespace Ui {
+class Session;
 class MarkDialog;
 }
 
@@ -24,7 +25,7 @@ class MarkDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit MarkDialog(RVA from, RVA to, QWidget *parent = nullptr, QString name = {});
+    explicit MarkDialog(Session *session, RVA from, RVA to, QWidget *parent = nullptr, QString name = {});
     ~MarkDialog();
 
     void accept() override;
@@ -42,6 +43,9 @@ private:
     bool edit;
 
     static QString colorToStyle(const QColor &color);
+
+private:
+    Session *session;
 };
 
 #endif // MARKDIALOG_H

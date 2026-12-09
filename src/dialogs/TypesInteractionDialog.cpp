@@ -9,8 +9,8 @@
 
 #include <utility>
 
-TypesInteractionDialog::TypesInteractionDialog(QWidget *parent, bool readOnly)
-    : QDialog(parent), ui(new Ui::TypesInteractionDialog)
+TypesInteractionDialog::TypesInteractionDialog(Session *session, QWidget *parent, bool readOnly)
+    : QDialog(parent), ui(new Ui::TypesInteractionDialog), session(session)
 {
     ui->setupUi(this);
     const QFont font = Config()->getBaseFont();
@@ -69,7 +69,7 @@ void TypesInteractionDialog::onPlainTextEditTextChanged()
 void TypesInteractionDialog::done(int r)
 {
     if (r == QDialog::Accepted) {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         bool success;
         RzTypeDB *typedb = rz_analysis_get_type_db(core->analysis);

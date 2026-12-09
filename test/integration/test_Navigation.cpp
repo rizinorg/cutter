@@ -203,7 +203,7 @@ void TestNavigation::backAndForwardMoveTheViews()
 void TestNavigation::activatingXrefSeeksToReference()
 {
     const auto core = CutterTest::core();
-    XrefsDialog dialog(main);
+    XrefsDialog dialog(CutterTest::session(), main);
     auto *toView = dialog.findChild<QAbstractItemView *>("toTreeWidget");
     QVERIFY(toView);
 

@@ -75,7 +75,7 @@ void TestEditMethodDialog::editMethodMovesToChosenClass()
         }
         CutterTest::clickStandardButton(dialog, QDialogButtonBox::Ok);
     });
-    EditMethodDialog::editMethod(sourceClass, desc.name, nullptr);
+    EditMethodDialog::editMethod(CutterTest::session(), sourceClass, desc.name, nullptr);
 
     QVERIFY2(hasMethod(targetClass, desc.name), "the method is not in the chosen class");
     QVERIFY2(!hasMethod(sourceClass, desc.name), "the method stayed in the original class");

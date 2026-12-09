@@ -10,20 +10,20 @@
 #include <QJsonArray>
 #include <QShortcut>
 
-XrefsDialog::XrefsDialog(MainWindow *parent, bool hideXrefFrom)
+XrefsDialog::XrefsDialog(Session *session, MainWindow *parent, bool hideXrefFrom)
     : QDialog(parent),
       addr(0),
-      toModel(this),
+      toModel(session, this),
       toProxyModel(&toModel),
-      fromModel(this),
+      fromModel(session, this),
       fromProxyModel(&fromModel),
-      ui(new Ui::XrefsDialog)
+      ui(new Ui::XrefsDialog), session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
 
-    ui->toTreeWidget->setMainWindow(parent, Session());
-    ui->fromTreeWidget->setMainWindow(parent, Session());
+    ui->toTreeWidget->setMainWindow(parent, session);
+    ui->fromTreeWidget->setMainWindow(parent, session);
 
     ui->toTreeWidget->setModel(static_cast<AddressableItemModelI *>(&toProxyModel));
     ui->fromTreeWidget->setModel(static_cast<AddressableItemModelI *>(&fromProxyModel));
@@ -69,7 +69,7 @@ XrefsDialog::XrefsDialog(MainWindow *parent, bool hideXrefFrom)
     connect(ui->toTreeWidget, &QAbstractItemView::doubleClicked, this, &QWidget::close);
     connect(ui->fromTreeWidget, &QAbstractItemView::doubleClicked, this, &QWidget::close);
 
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(&toModel, XrefModel::COMMENT);
         qhelpers::emitColumnChanged(&fromModel, XrefModel::COMMENT);
     });
@@ -148,7 +148,8 @@ void XrefsDialog::updatePreview(RVA addr)
     tempConfig.set("asm.lines", false);
     tempConfig.set("asm.bytes", false);
 
-    const QString disas = Core()->getFunctionExecOut(
+    const QString disas = LOCK(session, {
+        return rizin->getFunctionExecOut(
             [](RzCore *core) {
                 ut64 offset = core->offset;
                 if (!rz_core_prevop_addr(core, core->offset, 20, &offset)) {
@@ -160,6 +161,7 @@ void XrefsDialog::updatePreview(RVA addr)
                 return true;
             },
             addr);
+    });
     ui->previewTextEdit->document()->setHtml(disas);
 
     // Does it make any sense?
@@ -240,13 +242,13 @@ QString XrefModel::xrefTypeString(const QString &type)
     return type;
 }
 
-XrefModel::XrefModel(QObject *parent) : AddressableItemModel(parent) {}
+XrefModel::XrefModel(Session *session, QObject *parent) : AddressableItemModel(parent) {}
 
-void XrefModel::readForOffset(RVA offset, bool to, bool whole_function)
+void XrefModel::readForOffset(RVA offset, bool to, bool whole_function), session(session)
 {
     beginResetModel();
     this->to = to;
-    xrefs = Core()->getXRefs(offset, to, whole_function);
+    xrefs = LOCK(session, { return rizin->getXRefs(offset, to, whole_function); });
     endResetModel();
 }
 
@@ -254,7 +256,7 @@ void XrefModel::readForVariable(const QString &nameOfVariable, bool write, RVA o
 {
     beginResetModel();
     this->to = write;
-    xrefs = Core()->getXRefsForVariable(nameOfVariable, write, offset);
+    xrefs = LOCK(session, { return rizin->getXRefsForVariable(nameOfVariable, write, offset); });
     endResetModel();
 }
 
@@ -287,12 +289,12 @@ QVariant XrefModel::data(const QModelIndex &index, int role) const
             return xrefTypeString(xref.type);
         case CODE:
             if (to || xref.type != "DATA") {
-                return Core()->disassembleSingleInstruction(xref.from);
+                return LOCK(session, { return rizin->disassembleSingleInstruction(xref.from); });
             } else {
                 return QString();
             }
         case COMMENT:
-            return to ? Core()->getCommentAt(xref.from) : Core()->getCommentAt(xref.to);
+            return to ? LOCK(session, { return rizin->getCommentAt(xref.from); }) : LOCK(session, { return rizin->getCommentAt(xref.to); });
         }
         return QVariant();
     case flagDescriptionRole:

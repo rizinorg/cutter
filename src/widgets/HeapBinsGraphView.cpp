@@ -18,7 +18,7 @@ HeapBinsGraphView::HeapBinsGraphView(QWidget *parent, RzHeapBin *bin, MainWindow
 
 void HeapBinsGraphView::viewChunkInfo()
 {
-    GlibcHeapInfoDialog heapInfoDialog(selectedBlock, QString(), this);
+    GlibcHeapInfoDialog heapInfoDialog(session, selectedBlock, QString(), this);
     heapInfoDialog.exec();
 }
 

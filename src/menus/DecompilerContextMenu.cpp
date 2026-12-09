@@ -117,7 +117,7 @@ void DecompilerContextMenu::setupBreakpointsInLineMenu()
     for (auto curOffset : std::as_const(this->availableBreakpoints)) {
         const QAction *action = breakpointsInLineMenu->addAction(rzAddressString(curOffset));
         connect(action, &QAction::triggered, this, [this, curOffset] {
-            BreakpointsDialog::editBreakpoint(LOCK(session, { return rizin->getBreakpointAt(curOffset); }), this);
+            BreakpointsDialog::editBreakpoint(session, LOCK(session, { return rizin->getBreakpointAt(curOffset); }), this);
         });
     }
 }
@@ -391,7 +391,7 @@ void DecompilerContextMenu::actionCopyReferenceAddressTriggered()
 
 void DecompilerContextMenu::actionAddCommentTriggered()
 {
-    CommentsDialog::addOrEditComment(this->firstOffsetInLine, parentForDialog());
+    CommentsDialog::addOrEditComment(session, this->firstOffsetInLine, parentForDialog());
 }
 
 void DecompilerContextMenu::actionDeleteCommentTriggered() const
@@ -483,7 +483,7 @@ void DecompilerContextMenu::actionEditFunctionVariablesTriggered()
                    "Only local variables defined in disassembly can be edited."));
         return;
     }
-    EditVariablesDialog dialog(decompiledFunctionAddress, QString(annotationHere->variable.name),
+    EditVariablesDialog dialog(session, decompiledFunctionAddress, QString(annotationHere->variable.name),
                                parentForDialog());
     dialog.exec();
 }
@@ -493,7 +493,7 @@ void DecompilerContextMenu::actionXRefsTriggered()
     if (!isReference()) {
         return;
     }
-    XrefsDialog dialog(mainWindow);
+    XrefsDialog dialog(session, mainWindow);
     const QString displayString = (annotationHere->type == RZ_CODE_ANNOTATION_TYPE_FUNCTION_NAME)
             ? QString(annotationHere->reference.name)
             : rzAddressString(annotationHere->reference.offset);
@@ -523,11 +523,11 @@ void DecompilerContextMenu::actionAdvancedBreakpointTriggered()
 {
     if (!availableBreakpoints.empty()) {
         // Edit the earliest breakpoint in the line
-        BreakpointsDialog::editBreakpoint(
+        BreakpointsDialog::editBreakpoint(session, 
                 LOCK(session, { return rizin->getBreakpointAt(this->availableBreakpoints.first()); }), this);
     } else {
         // Add a breakpoint to the earliest offset in the line
-        BreakpointsDialog::createNewBreakpoint(this->firstOffsetInLine, this);
+        BreakpointsDialog::createNewBreakpoint(session, this->firstOffsetInLine, this);
     }
 }
 

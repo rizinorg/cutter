@@ -7,18 +7,18 @@
 
 #include <utility>
 
-FlagDialog::FlagDialog(RVA offset, QWidget *parent, QString flagNameHint)
+FlagDialog::FlagDialog(Session *session, RVA offset, QWidget *parent, QString flagNameHint)
     : QDialog(parent),
       ui(new Ui::FlagDialog),
       offset(offset),
       flagName(std::move(flagNameHint)),
-      flagOffset(RVA_INVALID)
+      flagOffset(RVA_INVALID), session(session)
 {
     // Setup UI
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         const RzFlagItem *flag = flagName.isEmpty()
                 ? rz_flag_get_i(core->flags, offset)
@@ -60,7 +60,7 @@ void FlagDialog::buttonBoxAccepted()
     if (name.isEmpty()) {
         if (flagOffset != RVA_INVALID) {
             // Empty name and flag exists -> delete the flag
-            Core()->delFlag(flagName);
+            LOCK(session, { rizin->delFlag(flagName); });
         } else {
             // Flag was not existing and we gave an empty name, do nothing
         }
@@ -68,14 +68,14 @@ void FlagDialog::buttonBoxAccepted()
         if (flagOffset != RVA_INVALID) {
             // Name provided and flag exists -> rename it and apply the new size
             if (name != flagName) {
-                Core()->renameFlag(flagName, name);
+                LOCK(session, { rizin->renameFlag(flagName, name); });
             }
             if (size != flagSize) {
-                Core()->addFlag(flagOffset, name, size);
+                LOCK(session, { rizin->addFlag(flagOffset, name, size); });
             }
         } else {
             // Name provided and flag does not exist -> create the flag
-            Core()->addFlag(offset, name, size);
+            LOCK(session, { rizin->addFlag(offset, name, size); });
         }
     }
     close();

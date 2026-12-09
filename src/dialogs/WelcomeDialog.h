@@ -5,6 +5,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 
 class WelcomeDialog;
@@ -21,7 +23,7 @@ class WelcomeDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit WelcomeDialog(QWidget *parent = nullptr);
+    explicit WelcomeDialog(Session *session, QWidget *parent = nullptr);
     ~WelcomeDialog();
 
 private slots:
@@ -47,6 +49,7 @@ private slots:
 
 private:
     std::unique_ptr<Ui::WelcomeDialog> ui;
+    Session *session;
 };
 
 #endif // WELCOMEDIALOG_H

@@ -13,16 +13,16 @@
 
 namespace {
 
-bool markExists(const QString &name)
+static bool markExists(Session *session, const QString &name)
 {
-    const QList<MarkDescription> marks = Core()->getMarks();
+    const QList<MarkDescription> marks = LOCK(session, { return rizin->getMarks(); });
     return std::any_of(marks.begin(), marks.end(),
                        [&name](const MarkDescription &mark) { return mark.name == name; });
 }
 
 } // namespace
 
-MarkDialog::MarkDialog(RVA start, RVA end, QWidget *parent, QString name)
+MarkDialog::MarkDialog(Session *session, RVA start, RVA end, QWidget *parent, QString name)
     : QDialog(parent),
       ui(new Ui::MarkDialog),
       markName(std::move(name)),
@@ -30,14 +30,14 @@ MarkDialog::MarkDialog(RVA start, RVA end, QWidget *parent, QString name)
       markTo(end),
       markColor(Qt::black),
       markComment(""),
-      edit(false)
+      edit(false), session(session)
 {
     ui->setupUi(this);
 
     if (!markName.isEmpty()) {
         // Editing existing Mark
         setWindowTitle("Edit Mark");
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         const RzMarkItem *mark = rz_mark_get(core->marks, markName.toStdString().c_str());
         if (mark) {
@@ -96,18 +96,18 @@ void MarkDialog::accept()
         return;
     }
     const bool nameChanged = !edit || name != markName;
-    if (nameChanged && markExists(name)) {
+    if (nameChanged && markExists(session, name)) {
         QMessageBox::warning(this, tr("Invalid Input"),
                              tr("A mark named '%1' already exists").arg(name));
         return;
     }
     if (edit && name != markName) {
-        Core()->delMark(markName); // Delete the old mark
+        LOCK(session, { return rizin->delMark(markName); }); // Delete the old mark
     }
 
     markName = name;
     markComment = ui->commentEdit->toPlainText();
-    Core()->addMark(markFrom, markTo, markName, markComment, markColor);
+    LOCK(session, { rizin->addMark(markFrom, markTo, markName, markComment, markColor); });
 
     QDialog::accept();
 }

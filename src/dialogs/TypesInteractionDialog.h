@@ -6,6 +6,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class TypesInteractionDialog;
 }
 
@@ -19,7 +20,7 @@ class TypesInteractionDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit TypesInteractionDialog(QWidget *parent = nullptr, bool readOnly = false);
+    explicit TypesInteractionDialog(Session *session, QWidget *parent = nullptr, bool readOnly = false);
     ~TypesInteractionDialog();
     /**
      * @brief Fill the Dialog's TextEdit object with the content
@@ -67,6 +68,9 @@ signals:
      * @brief Emitted when new types are loaded
      */
     void newTypesLoaded();
+
+private:
+    Session *session;
 };
 
 #endif // TYPESINTERACTIONDIALOG_H

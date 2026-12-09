@@ -6,8 +6,8 @@
 
 #include <QComboBox>
 
-EditMethodDialog::EditMethodDialog(bool classFixed, QWidget *parent)
-    : QDialog(parent), ui(new Ui::EditMethodDialog)
+EditMethodDialog::EditMethodDialog(Session *session, bool classFixed, QWidget *parent)
+    : QDialog(parent), ui(new Ui::EditMethodDialog), session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
@@ -18,7 +18,7 @@ EditMethodDialog::EditMethodDialog(bool classFixed, QWidget *parent)
     } else {
         classComboBox = new QComboBox(this);
         ui->formLayout->setItem(0, QFormLayout::FieldRole, new QWidgetItem(classComboBox));
-        for (auto &cls : Core()->getAllAnalysisClasses(true)) {
+        for (auto &cls : LOCK(session, { return rizin->getAllAnalysisClasses(true); })) {
             classComboBox->addItem(cls, cls);
         }
     }
@@ -173,19 +173,19 @@ AnalysisMethodDescription EditMethodDialog::getMethod() const
     AnalysisMethodDescription ret;
     ret.name = ui->nameEdit->text();
     ret.realName = ui->realNameEdit->text();
-    ret.addr = Core()->num(ui->addressEdit->text());
+    ret.addr = LOCK(session, { return rizin->num(ui->addressEdit->text()); });
     if (!ui->virtualCheckBox->isChecked()) {
         ret.vtableOffset = -1;
     } else {
-        ret.vtableOffset = Core()->num(ui->vtableOffsetEdit->text());
+        ret.vtableOffset = LOCK(session, { return rizin->num(ui->vtableOffsetEdit->text()); });
     }
     return ret;
 }
 
-bool EditMethodDialog::showDialog(const QString &title, bool classFixed, QString *className,
+bool EditMethodDialog::showDialog(Session *session, const QString &title, bool classFixed, QString *className,
                                   AnalysisMethodDescription *desc, QWidget *parent)
 {
-    EditMethodDialog dialog(classFixed, parent);
+    EditMethodDialog dialog(session, classFixed, parent);
     dialog.setWindowTitle(title);
     dialog.setClass(*className);
     dialog.setMethod(*desc);
@@ -195,40 +195,40 @@ bool EditMethodDialog::showDialog(const QString &title, bool classFixed, QString
     return result == QDialog::DialogCode::Accepted;
 }
 
-void EditMethodDialog::newMethod(QString className, const QString &meth, QWidget *parent)
+void EditMethodDialog::newMethod(Session *session, QString className, const QString &meth, QWidget *parent)
 {
     AnalysisMethodDescription desc;
     desc.name = convertRealNameToName(meth);
     desc.realName = meth;
     desc.vtableOffset = -1;
-    desc.addr = Core()->getOffset();
+    desc.addr = LOCK(session, { return rizin->getOffset(); });
 
-    if (!showDialog(tr("Create Method"), false, &className, &desc, parent)) {
+    if (!showDialog(session, tr("Create Method"), false, &className, &desc, parent)) {
         return;
     }
 
-    Core()->setAnalysisMethod(className, desc);
+    LOCK(session, { rizin->setAnalysisMethod(className, desc); });
 }
 
-void EditMethodDialog::editMethod(const QString &className, const QString &meth, QWidget *parent)
+void EditMethodDialog::editMethod(Session *session, const QString &className, const QString &meth, QWidget *parent)
 {
     AnalysisMethodDescription desc;
-    if (!Core()->getAnalysisMethod(className, meth, &desc)) {
+    if (!LOCK(session, { return rizin->getAnalysisMethod(className, meth, &desc); })) {
         return;
     }
 
     QString chosenClass = className;
-    if (!showDialog(tr("Edit Method"), false, &chosenClass, &desc, parent)) {
+    if (!showDialog(session, tr("Edit Method"), false, &chosenClass, &desc, parent)) {
         return;
     }
     if (chosenClass != className) {
         // class combo box is editable, moving the method means leaving the old class
-        Core()->deleteAnalysisMethod(className, meth);
-        Core()->setAnalysisMethod(chosenClass, desc);
+        LOCK(session, { rizin->deleteAnalysisMethod(className, meth); });
+        LOCK(session, { rizin->setAnalysisMethod(chosenClass, desc); });
         return;
     }
     if (desc.name != meth) {
-        Core()->renameAnalysisMethod(className, meth, desc.name);
+        LOCK(session, { rizin->renameAnalysisMethod(className, meth, desc.name); });
     }
-    Core()->setAnalysisMethod(className, desc);
+    LOCK(session, { rizin->setAnalysisMethod(className, desc); });
 }

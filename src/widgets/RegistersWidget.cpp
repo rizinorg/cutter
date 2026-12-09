@@ -122,7 +122,7 @@ void RegistersWidget::openContextMenu(QPoint point, const QString &address)
 
 void RegistersWidget::configureRegProfileClicked()
 {
-    RegisterProfileDialog dialog(this);
+    RegisterProfileDialog dialog(session, this);
     dialog.setProfileData(Core()->getRegisterProfile());
     dialog.setProfilePath(currProfilePath);
     dialog.fillProfilePaths(Config()->getRecentRegProfiles());

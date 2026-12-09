@@ -189,7 +189,7 @@ void Dashboard::onVersioninfoButtonClicked()
     static QDialog *infoDialog = nullptr;
 
     if (!infoDialog) {
-        infoDialog = new VersionInfoDialog(this);
+        infoDialog = new VersionInfoDialog(session, this);
     }
 
     if (!infoDialog->isVisible()) {

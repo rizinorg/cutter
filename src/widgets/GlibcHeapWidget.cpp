@@ -210,13 +210,13 @@ void GlibcHeapWidget::viewChunkInfo()
                                    .data()
                                    .toString();
 
-    GlibcHeapInfoDialog heapInfoDialog(LOCK(session, { return rizin->math(offsetString); }), status, this);
+    GlibcHeapInfoDialog heapInfoDialog(session, LOCK(session, { return rizin->math(offsetString); }), status, this);
     heapInfoDialog.exec();
 }
 
 void GlibcHeapWidget::viewBinInfo()
 {
-    GlibcHeapBinsDialog heapBinsDialog(modelHeap->arenaAddr, main, this);
+    GlibcHeapBinsDialog heapBinsDialog(session, modelHeap->arenaAddr, main, this);
     heapBinsDialog.exec();
 }
 

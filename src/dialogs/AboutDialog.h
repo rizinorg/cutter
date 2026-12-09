@@ -7,6 +7,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class AboutDialog;
 }
 
@@ -18,7 +19,7 @@ class AboutDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit AboutDialog(QWidget *parent = nullptr);
+    explicit AboutDialog(Session *session, QWidget *parent = nullptr);
     ~AboutDialog();
 
 private slots:
@@ -41,6 +42,9 @@ private:
     std::unique_ptr<Ui::AboutDialog> ui;
 
     QString buildQtVersionString(void);
+
+private:
+    Session *session;
 };
 
 #endif // ABOUTDIALOG_H

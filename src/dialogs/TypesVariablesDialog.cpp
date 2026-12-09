@@ -140,11 +140,11 @@ bool TypesVariablesProxyModel::lessThan(const QModelIndex &left, const QModelInd
     return QSortFilterProxyModel::lessThan(left, right);
 }
 
-TypesVariablesDialog::TypesVariablesDialog(QWidget *parent, const QString &typeName)
+TypesVariablesDialog::TypesVariablesDialog(Session *session, QWidget *parent, const QString &typeName)
     : QDialog(parent),
       ui(new Ui::TypesVariablesDialog),
       sourceModel(new TypesVariablesModel(this)),
-      proxyModel(new TypesVariablesProxyModel(this))
+      proxyModel(new TypesVariablesProxyModel(this)), session(session)
 {
     ui->setupUi(this);
     setWindowTitle(tr("Variables: %1").arg(typeName));
@@ -195,7 +195,7 @@ void TypesVariablesDialog::refreshModel(const QString &typeName)
         return;
     }
 
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     auto typedb = rz_analysis_get_type_db(core->analysis);
     if (!typedb) {
@@ -215,7 +215,7 @@ void TypesVariablesDialog::refreshModel(const QString &typeName)
         return;
     }
 
-    const auto &globals = Core()->getAllGlobals();
+    const auto &globals = rizin->getAllGlobals();
     for (const auto &g : globals) {
         auto globalType =
                 fromOwned(rz_type_parse_string_single(parser, g.type.toUtf8().constData(), nullptr),
@@ -226,9 +226,9 @@ void TypesVariablesDialog::refreshModel(const QString &typeName)
         }
     }
 
-    const auto &fcns = Core()->getAllFunctions();
+    const auto &fcns = rizin->getAllFunctions();
     for (const auto &f : fcns) {
-        const auto &vars = Core()->getVariables(f.offset);
+        const auto &vars = rizin->getVariables(f.offset);
         for (const auto &v : vars) {
             auto varType = fromOwned(
                     rz_type_parse_string_single(parser, v.type.toUtf8().constData(), nullptr),
@@ -254,7 +254,7 @@ void TypesVariablesDialog::onItemDoubleClicked(const QModelIndex &index)
         return;
     }
     const auto v = index.data(TypesVariablesModel::typeVariableRole).value<VariableEntry>();
-    Session()->seekAndShow(v.offset);
+    session->seekAndShow(v.offset);
     close();
 }
 
