@@ -575,7 +575,7 @@ bool DisassemblerGraphView::eventFilter(QObject *obj, QEvent *event)
                 }
                 ctx.line = inst->plainText;
                 ctx.arrow = getTruePathForOffset(offsetFrom);
-                if (DisassemblyPreview::showTooltip(this, helpEvent->globalPos(), ctx,
+                if (DisassemblyPreview::showTooltip(session, this, helpEvent->globalPos(), ctx,
                                                     Config()->getGraphPreview())) {
                     return true;
                 }
@@ -991,7 +991,7 @@ void DisassemblerGraphView::blockDoubleClicked(GraphView::GraphBlock &block, QMo
     ctx.offset = getAddrForMouseEvent(block, &pos);
     ctx.arrow = getTruePathForOffset(ctx.offset);
 
-    const DisHlp::TargetAction ta = DisHlp::resolveTarget(ctx, DisHlp::TargetFilter::Standard);
+    const DisHlp::TargetAction ta = DisHlp::resolveTarget(session, ctx, DisHlp::TargetFilter::Standard);
     switch (ta.type) {
     case DisHlp::TargetType::TypeName:
         session->showTypeInTypesWidget(ctx.word);

@@ -4,9 +4,10 @@
 
 #include <QPlainTextEdit>
 
-CutterSeekable::CutterSeekable(QObject *parent) : QObject(parent)
+CutterSeekable::CutterSeekable(Session *session, QObject *parent)
+    : QObject(parent), session(session)
 {
-    Session()->connect(&RizinWrapper::seekChanged, this, &CutterSeekable::onCoreSeekChanged);
+    session->connect(&RizinWrapper::seekChanged, this, &CutterSeekable::onCoreSeekChanged);
 }
 
 CutterSeekable::~CutterSeekable() {}
@@ -14,7 +15,7 @@ CutterSeekable::~CutterSeekable() {}
 void CutterSeekable::setSynchronization(bool sync)
 {
     synchronized = sync;
-    onCoreSeekChanged(Core()->getOffset(), RizinWrapper::SeekHistoryType::New);
+    onCoreSeekChanged(LOCK(session, { return rizin->getOffset(); }), RizinWrapper::SeekHistoryType::New);
     emit syncChanged();
 }
 
@@ -30,7 +31,7 @@ void CutterSeekable::updateSeek(RVA addr, RizinWrapper::SeekHistoryType type, bo
     previousOffset = widgetOffset;
     widgetOffset = addr;
     if (synchronized && !localOnly) {
-        Core()->seek(addr);
+        LOCK(session, { rizin->seek(addr); });
     }
 
     emit seekableSeekChanged(addr, type);
@@ -39,7 +40,7 @@ void CutterSeekable::updateSeek(RVA addr, RizinWrapper::SeekHistoryType type, bo
 void CutterSeekable::seekPrev()
 {
     if (synchronized) {
-        Core()->seekPrev();
+        LOCK(session, { rizin->seekPrev(); });
     } else {
         this->seek(previousOffset, RizinWrapper::SeekHistoryType::Undo);
     }
@@ -47,7 +48,7 @@ void CutterSeekable::seekPrev()
 
 RVA CutterSeekable::getOffset() const
 {
-    return (synchronized) ? Core()->getOffset() : widgetOffset;
+    return (synchronized) ? LOCK(session, { return rizin->getOffset(); }) : widgetOffset;
 }
 
 void CutterSeekable::toggleSynchronization()
@@ -66,7 +67,7 @@ void CutterSeekable::seekToReference(RVA offset)
         return;
     }
 
-    const QList<XrefDescription> refs = Core()->getXRefs(offset, false, false);
+    const QList<XrefDescription> refs = LOCK(session, { return rizin->getXRefs(offset, false, false); });
 
     if (refs.length()) {
         if (refs.length() > 1) {
@@ -76,14 +77,14 @@ void CutterSeekable::seekToReference(RVA offset)
         // Try first call
         for (auto &ref : refs) {
             if (ref.to != RVA_INVALID && ref.type == "CALL") {
-                Session()->seekAndShow(ref.to);
+                session->seekAndShow(ref.to);
                 return;
             }
         }
         // Fallback to first valid, if any
         for (auto &ref : refs) {
             if (ref.to != RVA_INVALID) {
-                Session()->seekAndShow(ref.to);
+                session->seekAndShow(ref.to);
                 return;
             }
         }

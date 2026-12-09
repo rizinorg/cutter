@@ -188,7 +188,10 @@ public:
     const QColor getColor(const QString &name) const;
 
     /**
-     * @brief Get the value of a config var either from Rizin or settings, depending on the key.
+     * @brief Get the saved value of an asm option, as applied to every new session
+     *
+     * Cutter's own code reads the live value from a session instead, which also reflects cutterrc.
+     * Kept for plugins.
      */
     QVariant getConfigVar(const QString &key);
     bool getConfigBool(const QString &key);

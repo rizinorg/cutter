@@ -42,10 +42,10 @@ DebugOptionsWidget::~DebugOptionsWidget() {}
 void DebugOptionsWidget::updateDebugPlugin()
 {
     qhelpers::setCheckedWithoutSignals(ui->traceContinue,
-                                       Config()->getConfigBool("dbg.trace_continue"));
+                                       LOCK(session, { return rizin->getConfigb("dbg.trace_continue"); }));
 
     qhelpers::setCheckedWithoutSignals(ui->esilBreakOnInvalid,
-                                       Config()->getConfigBool("esil.breakoninvalid"));
+                                       LOCK(session, { return rizin->getConfigb("esil.breakoninvalid"); }));
 
     disconnect(ui->pluginComboBox, &QComboBox::currentTextChanged, this,
                &DebugOptionsWidget::onDebugPluginChanged);

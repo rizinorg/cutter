@@ -28,7 +28,7 @@ DisassemblyContextMenu::DisassemblyContextMenu(Session *session, QWidget *parent
       offset(0),
       canCopy(false),
       mainWindow(mainWindow), session(session),
-      ioModesController(this),
+      ioModesController(session, this),
       actionEditInstruction(this),
       actionNopInstruction(this),
       actionJmpReverse(this),
@@ -351,7 +351,7 @@ QVector<DisassemblyContextMenu::ThingUsedHere> DisassemblyContextMenu::getThingU
     QVector<ThingUsedHere> result;
     ThingUsedHere th;
     th.offset = p->offset;
-    th.name = Config()->getConfigBool("asm.flags.real") && p->realname ? p->realname : p->name;
+    th.name = rizin->getConfigb("asm.flags.real") && p->realname ? p->realname : p->name;
     switch (p->type) {
     case RZ_CORE_ANALYSIS_NAME_TYPE_FLAG:
         th.type = ThingUsedHere::Type::Flag;
@@ -406,7 +406,7 @@ DisassemblyContextMenu::ThingUsedHere DisassemblyContextMenu::getThingAt(ut64 ad
     } else if (flag != nullptr) {
         // It is a flag
         tuh.type = ThingUsedHere::Type::Flag;
-        if (Config()->getConfigBool("asm.flags.real") && flag->realname) {
+        if (rizin->getConfigb("asm.flags.real") && flag->realname) {
             tuh.name = flag->realname;
         } else {
             tuh.name = flag->name;
@@ -798,7 +798,7 @@ void DisassemblyContextMenu::analyzeFunctionTriggered()
     QString name = LOCK(session, { return rizin->nearestFlag(offset, &flagOffset); });
     if (name.isEmpty() || flagOffset != offset) {
         // Create a default name for the function
-        QString pfx = Config()->getConfigString("analysis.fcnprefix");
+        QString pfx = LOCK(session, { return rizin->getConfig("analysis.fcnprefix"); });
         if (pfx.isEmpty()) {
             pfx = QString("fcn");
         }

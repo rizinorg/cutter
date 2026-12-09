@@ -1027,7 +1027,7 @@ bool DisassemblyWidget::eventFilter(QObject *obj, QEvent *event)
                     mDisasTextEdit->cursorForPosition(mouseEvent->pos()));
 
             const DisHlp::TargetAction ta =
-                    DisHlp::resolveTarget(ctx, DisassemblyHelper::TargetFilter::Standard);
+                    DisHlp::resolveTarget(session, ctx, DisassemblyHelper::TargetFilter::Standard);
             switch (ta.type) {
             case DisHlp::TargetType::TypeName:
                 Session()->showTypeInTypesWidget(ctx.word);
@@ -1054,7 +1054,7 @@ bool DisassemblyWidget::eventFilter(QObject *obj, QEvent *event)
         auto ctx =
                 DisHlp::getContextFromCursor(mDisasTextEdit->cursorForPosition(helpEvent->pos()));
 
-        return DisassemblyPreview::showTooltip(this, helpEvent->globalPos(), ctx,
+        return DisassemblyPreview::showTooltip(session, this, helpEvent->globalPos(), ctx,
                                                Config()->getPreviewValue());
     }
 
@@ -1065,7 +1065,7 @@ void DisassemblyWidget::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Return) {
         const QTextCursor cursor = mDisasTextEdit->textCursor();
-        auto ta = DisHlp::resolveTarget(DisHlp::getContextFromCursor(cursor),
+        auto ta = DisHlp::resolveTarget(session, DisHlp::getContextFromCursor(cursor),
                                         DisHlp::TargetFilter::Arrows);
         if (ta.type == DisHlp::TargetType::Arrow) {
             seekable->seek(ta.value);

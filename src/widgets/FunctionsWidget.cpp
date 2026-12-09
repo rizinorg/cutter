@@ -618,7 +618,7 @@ void FunctionsWidget::refreshTree()
     // Don't wait for the old task to complete, if the lock is already held while this function
     // runs, waiting can cause deadlock. This is related to "emitting signals while holding lock"
     // issue
-    task = std::shared_ptr<FunctionsTask>(new FunctionsTask());
+    task = std::shared_ptr<FunctionsTask>(new FunctionsTask(session));
     const FunctionsTask *current = task.get();
     connect(task.get(), &FunctionsTask::fetchFinished, this,
             [this, current](const QList<FunctionDescription> &functions) {

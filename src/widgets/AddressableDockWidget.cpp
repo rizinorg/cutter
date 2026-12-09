@@ -10,7 +10,7 @@
 
 AddressableDockWidget::AddressableDockWidget(Session *session, MainWindow *parent)
     : CutterDockWidget(session, parent),
-      seekable(new CutterSeekable(this)),
+      seekable(new CutterSeekable(session, this)),
       syncAction(tr("Sync/unsync offset"), this),
       dockMenu(new QMenu(this))
 {

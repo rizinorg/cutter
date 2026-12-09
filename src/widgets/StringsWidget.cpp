@@ -236,7 +236,7 @@ StringsWidget::~StringsWidget() {}
 
 void StringsWidget::refreshStrings()
 {
-    task = std::shared_ptr<StringsTask>(new StringsTask(Config()->getShowRawStrings()));
+    task = std::shared_ptr<StringsTask>(new StringsTask(session, Config()->getShowRawStrings()));
     const StringsTask *current = task.get();
     connect(task.get(), &StringsTask::stringSearchFinished, this,
             [this, current](const QList<StringDescription> &strings) {

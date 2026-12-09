@@ -8,6 +8,7 @@
 #include "RizinWrapper.h"
 #include "common/AnalysisTask.h"
 #include "common/BugReporting.h"
+#include "common/ColorThemeWorker.h"
 #include "common/Helpers.h"
 #include "common/PythonManager.h"
 #include "common/RunScriptTask.h"
@@ -131,10 +132,11 @@ MainWindow::MainWindow(QWidget *parent)
       session(new Session { static_cast<CutterApplication *>(qApp)->rizinPluginsEnabled() }),
       tabsOnTop(false),
       ui(new Ui::MainWindow),
-      ioModesController(this),
+      ioModesController(session, this),
       configuration(Config())
 {
     Session::setInstance(session);
+    ThemeWorker().setSession(session);
 }
 
 MainWindow::~MainWindow()
@@ -1789,7 +1791,7 @@ void MainWindow::onActionAboutTriggered()
 
 void MainWindow::onActionIssueTriggered()
 {
-    openIssue();
+    openIssue(session);
 }
 
 void MainWindow::documentationClicked()

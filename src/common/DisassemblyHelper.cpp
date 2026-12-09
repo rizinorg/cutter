@@ -34,10 +34,10 @@ DisassemblyTextBlockUserData *DisassemblyHelper::getUserData(const QTextBlock &b
     return static_cast<DisassemblyTextBlockUserData *>(userData);
 }
 
-RVA DisassemblyHelper::getXRefFromWord(RVA offset, const QString &selectedWord)
+RVA DisassemblyHelper::getXRefFromWord(Session *session, RVA offset, const QString &selectedWord)
 {
-    const RVA selectedOffset = Core()->num(selectedWord);
-    const auto xrefsTo = Core()->getXRefs(offset, true, false);
+    const RVA selectedOffset = LOCK(session, { return rizin->num(selectedWord); });
+    const auto xrefsTo = LOCK(session, { return rizin->getXRefs(offset, true, false); });
     for (const auto &xref : xrefsTo) {
         if (xref.from == selectedOffset) {
             return xref.from;
@@ -46,9 +46,9 @@ RVA DisassemblyHelper::getXRefFromWord(RVA offset, const QString &selectedWord)
     return RVA_INVALID;
 }
 
-bool DisassemblyHelper::isXRefFromComment(RVA offset, const QString &line)
+bool DisassemblyHelper::isXRefFromComment(Session *session, RVA offset, const QString &line)
 {
-    return Core()->getXRefCommentAt(offset).simplified().contains(line.simplified());
+    return LOCK(session, { return rizin->getXRefCommentAt(offset); }).simplified().contains(line.simplified());
 }
 
 RVA DisassemblyHelper::readDisassemblyOffset(const QTextCursor &tc)
@@ -130,16 +130,17 @@ DisassemblyHelper::TargetContext DisassemblyHelper::getContextFromCursor(QTextCu
     return ctx;
 }
 
-DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetContext &ctx,
+DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(Session *session,
+                                                                const TargetContext &ctx,
                                                                  int filter)
 {
     TargetAction res = { RVA_INVALID, TargetType::None };
 
     // Xref comments need special handling to show preview for each caller offset
     if (filter & TargetFilter::XRefComments) {
-        const bool showXRefComments = Core()->getConfigb("asm.xrefs");
-        if (showXRefComments && isXRefFromComment(ctx.offset, ctx.line)) {
-            res.value = getXRefFromWord(ctx.offset, ctx.word);
+        const bool showXRefComments = LOCK(session, { return rizin->getConfigb("asm.xrefs"); });
+        if (showXRefComments && isXRefFromComment(session, ctx.offset, ctx.line)) {
+            res.value = getXRefFromWord(session, ctx.offset, ctx.word);
             res.type = TargetType::XRefComment;
             return res;
         }
@@ -152,10 +153,10 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetCon
         }
 
         if (ctx.offset != RVA_INVALID) {
-            auto vars = Core()->getVariables(ctx.offset);
+            auto vars = LOCK(session, { return rizin->getVariables(ctx.offset); });
             for (auto &var : vars) {
                 if (var.name == inner) {
-                    res.value = Core()->math(var.value);
+                    res.value = LOCK(session, { return rizin->math(var.value); });
                     res.type = TargetType::VariableValue;
                     return res;
                 }
@@ -164,7 +165,7 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetCon
     }
 
     if (filter & TargetFilter::VariableXrefs) {
-        const XrefDescription xref = Core()->getFirstXRefForVariable(ctx.word, ctx.offset);
+        const XrefDescription xref = LOCK(session, { return rizin->getFirstXRefForVariable(ctx.word, ctx.offset); });
         if (!xref.fromStr.isEmpty() || !xref.toStr.isEmpty()) {
             res.value = xref.from;
             res.type = TargetType::VariableXRef;
@@ -173,7 +174,7 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetCon
     }
 
     if (filter & TargetFilter::Types) {
-        if (Core()->typeExists(ctx.word)) {
+        if (LOCK(session, { return rizin->typeExists(ctx.word); })) {
             res.type = TargetType::TypeName;
             return res;
         }
@@ -189,10 +190,10 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetCon
 
     if (!ctx.word.isEmpty()) {
         if (filter & TargetFilter::Registers) {
-            const auto reg = Core()->getRegisterRefValue(ctx.word);
+            const auto reg = LOCK(session, { return rizin->getRegisterRefValue(ctx.word); });
             if (!reg.name.isEmpty()) {
                 res.type = TargetType::Register;
-                res.value = Core()->math(reg.value);
+                res.value = LOCK(session, { return rizin->math(reg.value); });
                 return res;
             }
         }
@@ -201,7 +202,7 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetCon
             mmio_lookup_context_t mmioCtx;
             mmioCtx.selected = ctx.word;
             mmioCtx.mmioAddress = RVA_INVALID;
-            auto rizin = Session()->lock();
+            auto rizin = session->lock();
             RzCore *core = rizin.core();
             const RzPlatformTarget *archTarget = rz_analysis_get_arch_target(core->analysis);
             if (archTarget && archTarget->profile) {
@@ -218,9 +219,9 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetCon
             QString stripped = ctx.word;
             if (stripped.startsWith('[') && stripped.endsWith(']')) {
                 stripped = stripped.mid(1, stripped.length() - 2);
-                if (Core()->isValidInputNumValue(stripped)
-                    || Core()->isValidInputNumValue(ctx.word)) {
-                    res.value = Core()->math(ctx.word);
+                if (LOCK(session, { return rizin->isValidInputNumValue(stripped); })
+                    || LOCK(session, { return rizin->isValidInputNumValue(ctx.word); })) {
+                    res.value = LOCK(session, { return rizin->math(ctx.word); });
                     res.type = TargetType::Memory;
                     return res;
                 }
