@@ -10,12 +10,14 @@
  *
  * Handles the logic required when changing how Cutter interacts with the underlying file on disk
  */
+class Session;
+
 class IOModesController : public QObject
 
 {
     Q_OBJECT
 public:
-    IOModesController(QWidget *parent);
+    IOModesController(Session *session, QWidget *parent);
     enum class Mode { READ_ONLY, CACHE, WRITE };
     bool prepareForWriting();
     bool canWrite();
@@ -26,6 +28,7 @@ public slots:
     bool askCommitUnsavedChanges();
 
 private:
+    Session *session;
     QWidget *parentWindow;
 };
 

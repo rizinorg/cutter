@@ -10,6 +10,8 @@
  *
  * Each visible line in disassembly related widgets is treated as a single text block
  */
+class Session;
+
 class DisassemblyTextBlockUserData : public QTextBlockUserData
 {
 public:
@@ -103,7 +105,7 @@ BracketResult findBracketRange(const QString &line, int posInLine);
  * @param selectedWord The specific text string being hovered (must be an address)
  * @return The source RVA of the XRef, or RVA_INVALID if not found
  */
-RVA getXRefFromWord(RVA offset, const QString &selectedWord);
+RVA getXRefFromWord(Session *session, RVA offset, const QString &selectedWord);
 
 /**
  * @brief Checks if a disassembly line is an auto-generated XRef metadata line
@@ -111,7 +113,7 @@ RVA getXRefFromWord(RVA offset, const QString &selectedWord);
  * @param line The full text content of the disassembly line/block
  * @return True if the line is an analysis-generated XRef comment
  */
-bool isXRefFromComment(RVA offset, const QString &line);
+bool isXRefFromComment(Session *session, RVA offset, const QString &line);
 
 /*!
  * @brief Reads the offset for the cursor position
@@ -138,7 +140,8 @@ TargetContext getContextFromCursor(QTextCursor tc);
  * @param filter Limits what kind of items to look for
  * @return The result containing the address and type found
  */
-TargetAction resolveTarget(const TargetContext &ctx, int filter = TargetFilter::All);
+TargetAction resolveTarget(Session *session, const TargetContext &ctx,
+                           int filter = TargetFilter::All);
 }
 
 #endif // DISASSEMBLYHELPER_H

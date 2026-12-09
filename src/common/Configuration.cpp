@@ -624,28 +624,30 @@ const QList<CutterInterfaceTheme> &Configuration::cutterInterfaceThemesList()
 QVariant Configuration::getConfigVar(const QString &key)
 {
     const QHash<QString, QVariant>::const_iterator it = asmOptions.find(key);
-    if (it != asmOptions.end()) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-        switch (it.value().typeId()) {
-        case QMetaType::Type::Bool:
-            return Core()->getConfigb(key);
-        case QMetaType::Type::Int:
-            return Core()->getConfigi(key);
-        default:
-            return Core()->getConfig(key);
-        }
-#else
-        switch (it.value().type()) {
-        case QVariant::Type::Bool:
-            return Core()->getConfigb(key);
-        case QVariant::Type::Int:
-            return Core()->getConfigi(key);
-        default:
-            return Core()->getConfig(key);
-        }
-#endif
+    if (it == asmOptions.end()) {
+        return QVariant();
     }
-    return QVariant();
+    // the saved value is what applyTo() sets on every session
+    const QVariant value = s.value(key, it.value());
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    switch (it.value().typeId()) {
+    case QMetaType::Type::Bool:
+        return value.toBool();
+    case QMetaType::Type::Int:
+        return value.toInt();
+    default:
+        return value.toString();
+    }
+#else
+    switch (it.value().type()) {
+    case QVariant::Type::Bool:
+        return value.toBool();
+    case QVariant::Type::Int:
+        return value.toInt();
+    default:
+        return value.toString();
+    }
+#endif
 }
 
 bool Configuration::getConfigBool(const QString &key)

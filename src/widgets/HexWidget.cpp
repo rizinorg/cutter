@@ -52,7 +52,7 @@ HexWidget::HexWidget(Session *session, QWidget *parent)
       showExHex(true),
       showExAddr(true),
       rangeDialog(session),
-      ioModesController(parent),
+      ioModesController(session, parent),
       warningTimer(this),
       vScrollBar(new AddressRangeScrollBar(session, this)),
       session(session)

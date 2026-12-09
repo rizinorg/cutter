@@ -107,7 +107,7 @@ void AboutDialog::onShowPluginsButtonClicked()
 }
 void AboutDialog::onIssueClicked()
 {
-    openIssue();
+    openIssue(session);
 }
 
 void AboutDialog::onCheckForUpdatesButtonClicked()

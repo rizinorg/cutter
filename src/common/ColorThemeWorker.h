@@ -15,6 +15,8 @@
  * @brief The ColorThemeWorker class is a singleton that provides API for working with
  * color themes
  */
+class Session;
+
 class ColorThemeWorker : public QObject
 {
     Q_OBJECT
@@ -38,6 +40,14 @@ public:
     }
 
     virtual ~ColorThemeWorker() {}
+
+    /**
+     * @brief Sets the session used for theme operations, the first session set is kept
+     *
+     * Rizin owns the theme files and palette, so reading them needs a rizin core.
+     */
+    void setSession(Session *session);
+    Session *getSession() const { return session; }
 
     /**
      * @brief Copies @a srcThemeName with name @a copyThemeName.
@@ -119,6 +129,7 @@ private:
 
     QString standardRzThemesLocationPath;
     QString customRzThemesLocationPath;
+    Session *session = nullptr;
 
     ColorThemeWorker(QObject *parent = nullptr);
     ColorThemeWorker(const ColorThemeWorker &root) = delete;

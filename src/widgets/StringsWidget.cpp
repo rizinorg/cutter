@@ -239,7 +239,7 @@ StringsWidget::~StringsWidget() {}
 
 void StringsWidget::refreshStrings()
 {
-    task = std::shared_ptr<StringsTask>(new StringsTask(ui->rawStringsCheckBox->isChecked()));
+    task = std::shared_ptr<StringsTask>(new StringsTask(session, ui->rawStringsCheckBox->isChecked()));
     const StringsTask *current = task.get();
     connect(task.get(), &StringsTask::stringSearchFinished, this,
             [this, current](const QList<StringDescription> &strings) {
