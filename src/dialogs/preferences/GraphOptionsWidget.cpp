@@ -8,8 +8,8 @@
 #include <QFontDialog>
 #include <QLabel>
 
-GraphOptionsWidget::GraphOptionsWidget(PreferencesDialog *dialog)
-    : QDialog(dialog), ui(new Ui::GraphOptionsWidget)
+GraphOptionsWidget::GraphOptionsWidget(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog), ui(new Ui::GraphOptionsWidget), session(session)
 {
     ui->setupUi(this);
     ui->checkTransparent->setChecked(Config()->getBitmapTransparentState());
@@ -32,7 +32,7 @@ GraphOptionsWidget::GraphOptionsWidget(PreferencesDialog *dialog)
     connect(ui->blockEntryCheckBox, &QCheckBox::stateChanged, this,
             &GraphOptionsWidget::checkGraphBlockEntryOffsetChanged);
 #endif
-    Session()->connect(&Session::graphOptionsChanged, this,
+    session->connect(&Session::graphOptionsChanged, this,
                        &GraphOptionsWidget::updateOptionsFromVars);
     const QSpinBox *const graphSpacingWidgets[] = { ui->horizontalEdgeSpacing,
                                                     ui->horizontalBlockSpacing,
@@ -72,10 +72,10 @@ void GraphOptionsWidget::updateOptionsFromVars()
 
 void GraphOptionsWidget::triggerOptionsChanged() const
 {
-    Session()->disconnect(&Session::graphOptionsChanged, this,
+    session->disconnect(&Session::graphOptionsChanged, this,
                           &GraphOptionsWidget::updateOptionsFromVars);
-    Session()->triggerGraphOptionsChanged();
-    Session()->connect(&Session::graphOptionsChanged, this,
+    session->triggerGraphOptionsChanged();
+    session->connect(&Session::graphOptionsChanged, this,
                        &GraphOptionsWidget::updateOptionsFromVars);
 }
 

@@ -6,6 +6,7 @@
 
 #include <memory>
 
+class Session;
 class MainWindow;
 
 class PreferencesDialog;
@@ -22,7 +23,7 @@ class SymbolsOptionsWidget : public QDialog
     Q_OBJECT
 
 public:
-    explicit SymbolsOptionsWidget(PreferencesDialog *parent = nullptr);
+    explicit SymbolsOptionsWidget(Session *session, PreferencesDialog *parent = nullptr);
     ~SymbolsOptionsWidget();
 
 private slots:
@@ -35,6 +36,9 @@ private:
     std::unique_ptr<Ui::SymbolsOptionsWidget> ui;
     void updateDebuginfodLayout();
     void reanalyze();
+
+private:
+    Session *session;
 };
 
 #endif // SYMBOLSOPTIONSWIDGET_H

@@ -6,6 +6,7 @@
 
 #include <memory>
 
+class Session;
 class MainWindow;
 
 class PreferencesDialog;
@@ -22,7 +23,7 @@ class AnalysisOptionsWidget : public QDialog
     Q_OBJECT
 
 public:
-    explicit AnalysisOptionsWidget(PreferencesDialog *dialog);
+    explicit AnalysisOptionsWidget(Session *session, PreferencesDialog *dialog);
     ~AnalysisOptionsWidget();
 
 private:
@@ -42,7 +43,7 @@ private:
     void createAnalysisInOptionsList();
 
     /**
-     * @brief emits a signal using Core() indicating that one or more analysis options were changed
+     * @brief emits a signal on the session indicating that one or more analysis options were changed
      */
     void analysisOptionsChanged() const;
 
@@ -79,6 +80,9 @@ private slots:
      * @param prelude - The new value for analysis.prelude
      */
     void updateAnalysisPrelude(const QString &prelude);
+
+private:
+    Session *session;
 };
 
 #endif // ANALOPTIONSWIDGET_H

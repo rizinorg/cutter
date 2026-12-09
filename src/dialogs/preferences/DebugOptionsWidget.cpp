@@ -11,8 +11,8 @@
 #include <QShortcut>
 #include <QTimer>
 
-DebugOptionsWidget::DebugOptionsWidget(PreferencesDialog *dialog)
-    : QDialog(dialog), ui(new Ui::DebugOptionsWidget)
+DebugOptionsWidget::DebugOptionsWidget(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog), ui(new Ui::DebugOptionsWidget), session(session)
 {
     ui->setupUi(this);
 
@@ -34,7 +34,7 @@ DebugOptionsWidget::DebugOptionsWidget(PreferencesDialog *dialog)
     connect(ui->pluginComboBox, &QComboBox::currentTextChanged, this,
             &DebugOptionsWidget::onDebugPluginChanged);
 
-    Session()->connect(&Session::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
+    session->connect(&Session::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
 }
 
 DebugOptionsWidget::~DebugOptionsWidget() {}
@@ -52,29 +52,29 @@ void DebugOptionsWidget::updateDebugPlugin()
 
     ui->pluginComboBox->blockSignals(true);
     ui->pluginComboBox->clear();
-    const QStringList plugins = Session()->debug()->getDebugPlugins();
+    const QStringList plugins = session->debug()->getDebugPlugins();
     for (const QString &str : plugins) {
         ui->pluginComboBox->addItem(str);
     }
 
-    const QString plugin = Session()->debug()->getActiveDebugPlugin();
+    const QString plugin = session->debug()->getActiveDebugPlugin();
     ui->pluginComboBox->setCurrentText(plugin);
     ui->pluginComboBox->blockSignals(false);
 
     connect(ui->pluginComboBox, &QComboBox::currentTextChanged, this,
             &DebugOptionsWidget::onDebugPluginChanged);
 
-    const QString stackSize = Core()->getConfig("esil.stack.size");
+    const QString stackSize = LOCK(session, { return rizin->getConfig("esil.stack.size"); });
     ui->stackSize->setText(stackSize);
     ui->stackSize->setPlaceholderText(stackSize);
-    const QString stackAddr = Core()->getConfig("esil.stack.addr");
+    const QString stackAddr = LOCK(session, { return rizin->getConfig("esil.stack.addr"); });
     ui->stackAddr->setText(stackAddr);
     ui->stackAddr->setPlaceholderText(stackAddr);
 }
 
 void DebugOptionsWidget::onDebugPluginChanged(const QString &plugin)
 {
-    Session()->debug()->setDebugPlugin(plugin);
+    session->debug()->setDebugPlugin(plugin);
 
     this->debugOptionsChanged();
 }
@@ -82,7 +82,7 @@ void DebugOptionsWidget::onDebugPluginChanged(const QString &plugin)
 void DebugOptionsWidget::updateStackSize()
 {
     const QString newSize = ui->stackSize->text();
-    Core()->setConfig("esil.stack.size", newSize);
+    LOCK(session, { rizin->setConfig("esil.stack.size", newSize); });
     ui->stackSize->setPlaceholderText(newSize);
 
     this->debugOptionsChanged();
@@ -91,7 +91,7 @@ void DebugOptionsWidget::updateStackSize()
 void DebugOptionsWidget::updateStackAddr()
 {
     const QString newAddr = ui->stackAddr->text();
-    Core()->setConfig("esil.stack.addr", newAddr);
+    LOCK(session, { rizin->setConfig("esil.stack.addr", newAddr); });
     ui->stackAddr->setPlaceholderText(newAddr);
 
     this->debugOptionsChanged();
@@ -99,8 +99,8 @@ void DebugOptionsWidget::updateStackAddr()
 
 void DebugOptionsWidget::debugOptionsChanged() const
 {
-    Session()->disconnect(&Session::debugOptionsChanged, this,
+    session->disconnect(&Session::debugOptionsChanged, this,
                           &DebugOptionsWidget::updateDebugPlugin);
-    Session()->triggerDebugOptionsChanged();
-    Session()->connect(&Session::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
+    session->triggerDebugOptionsChanged();
+    session->connect(&Session::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
 }
