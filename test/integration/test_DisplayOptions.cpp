@@ -74,16 +74,24 @@ void TestDisplayOptions::hexdumpPairsStayLocal()
     QVERIFY(secondPairs->isEnabled());
     QVERIFY(!firstPairs->isChecked());
     QVERIFY(!secondPairs->isChecked());
+    QVERIFY(!CutterTest::core()->getConfigb("hex.pairs"));
+    QCOMPARE(first->getItemGroupSize(), 1);
+    QCOMPARE(second->getItemGroupSize(), 1);
 
     firstPairs->trigger();
     QVERIFY(firstPairs->isChecked());
     QVERIFY(!secondPairs->isChecked());
+    QVERIFY(!CutterTest::core()->getConfigb("hex.pairs"));
+    QCOMPARE(first->getItemGroupSize(), 2);
+    QCOMPARE(second->getItemGroupSize(), 1);
     first->setItemFormat(HexWidget::ItemFormatOct);
     QVERIFY(!firstPairs->isEnabled());
     QVERIFY(firstPairs->isChecked());
+    QCOMPARE(first->getItemGroupSize(), 1);
     first->setItemFormat(HexWidget::ItemFormatHex);
     QVERIFY(firstPairs->isEnabled());
     QVERIFY(firstPairs->isChecked());
+    QCOMPARE(first->getItemGroupSize(), 2);
 }
 
 void TestDisplayOptions::functionsMenuChangesEveryFunctionsWidget()

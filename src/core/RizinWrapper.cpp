@@ -2110,6 +2110,7 @@ void RizinWrapper::setSettings()
 {
     setConfig("scr.interactive", false);
 
+    setConfig("hex.pairs", false);
     setConfig("asm.xrefs", false);
 
     setConfig("asm.tabs.once", true);
