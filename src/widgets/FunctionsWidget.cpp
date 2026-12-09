@@ -533,12 +533,15 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     const QFont defaultFont = QFont(fontInfo.family(), fontInfo.pointSize());
     const QFont highlightFont = QFont(fontInfo.family(), fontInfo.pointSize(), QFont::Bold);
 
-    functionModel = new FunctionModel(false, defaultFont, highlightFont, this);
+    // Restore the layout type (horizontal/vertical) saved in the settings
+    const bool nested = Config()->getFunctionsWidgetLayout() == QStringLiteral("vertical");
+    functionModel = new FunctionModel(nested, defaultFont, highlightFont, this);
     functionProxyModel = new FunctionSortFilterProxyModel(functionModel, this);
 
     setModels(functionProxyModel);
     ui->treeView->sortByColumn(FunctionModel::NameColumn, Qt::AscendingOrder);
     ui->treeView->setExpandsOnDoubleClick(false);
+    maxFunctionNameWidth = Config()->getFunctionNameColWidth();
 
     auto viewTypeGroup = new QActionGroup(titleContextMenu);
     actionHorizontal.setCheckable(true);
@@ -567,10 +570,10 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     ui->treeView->addActions(itemContextMenu->actions());
 
     // Use a custom context menu on the dock title bar
-    if (!functionModel->isNested()) {
-        actionHorizontal.setChecked(true);
-    } else {
+    if (nested) {
         actionVertical.setChecked(true);
+    } else {
+        actionHorizontal.setChecked(true);
     }
     this->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this,
@@ -602,7 +605,6 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
                                truncate ? maxFunctionNameWidth : -1);
     };
     connect(Config(), &Configuration::functionsOptionsChanged, this, updateNameColumnWidth);
-    maxFunctionNameWidth = Config()->getFunctionNameColWidth();
 }
 
 FunctionsWidget::~FunctionsWidget() {}
