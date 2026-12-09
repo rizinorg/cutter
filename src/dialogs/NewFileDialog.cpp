@@ -403,7 +403,6 @@ void NewFileDialog::loadFile(const QString &filename)
 
 void NewFileDialog::loadProject(const QString &project)
 {
-    auto *main = new MainWindow();
     if (!main->openProject(project)) {
         return;
     }
@@ -412,7 +411,6 @@ void NewFileDialog::loadProject(const QString &project)
 
 void NewFileDialog::loadShellcode(const QString &shellcode, const int size)
 {
-    auto *main = new MainWindow();
     InitialOptions options;
     options.filename = QString("malloc://%1").arg(size);
     options.shellcode = shellcode;

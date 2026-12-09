@@ -128,17 +128,22 @@ using namespace Cutter;
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
-      session(Session()),
+      session(new Session { static_cast<CutterApplication *>(qApp)->rizinPluginsEnabled() }),
       tabsOnTop(false),
       ui(new Ui::MainWindow),
       ioModesController(this),
       configuration(Config())
 {
-
-    initUI();
+    Session::setInstance(session);
 }
 
-MainWindow::~MainWindow() {}
+MainWindow::~MainWindow()
+{
+    // the docks use the session until they are destroyed, so destroy them first
+    qDeleteAll(findChildren<QDockWidget *>(QString(), Qt::FindDirectChildrenOnly));
+    delete takeCentralWidget();
+    delete session;
+}
 
 void MainWindow::initUI()
 {

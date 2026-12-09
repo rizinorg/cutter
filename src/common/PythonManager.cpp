@@ -132,7 +132,10 @@ void PythonManager::shutdown()
 #ifdef CUTTER_ENABLE_PYTHON_BINDINGS
     // This is necessary to prevent a segfault when the RizinWrapper instance is deleted after the
     // Shiboken::BindingManager
-    Core()->setProperty("_PySideInvalidatePtr", QVariant());
+    // The main window and the session it owns are deleted before Python shuts down
+    if (Session *session = Session::instance()) {
+        session->getWrapper()->setProperty("_PySideInvalidatePtr", QVariant());
+    }
 
     // see PySide::destroyQCoreApplication()
 #    if QT_VERSION < QT_VERSION_CHECK(6, 8, 0)

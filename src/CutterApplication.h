@@ -37,6 +37,10 @@ public:
     void launchNewInstance(const QStringList &args = {});
 
     InitialOptions getInitialOptions() const { return clOptions.fileOpenOptions; }
+    /**
+     * @brief Whether new sessions should load rizin plugins (false with --no-rizin-plugins)
+     */
+    bool rizinPluginsEnabled() const { return clOptions.enableRizinPlugins; }
     void setInitialOptions(const InitialOptions &options) { clOptions.fileOpenOptions = options; }
     QStringList getArgs() const;
 

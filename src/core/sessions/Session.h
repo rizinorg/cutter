@@ -94,7 +94,7 @@ public:
     CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
     static Session *instance();
     CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
-    static void createInstance(bool loadRizinPlugins);
+    static void setInstance(Session *session);
     CUTTER_DEPRECATED("Only for legacy compatibility, should not be used for anything other than "
                       "signal/slot connections")
     RizinWrapper *getWrapper() const;
