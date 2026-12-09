@@ -8,8 +8,8 @@
 
 #include <rz_th.h>
 
-BaseFindSearchDialog::BaseFindSearchDialog(QWidget *parent)
-    : QDialog(parent), basefind(new Basefind()), ui(new Ui::BaseFindSearchDialog)
+BaseFindSearchDialog::BaseFindSearchDialog(Session *session, QWidget *parent)
+    : QDialog(parent), basefind(new Basefind(session)), ui(new Ui::BaseFindSearchDialog)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));

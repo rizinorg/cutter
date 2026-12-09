@@ -1776,7 +1776,7 @@ void MainWindow::onActionTabsTriggered()
 
 void MainWindow::onActionBaseFindTriggered()
 {
-    auto dialog = new BaseFindDialog(this);
+    auto dialog = new BaseFindDialog(session, this);
     dialog->show();
 }
 

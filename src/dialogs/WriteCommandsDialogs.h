@@ -7,8 +7,9 @@
 
 #include <memory>
 
-namespace Ui {
 class Session;
+
+namespace Ui {
 class Base64EnDecodedWriteDialog;
 class IncrementDecrementDialog;
 class DuplicateFromOffsetDialog;
