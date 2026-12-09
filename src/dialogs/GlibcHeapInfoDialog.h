@@ -8,6 +8,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class GlibcHeapInfoDialog;
 }
 
@@ -19,7 +20,7 @@ class GlibcHeapInfoDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit GlibcHeapInfoDialog(RVA offset, QString status, QWidget *parent = nullptr);
+    explicit GlibcHeapInfoDialog(Session *session, RVA offset, QString status, QWidget *parent = nullptr);
     ~GlibcHeapInfoDialog();
 
 private slots:
@@ -30,6 +31,9 @@ private:
     void updateFields();
     RVA offset;
     QString status;
+
+private:
+    Session *session;
 };
 
 #endif // HEAPINFODIALOG_H

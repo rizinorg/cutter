@@ -373,7 +373,7 @@ void TypesWidget::onActionLoadNewTypesTriggered()
 
     const auto t = index.data(TypesModel::typeDescriptionRole).value<TypeDescription>();
 
-    TypesInteractionDialog dialog(this);
+    TypesInteractionDialog dialog(session, this);
     connect(&dialog, &TypesInteractionDialog::newTypesLoaded, this, &TypesWidget::refreshTypes);
     dialog.setWindowTitle(tr("Load New Types"));
     dialog.exec();
@@ -388,7 +388,7 @@ void TypesWidget::viewType(bool readOnly)
         return;
     }
 
-    TypesInteractionDialog dialog(this, readOnly);
+    TypesInteractionDialog dialog(session, this, readOnly);
     const auto t = index.data(TypesModel::typeDescriptionRole).value<TypeDescription>();
     if (!readOnly) {
         dialog.setWindowTitle(tr("Edit Type: ") + t.type);
@@ -467,7 +467,7 @@ void TypesWidget::typeItemDoubleClicked(const QModelIndex &index)
         return;
     }
 
-    TypesInteractionDialog dialog(this, true);
+    TypesInteractionDialog dialog(session, this, true);
     const auto t = index.data(TypesModel::typeDescriptionRole).value<TypeDescription>();
     if (t.category == "Primitive") {
         return;
@@ -487,7 +487,7 @@ void TypesWidget::showUsages()
     }
     const auto t = index.data(TypesModel::typeDescriptionRole).value<TypeDescription>();
 
-    TypesVariablesDialog tvd(this, t.type);
+    TypesVariablesDialog tvd(session, this, t.type);
     tvd.exec();
 }
 

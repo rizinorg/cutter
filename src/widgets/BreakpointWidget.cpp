@@ -254,7 +254,7 @@ void BreakpointWidget::setScrollMode()
 
 void BreakpointWidget::addBreakpointDialog()
 {
-    BreakpointsDialog::createNewBreakpoint(RVA_INVALID, this);
+    BreakpointsDialog::createNewBreakpoint(session, RVA_INVALID, this);
 }
 
 QVector<RVA> BreakpointWidget::getSelectedAddresses() const
@@ -294,7 +294,7 @@ void BreakpointWidget::editBreakpoint()
         auto data = breakpointProxyModel->data(index, BreakpointModel::BreakpointDescriptionRole);
         if (!data.isNull()) {
             auto breakpoint = data.value<BreakpointDescription>();
-            BreakpointsDialog::editBreakpoint(breakpoint, this);
+            BreakpointsDialog::editBreakpoint(session, breakpoint, this);
         }
     }
 }

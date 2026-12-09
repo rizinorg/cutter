@@ -775,7 +775,7 @@ void ClassesWidget::addMethodActionTriggered()
         className = index.parent().data(ClassesModel::nameRole).toString();
     }
 
-    EditMethodDialog::newMethod(className, QString(), this);
+    EditMethodDialog::newMethod(session, className, QString(), this);
 }
 
 void ClassesWidget::editMethodActionTriggered()
@@ -788,7 +788,7 @@ void ClassesWidget::editMethodActionTriggered()
     }
     const QString className = index.parent().data(ClassesModel::nameRole).toString();
     const QString methName = index.data(ClassesModel::nameRole).toString();
-    EditMethodDialog::editMethod(className, methName, this);
+    EditMethodDialog::editMethod(session, className, methName, this);
 }
 
 void ClassesWidget::newClassActionTriggered()

@@ -7,6 +7,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class RizinPluginsDialog;
 }
 
@@ -19,7 +20,7 @@ class RizinPluginsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit RizinPluginsDialog(QWidget *parent = nullptr);
+    explicit RizinPluginsDialog(Session *session, QWidget *parent = nullptr);
     ~RizinPluginsDialog();
 
 private:

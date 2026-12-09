@@ -37,7 +37,7 @@ QString firstVariable(RVA function)
  */
 bool renameThroughDialog(RVA function, const QString &variable, const QString &newName)
 {
-    EditVariablesDialog dialog(function, variable);
+    EditVariablesDialog dialog(CutterTest::session(), function, variable);
     return CutterTest::setLineEditText(&dialog, "nameEdit", newName)
             && CutterTest::clickStandardButton(&dialog, QDialogButtonBox::Ok);
 }

@@ -6,6 +6,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class MapFileDialog;
 }
 
@@ -18,7 +19,7 @@ class MapFileDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit MapFileDialog(QWidget *parent = nullptr);
+    explicit MapFileDialog(Session *session, QWidget *parent = nullptr);
     ~MapFileDialog();
 
 private slots:
@@ -28,6 +29,9 @@ private slots:
 
 private:
     std::unique_ptr<Ui::MapFileDialog> ui;
+
+private:
+    Session *session;
 };
 
 #endif // MAPFILEDIALOG_H

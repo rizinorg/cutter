@@ -105,7 +105,7 @@ void StackWidget::editStack()
     const int row = viewStack->selectionModel()->currentIndex().row();
     auto model = viewStack->model();
     const QString offset = model->index(row, StackModel::OffsetColumn).data().toString();
-    EditInstructionDialog e(EDIT_NONE, this);
+    EditInstructionDialog e(session, EDIT_NONE, this);
     e.setWindowTitle(tr("Edit stack at %1").arg(offset));
 
     const QString oldBytes = model->index(row, StackModel::ValueColumn).data().toString();

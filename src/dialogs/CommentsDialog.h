@@ -8,6 +8,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class CommentsDialog;
 }
 
@@ -25,7 +26,7 @@ public:
     QString getComment();
     void setComment(const QString &comment);
 
-    static void addOrEditComment(RVA offset, QWidget *parent);
+    static void addOrEditComment(Session *session, RVA offset, QWidget *parent);
 private slots:
     void onButtonBoxAccepted();
 

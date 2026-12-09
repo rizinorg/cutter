@@ -129,7 +129,7 @@ void GlobalsWidget::editGlobal()
 
     const RVA globalVariableAddress = globalsProxyModel->address(index);
 
-    GlobalVariableDialog dialog(globalVariableAddress, parentWidget());
+    GlobalVariableDialog dialog(session, globalVariableAddress, parentWidget());
     dialog.exec();
 }
 

@@ -653,13 +653,13 @@ void MainWindow::openNewFileFailed(const QString &message)
 
 void MainWindow::displayWelcomeDialog()
 {
-    WelcomeDialog w;
+    WelcomeDialog w(session);
     w.exec();
 }
 
 void MainWindow::displayNewFileDialog()
 {
-    auto *n = new NewFileDialog(this);
+    auto *n = new NewFileDialog(session, this);
     newFileDialog = n;
     n->setAttribute(Qt::WA_DeleteOnClose);
     n->show();
@@ -675,7 +675,7 @@ void MainWindow::closeNewFileDialog()
 
 void MainWindow::displayInitialOptionsDialog(const InitialOptions &options, bool skipOptionsDialog)
 {
-    auto o = new InitialOptionsDialog(this);
+    auto o = new InitialOptionsDialog(session, this);
     o->setAttribute(Qt::WA_DeleteOnClose);
     o->loadOptions(options);
 
@@ -1704,7 +1704,7 @@ void MainWindow::onActionRunScriptTriggered()
 
 void MainWindow::onActionMapTriggered()
 {
-    MapFileDialog dialog(this);
+    MapFileDialog dialog(session, this);
     dialog.exec();
 }
 
@@ -1782,7 +1782,7 @@ void MainWindow::onActionBaseFindTriggered()
 
 void MainWindow::onActionAboutTriggered()
 {
-    auto *a = new AboutDialog(this);
+    auto *a = new AboutDialog(session, this);
     a->setAttribute(Qt::WA_DeleteOnClose);
     a->open();
 }

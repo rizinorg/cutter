@@ -348,7 +348,7 @@ void DebugActions::attachProcessDialog()
 {
     showDebugWarning();
 
-    AttachProcDialog dialog(main);
+    AttachProcDialog dialog(session, main);
     bool success = false;
     while (!success) {
         success = true;

@@ -44,7 +44,7 @@ PluginsOptionsWidget::PluginsOptionsWidget(PreferencesDialog *dialog) : QDialog(
     layout->addWidget(rzPluginsButton);
     rzPluginsButton->setText(tr("Show Rizin plugin information"));
     connect(rzPluginsButton, &QPushButton::clicked, this, [this]() {
-        RizinPluginsDialog dialog(this);
+        RizinPluginsDialog dialog(Session(), this);
         dialog.exec();
     });
 }

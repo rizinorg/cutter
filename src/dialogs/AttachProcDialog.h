@@ -10,6 +10,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class AttachProcDialog;
 }
 
@@ -28,7 +29,7 @@ public:
     enum Column { PidColumn = 0, UidColumn, StatusColumn, PathColumn, ColumnCount };
     enum Role { ProcDescriptionRole = Qt::UserRole };
 
-    ProcessModel(QObject *parent = nullptr);
+    ProcessModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const;
     int columnCount(const QModelIndex &parent = QModelIndex()) const;
@@ -40,6 +41,9 @@ public:
 
 public slots:
     void updateData();
+
+private:
+    Session *session;
 };
 
 class ProcessProxyModel : public QSortFilterProxyModel
@@ -59,7 +63,7 @@ class ProcessBeingAnalysedProxyModel : public QSortFilterProxyModel
     Q_OBJECT
 
 public:
-    ProcessBeingAnalysedProxyModel(ProcessModel *sourceModel, QObject *parent = nullptr);
+    ProcessBeingAnalysedProxyModel(Session *session, ProcessModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
@@ -78,7 +82,7 @@ class AttachProcDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit AttachProcDialog(QWidget *parent = nullptr);
+    explicit AttachProcDialog(Session *session, QWidget *parent = nullptr);
     ~AttachProcDialog();
 
     int getPID();

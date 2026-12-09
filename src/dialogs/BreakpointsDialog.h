@@ -7,6 +7,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class BreakpointsDialog;
 }
 
@@ -18,15 +19,15 @@ class BreakpointsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit BreakpointsDialog(bool editMode = false, QWidget *parent = nullptr);
-    BreakpointsDialog(const BreakpointDescription &editableBreakpoint, QWidget *parent = nullptr);
-    BreakpointsDialog(RVA address, QWidget *parent = nullptr);
+    explicit BreakpointsDialog(Session *session, bool editMode = false, QWidget *parent = nullptr);
+    BreakpointsDialog(Session *session, const BreakpointDescription &editableBreakpoint, QWidget *parent = nullptr);
+    BreakpointsDialog(Session *session, RVA address, QWidget *parent = nullptr);
     ~BreakpointsDialog();
 
     BreakpointDescription getDescription();
 
-    static void createNewBreakpoint(RVA address = RVA_INVALID, QWidget *parent = nullptr);
-    static void editBreakpoint(const BreakpointDescription &breakpoint, QWidget *parent = nullptr);
+    static void createNewBreakpoint(Session *session, RVA address = RVA_INVALID, QWidget *parent = nullptr);
+    static void editBreakpoint(Session *session, const BreakpointDescription &breakpoint, QWidget *parent = nullptr);
 
 private:
     std::unique_ptr<Ui::BreakpointsDialog> ui;
@@ -36,4 +37,7 @@ private:
     void onTypeChanged();
     void configureCheckboxRestrictions();
     int getHwPermissions();
+
+private:
+    Session *session;
 };

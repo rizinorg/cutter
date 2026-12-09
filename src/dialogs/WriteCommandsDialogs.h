@@ -8,6 +8,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class Base64EnDecodedWriteDialog;
 class IncrementDecrementDialog;
 class DuplicateFromOffsetDialog;
@@ -37,7 +38,7 @@ class IncrementDecrementDialog : public QDialog
 {
     Q_OBJECT
 public:
-    explicit IncrementDecrementDialog(QWidget *parent = nullptr);
+    explicit IncrementDecrementDialog(Session *session, QWidget *parent = nullptr);
     ~IncrementDecrementDialog();
     enum Mode : ut8 { Increase, Decrease };
     Mode getMode() const;
@@ -46,6 +47,9 @@ public:
 
 private:
     std::unique_ptr<Ui::IncrementDecrementDialog> ui;
+
+private:
+    Session *session;
 };
 
 /**
@@ -55,7 +59,7 @@ class DuplicateFromOffsetDialog : public QDialog
 {
     Q_OBJECT
 public:
-    explicit DuplicateFromOffsetDialog(QWidget *parent = nullptr);
+    explicit DuplicateFromOffsetDialog(Session *session, QWidget *parent = nullptr);
     ~DuplicateFromOffsetDialog();
     RVA getOffset() const;
     size_t getNBytes() const;
@@ -65,6 +69,9 @@ private:
 
 private slots:
     void refresh();
+
+private:
+    Session *session;
 };
 
 #endif // WRITECOMMANDSDIALOGS_H

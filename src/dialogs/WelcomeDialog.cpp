@@ -8,7 +8,8 @@
 
 #include <QMessageBox>
 
-WelcomeDialog::WelcomeDialog(QWidget *parent) : QDialog(parent), ui(new Ui::WelcomeDialog)
+WelcomeDialog::WelcomeDialog(Session *session, QWidget *parent)
+    : QDialog(parent), ui(new Ui::WelcomeDialog), session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
@@ -95,7 +96,7 @@ void WelcomeDialog::onLanguageCurrentIndexChanged(int)
 
 void WelcomeDialog::onCheckUpdateButtonClicked()
 {
-    auto *a = new AboutDialog(this);
+    auto *a = new AboutDialog(session, this);
     a->setAttribute(Qt::WA_DeleteOnClose);
     a->open();
 }

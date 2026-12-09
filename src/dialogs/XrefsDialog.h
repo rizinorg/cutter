@@ -21,7 +21,7 @@ public:
     enum Columns : ut8 { OFFSET = 0, TYPE, CODE, COMMENT, COUNT };
     static const int flagDescriptionRole = Qt::UserRole;
 
-    XrefModel(QObject *parent = nullptr);
+    XrefModel(Session *session, QObject *parent = nullptr);
     void readForOffset(RVA offset, bool to, bool whole_function);
     void readForVariable(const QString &nameOfVariable, bool write, RVA offset);
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -37,6 +37,9 @@ public:
     bool getTo() const;
 
     const XrefDescription *description(const QModelIndex &index) const;
+
+private:
+    Session *session;
 };
 
 class XrefFilterProxyModel : public AddressableFilterProxyModel
@@ -53,6 +56,7 @@ protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 };
 
+class Session;
 class MainWindow;
 
 namespace Ui {
@@ -68,7 +72,7 @@ class XrefsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit XrefsDialog(MainWindow *parent, bool hideXrefFrom = false);
+    explicit XrefsDialog(Session *session, MainWindow *parent, bool hideXrefFrom = false);
     ~XrefsDialog();
 
     void fillRefsForAddress(RVA addr, const QString &name, bool whole_function);
@@ -106,6 +110,9 @@ private:
     void updateLabelsForVariables(const QString &name);
     void updatePreview(RVA addr);
     void hideXrefFromSection();
+
+private:
+    Session *session;
 };
 
 #endif // XREFSDIALOG_H

@@ -6,13 +6,13 @@
 
 #include <HeapBinsGraphView.h>
 
-GlibcHeapBinsDialog::GlibcHeapBinsDialog(RVA mState, MainWindow *main, QWidget *parent)
+GlibcHeapBinsDialog::GlibcHeapBinsDialog(Session *session, RVA mState, MainWindow *main, QWidget *parent)
     : QDialog(parent),
       ui(new Ui::GlibcHeapBinsDialog),
       mState(mState),
-      binsModel(new BinsModel(mState, this)),
+      binsModel(new BinsModel(session, mState, this)),
       graphView(nullptr),
-      main(main)
+      main(main), session(session)
 {
     ui->setupUi(this);
     ui->viewBins->setModel(binsModel);
@@ -69,13 +69,13 @@ void GlibcHeapBinsDialog::showHeapInfoDialog()
     const QString str = ui->lineEdit->text();
     if (!str.isEmpty()) {
         // summon glibcHeapInfoDialog box with the offset entered
-        const RVA offset = Core()->math(str);
+        const RVA offset = LOCK(session, { return rizin->math(str); });
         if (!offset) {
             ui->lineEdit->setText(QString());
             return;
         }
 
-        GlibcHeapInfoDialog dialog(offset, QString(), this);
+        GlibcHeapInfoDialog dialog(session, offset, QString(), this);
         dialog.exec();
     }
 }
@@ -86,13 +86,13 @@ void GlibcHeapBinsDialog::setGraphView(int index)
         ui->horizontalLayout->removeWidget(graphView);
         delete graphView;
     }
-    graphView = new HeapBinsGraphView(this, binsModel->values[index], main, Session());
+    graphView = new HeapBinsGraphView(this, binsModel->values[index], main, session);
     ui->horizontalLayout->addWidget(graphView);
     graphView->refreshView();
 }
 
-BinsModel::BinsModel(RVA arena_addr, QObject *parent)
-    : QAbstractTableModel(parent), arenaAddr(arena_addr)
+BinsModel::BinsModel(Session *session, RVA arena_addr, QObject *parent)
+    : QAbstractTableModel(parent), arenaAddr(arena_addr), session(session)
 {
 }
 
@@ -100,7 +100,7 @@ void BinsModel::reload()
 {
     beginResetModel();
     clearData();
-    values = Core()->getHeapBins(arenaAddr);
+    values = LOCK(session, { return rizin->getHeapBins(arenaAddr); });
     endResetModel();
 }
 

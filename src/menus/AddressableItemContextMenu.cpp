@@ -101,7 +101,7 @@ void AddressableItemContextMenu::onActionCopyAddress() const
 void AddressableItemContextMenu::onActionShowXrefs()
 {
     emit xrefsTriggered();
-    XrefsDialog dialog(mainWindow, true);
+    XrefsDialog dialog(session, mainWindow, true);
     const QString tmpName = name;
     if (name.isEmpty()) {
         name = rzAddressString(offset);
@@ -112,7 +112,7 @@ void AddressableItemContextMenu::onActionShowXrefs()
 
 void AddressableItemContextMenu::onActionAddComment()
 {
-    CommentsDialog::addOrEditComment(offset, this);
+    CommentsDialog::addOrEditComment(session, offset, this);
 }
 
 void AddressableItemContextMenu::onActionToggleBreakpoint() const

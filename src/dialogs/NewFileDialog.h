@@ -7,6 +7,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class NewFileDialog;
 }
 
@@ -20,7 +21,7 @@ class NewFileDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit NewFileDialog(MainWindow *main);
+    explicit NewFileDialog(Session *session, MainWindow *main);
     ~NewFileDialog();
 
 private slots:
@@ -82,6 +83,9 @@ private:
     bool eventFilter(QObject *obj, QEvent *event);
 
     static const int maxRecentFiles = 5;
+
+private:
+    Session *session;
 };
 
 #endif // NEWFILEDIALOG_H

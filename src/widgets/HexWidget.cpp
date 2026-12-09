@@ -51,6 +51,7 @@ HexWidget::HexWidget(Session *session, QWidget *parent)
       showAscii(true),
       showExHex(true),
       showExAddr(true),
+      rangeDialog(session),
       ioModesController(parent),
       warningTimer(this),
       vScrollBar(new AddressRangeScrollBar(session, this)),
@@ -1326,7 +1327,7 @@ void HexWidget::copyAddress()
 void HexWidget::onActionAddCommentTriggered()
 {
     const uint64_t addr = cursor.address;
-    CommentsDialog::addOrEditComment(addr, this);
+    CommentsDialog::addOrEditComment(session, addr, this);
     refresh();
 }
 
@@ -1341,7 +1342,7 @@ void HexWidget::onActionDeleteCommentTriggered()
 void HexWidget::onActionAddFlagTriggered()
 {
     const QString flagNameHint = actionAddFlag->data().toString();
-    if (FlagDialog(cursor.address, this, flagNameHint).exec()) {
+    if (FlagDialog(session, cursor.address, this, flagNameHint).exec()) {
         refresh();
     }
 }
@@ -1363,7 +1364,7 @@ void HexWidget::onActionAddMarkTriggered()
         from = selection.start();
         to = selection.end();
     }
-    if (MarkDialog(from, to, this).exec()) {
+    if (MarkDialog(session, from, to, this).exec()) {
         refresh();
     }
 }
@@ -1377,7 +1378,7 @@ void HexWidget::onActionDeleteMarkTriggered(const QString &name)
 void HexWidget::onActionEditMarkTriggered(const QString &name)
 {
     const RVA addr = cursor.address;
-    if (MarkDialog(addr, addr, this, name).exec()) {
+    if (MarkDialog(session, addr, addr, this, name).exec()) {
         refresh();
     }
 }
@@ -1420,7 +1421,7 @@ void HexWidget::wIncreaseDecrease()
     if (!ioModesController.prepareForWriting()) {
         return;
     }
-    IncrementDecrementDialog d;
+    IncrementDecrementDialog d(session);
     const int ret = d.exec();
     if (ret == QDialog::Rejected) {
         return;
@@ -1564,7 +1565,7 @@ void HexWidget::wDuplFromOffset()
     if (!ioModesController.prepareForWriting()) {
         return;
     }
-    DuplicateFromOffsetDialog d;
+    DuplicateFromOffsetDialog d(session);
     const int ret = d.exec();
     if (ret == QDialog::Rejected) {
         return;

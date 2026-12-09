@@ -74,7 +74,7 @@ private slots:
  */
 void TestHexdumpRangeDialog::endModeComputesLengthAndLastAddress()
 {
-    HexdumpRangeDialog dialog;
+    HexdumpRangeDialog dialog(CutterTest::session());
     dialog.show();
     QVERIFY(typeInto(&dialog, "startAddressLineEdit", "0x1000"));
     QVERIFY(typeInto(&dialog, "endAddressLineEdit", "0x1010"));
@@ -91,7 +91,7 @@ void TestHexdumpRangeDialog::endModeComputesLengthAndLastAddress()
  */
 void TestHexdumpRangeDialog::lengthModeComputesEnd()
 {
-    HexdumpRangeDialog dialog;
+    HexdumpRangeDialog dialog(CutterTest::session());
     dialog.show();
     QVERIFY(useLengthMode(&dialog));
     QVERIFY(typeInto(&dialog, "startAddressLineEdit", "0x1000"));
@@ -108,7 +108,7 @@ void TestHexdumpRangeDialog::lengthModeComputesEnd()
  */
 void TestHexdumpRangeDialog::endBeforeStartIsInvalid()
 {
-    HexdumpRangeDialog dialog;
+    HexdumpRangeDialog dialog(CutterTest::session());
     dialog.show();
     QVERIFY(typeInto(&dialog, "startAddressLineEdit", "0x1010"));
     QVERIFY(typeInto(&dialog, "endAddressLineEdit", "0x1000"));
@@ -122,13 +122,13 @@ void TestHexdumpRangeDialog::endBeforeStartIsInvalid()
  */
 void TestHexdumpRangeDialog::emptyRangeNeedsAllowEmpty()
 {
-    HexdumpRangeDialog strict(nullptr, false);
+    HexdumpRangeDialog strict(CutterTest::session(), nullptr, false);
     strict.show();
     QVERIFY(typeInto(&strict, "startAddressLineEdit", "0x1000"));
     QVERIFY(typeInto(&strict, "endAddressLineEdit", "0x1000"));
     QVERIFY(!okEnabled(&strict));
 
-    HexdumpRangeDialog lenient(nullptr, true);
+    HexdumpRangeDialog lenient(CutterTest::session(), nullptr, true);
     lenient.show();
     QVERIFY(typeInto(&lenient, "startAddressLineEdit", "0x1000"));
     QVERIFY(typeInto(&lenient, "endAddressLineEdit", "0x1000"));
@@ -141,7 +141,7 @@ void TestHexdumpRangeDialog::emptyRangeNeedsAllowEmpty()
  */
 void TestHexdumpRangeDialog::lengthOverflowIsInvalid()
 {
-    HexdumpRangeDialog dialog;
+    HexdumpRangeDialog dialog(CutterTest::session());
     dialog.show();
     QVERIFY(useLengthMode(&dialog));
     QVERIFY(typeInto(&dialog, "startAddressLineEdit", "0xffffffffffffff00"));
@@ -158,7 +158,7 @@ void TestHexdumpRangeDialog::lengthOverflowIsInvalid()
  */
 void TestHexdumpRangeDialog::okRightAfterOpenUsesShownStart()
 {
-    HexdumpRangeDialog dialog;
+    HexdumpRangeDialog dialog(CutterTest::session());
     dialog.openAt(0x1000);
     QVERIFY(typeInto(&dialog, "endAddressLineEdit", "0x1010"));
     QCOMPARE(dialog.getStartAddress(), RVA(0x1000));

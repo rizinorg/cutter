@@ -653,7 +653,7 @@ void DisassemblyContextMenu::editInstructionTriggered()
     if (!ioModesController.prepareForWriting()) {
         return;
     }
-    EditInstructionDialog e(EDIT_TEXT, parentForDialog());
+    EditInstructionDialog e(session, EDIT_TEXT, parentForDialog());
     e.setWindowTitle(tr("Edit Instruction at %1").arg(rzAddressString(offset)));
 
     const QString oldInstructionOpcode = LOCK(session, { return rizin->getInstructionOpcode(offset); });
@@ -703,7 +703,7 @@ void DisassemblyContextMenu::editBytesTriggered()
     if (!ioModesController.prepareForWriting()) {
         return;
     }
-    EditInstructionDialog e(EDIT_BYTES, parentForDialog());
+    EditInstructionDialog e(session, EDIT_BYTES, parentForDialog());
     e.setWindowTitle(tr("Edit Bytes at %1").arg(rzAddressString(offset)));
 
     const QString oldBytes = LOCK(session, { return rizin->getInstructionBytes(offset); });
@@ -770,9 +770,9 @@ void DisassemblyContextMenu::advancedBreakpointTriggered()
 {
     const int index = LOCK(session, { return rizin->breakpointIndexAt(offset); });
     if (index >= 0) {
-        BreakpointsDialog::editBreakpoint(LOCK(session, { return rizin->getBreakpointAt(offset); }), parentForDialog());
+        BreakpointsDialog::editBreakpoint(session, LOCK(session, { return rizin->getBreakpointAt(offset); }), parentForDialog());
     } else {
-        BreakpointsDialog::createNewBreakpoint(offset, parentForDialog());
+        BreakpointsDialog::createNewBreakpoint(session, offset, parentForDialog());
     }
 }
 
@@ -789,7 +789,7 @@ void DisassemblyContextMenu::setPCTriggered() const
 
 void DisassemblyContextMenu::addCommentTriggered()
 {
-    CommentsDialog::addOrEditComment(offset, parentForDialog());
+    CommentsDialog::addOrEditComment(session, offset, parentForDialog());
 }
 
 void DisassemblyContextMenu::analyzeFunctionTriggered()
@@ -835,12 +835,12 @@ void DisassemblyContextMenu::renameTriggered()
             LOCK(session, { rizin->renameFunction(doRenameInfo.addr, newName); });
         }
     } else if (doRenameAction == RENAME_FLAG || doRenameAction == RENAME_ADD_FLAG) {
-        FlagDialog dialog(doRenameInfo.addr, parentForDialog());
+        FlagDialog dialog(session, doRenameInfo.addr, parentForDialog());
         ok = dialog.exec();
     } else if (doRenameAction == RENAME_LOCAL) {
         const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionIn(offset); });
         if (fcn) {
-            EditVariablesDialog dialog(fcn->addr, curHighlightedWord, parentForDialog());
+            EditVariablesDialog dialog(session, fcn->addr, curHighlightedWord, parentForDialog());
             if (!dialog.empty()) {
                 // Don't show the dialog if there are no variables
                 ok = dialog.exec();
@@ -862,7 +862,7 @@ void DisassemblyContextMenu::renameTriggered()
 void DisassemblyContextMenu::globalVarTriggered()
 {
     bool ok = false;
-    GlobalVariableDialog dialog(doRenameInfo.addr, parentForDialog());
+    GlobalVariableDialog dialog(session, doRenameInfo.addr, parentForDialog());
     ok = dialog.exec();
 
     if (ok) {
@@ -881,7 +881,7 @@ void DisassemblyContextMenu::setFunctionVarTypesTriggered()
         return;
     }
 
-    EditVariablesDialog dialog(fcn->addr, curHighlightedWord, parentForDialog());
+    EditVariablesDialog dialog(session, fcn->addr, curHighlightedWord, parentForDialog());
     if (dialog.empty()) { // don't show the dialog if there are no variables
         return;
     }
@@ -890,7 +890,7 @@ void DisassemblyContextMenu::setFunctionVarTypesTriggered()
 
 void DisassemblyContextMenu::xRefsTriggered()
 {
-    XrefsDialog dialog(mainWindow);
+    XrefsDialog dialog(session, mainWindow);
     dialog.fillRefsForAddress(offset, rzAddressString(offset), false);
     dialog.exec();
 }
@@ -898,7 +898,7 @@ void DisassemblyContextMenu::xRefsTriggered()
 void DisassemblyContextMenu::xRefsForVariablesTriggered()
 {
     if (isHighlightedWordLocalVar()) {
-        XrefsDialog dialog(mainWindow);
+        XrefsDialog dialog(session, mainWindow);
         dialog.fillRefsForVariable(curHighlightedWord, offset);
         dialog.exec();
     }
