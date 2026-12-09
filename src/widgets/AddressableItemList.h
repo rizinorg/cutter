@@ -95,7 +95,7 @@ protected:
         }
 
         auto offset = addressableModel->address(index);
-        Core()->seekAndShow(offset);
+        Session()->seekAndShow(offset);
     }
     virtual void onSelectedItemChanged(const QModelIndex &index) { updateMenuFromItem(index); }
     void updateMenuFromItem(const QModelIndex &index)
@@ -115,5 +115,11 @@ private:
     AddressableItemContextMenu *itemContextMenu = nullptr;
     MainWindow *mainWindow = nullptr;
 };
+
+/**
+ * @brief Type alias for the default CutterTreeView-based AddressableItemList,
+ * used in .ui files where class names cannot contain template syntax (<>).
+ */
+using AddressableItemListView = AddressableItemList<CutterTreeView>;
 
 #endif // ADDRESSABLE_ITEM_LIST_H

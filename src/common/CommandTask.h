@@ -3,6 +3,8 @@
 
 #include "common/AsyncTask.h"
 
+class Session;
+
 /**
  * @brief Background task for running a command in rizin
  */
@@ -18,7 +20,7 @@ public:
         MODE_16M = COLOR_MODE_16M
     };
 
-    CommandTask(const QString &cmd, ColorMode colorMode = ColorMode::DISABLED);
+    CommandTask(Session *session, const QString &cmd, ColorMode colorMode = ColorMode::DISABLED);
 
     QString getTitle() const override { return tr("Running Command"); }
 
@@ -29,6 +31,7 @@ protected:
     void runTask() override;
 
 private:
+    Session *const session;
     QString cmd;
     ColorMode colorMode;
 };

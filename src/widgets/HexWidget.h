@@ -75,7 +75,7 @@ struct HexCursor
     bool onAsciiArea;
     QTimer blinkTimer;
     QRectF screenPos;
-    uint64_t address;
+    uint64_t address = 0;
     QString cachedChar;
     QColor cachedColor;
 
@@ -240,7 +240,8 @@ public:
 
     bool write(const uint8_t *in, uint64_t adr, size_t len) override
     {
-        RzCoreLocked core(Core());
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         rz_core_write_at(core, adr, in, len);
         writeToCache(in, adr, len);
         emit Core()->instructionChanged(adr);

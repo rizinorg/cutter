@@ -96,7 +96,8 @@ QVariant TypesModel::headerData(int section, Qt::Orientation, int role) const
 
 bool TypesModel::removeRows(int row, int count, const QModelIndex &parent)
 {
-    RzCoreLocked core(Core());
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     rz_type_db_del(rz_analysis_get_type_db(core->analysis),
                    types.at(row).type.toUtf8().constData());
     beginRemoveRows(parent, row, row + count - 1);
@@ -187,17 +188,9 @@ TypesWidget::TypesWidget(MainWindow *main)
     connect(ui->quickFilterView, &ComboQuickFilterView::filterTextChanged, this,
             [this] { ui->quickFilterView->setItemCount(typesProxyModel->rowCount()); });
 
-    QShortcut *searchShortcut = Shortcuts()->makeQShortcut("General.showFilter", this);
-    connect(searchShortcut, &QShortcut::activated, ui->quickFilterView,
-            &ComboQuickFilterView::showFilter);
-    searchShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    ui->quickFilterView->attachTo(ui->typesTreeView, this);
 
-    QShortcut *clearShortcut = Shortcuts()->makeQShortcut("General.clearFilter", this);
-    connect(clearShortcut, &QShortcut::activated, ui->quickFilterView,
-            &ComboQuickFilterView::clearFilter);
-    clearShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-
-    connect(Core(), &CutterCore::refreshAll, this, &TypesWidget::refreshTypes);
+    Session()->connect(&Session::refreshAll, this, &TypesWidget::refreshTypes);
 
     connect(ui->quickFilterView->comboBox(), &QComboBox::currentTextChanged, this, [this]() {
         typesProxyModel->setCategory(ui->quickFilterView->comboBox()->currentData().toString());
@@ -347,7 +340,8 @@ void TypesWidget::showTypesContextMenu(const QPoint &pt)
 
 void TypesWidget::onActionExportTypesTriggered()
 {
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     char *str = rz_core_types_as_c_all(core, true);
     if (!str) {
         return;

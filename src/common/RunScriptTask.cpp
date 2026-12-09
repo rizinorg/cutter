@@ -3,21 +3,21 @@
 #include "core/Cutter.h"
 #include "core/MainWindow.h"
 
-RunScriptTask::RunScriptTask() : AsyncTask() {}
+RunScriptTask::RunScriptTask(Session *session) : AsyncTask(), session(session) {}
 
 RunScriptTask::~RunScriptTask() {}
 
 void RunScriptTask::interrupt()
 {
     AsyncTask::interrupt();
-    rz_cons_singleton()->context->breaked = true;
+    session->interrupt();
 }
 
 void RunScriptTask::runTask()
 {
     if (!this->fileName.isNull()) {
         log(tr("Executing script..."));
-        Core()->functionTask([&](RzCore *core) {
+        session->functionTask([&](RzCore *core) {
             rz_core_run_script(core, this->fileName.toUtf8().constData());
             return nullptr;
         });

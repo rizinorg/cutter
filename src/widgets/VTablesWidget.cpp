@@ -141,28 +141,16 @@ VTablesWidget::VTablesWidget(MainWindow *main)
     ui->vTableTreeView->setModel(proxy);
     ui->vTableTreeView->sortByColumn(VTableModel::ADDRESS, Qt::AscendingOrder);
 
-    // Esc to clear the filter entry
-    QShortcut *clearShortcut = Shortcuts()->makeQShortcut("General.clearFilter", this);
-    connect(clearShortcut, &QShortcut::activated, ui->quickFilterView,
-            &QuickFilterView::clearFilter);
-    clearShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-
-    // Ctrl-F to show/hide the filter entry
-    QShortcut *searchShortcut = Shortcuts()->makeQShortcut("General.showFilter", this);
-    connect(searchShortcut, &QShortcut::activated, ui->quickFilterView,
-            &QuickFilterView::showFilter);
-    searchShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    ui->quickFilterView->attachTo(ui->vTableTreeView, this);
 
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, proxy,
             &QSortFilterProxyModel::setFilterWildcard);
-    connect(ui->quickFilterView, &QuickFilterView::filterClosed, ui->vTableTreeView,
-            [this]() { ui->vTableTreeView->setFocus(); });
 
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,
             [this] { ui->quickFilterView->setItemCount(proxy->rowCount()); });
 
-    connect(Core(), &CutterCore::codeRebased, this, &VTablesWidget::refreshVTables);
-    connect(Core(), &CutterCore::refreshAll, this, &VTablesWidget::refreshVTables);
+    Session()->connect(&DebugController::codeRebased, this, &VTablesWidget::refreshVTables);
+    Session()->connect(&Session::refreshAll, this, &VTablesWidget::refreshVTables);
 
     connect(ui->vTableTreeView, &QTreeView::doubleClicked, this,
             &VTablesWidget::onVTableTreeViewDoubleClicked);
@@ -196,11 +184,11 @@ void VTablesWidget::onVTableTreeViewDoubleClicked(const QModelIndex &index)
 
     const QModelIndex parent = index.parent();
     if (parent.isValid()) {
-        Core()->seekAndShow(index.data(VTableModel::vTableDescriptionRole)
-                                    .value<BinClassMethodDescription>()
-                                    .addr);
+        Session()->seekAndShow(index.data(VTableModel::vTableDescriptionRole)
+                                       .value<BinClassMethodDescription>()
+                                       .addr);
     } else {
-        Core()->seekAndShow(
+        Session()->seekAndShow(
                 index.data(VTableModel::vTableDescriptionRole).value<VTableDescription>().addr);
     }
 }

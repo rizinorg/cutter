@@ -15,7 +15,8 @@ EditVariablesDialog::EditVariablesDialog(RVA offset, const QString &initialVar, 
     connect<void (QComboBox::*)(int)>(ui->dropdownLocalVars, &QComboBox::currentIndexChanged, this,
                                       &EditVariablesDialog::updateFields);
 
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     const RzAnalysisFunction *f = rz_analysis_get_function_at(core->analysis, offset);
     const QString fcnName = f->name;
     functionAddress = offset;
@@ -55,8 +56,10 @@ void EditVariablesDialog::applyFields()
     }
     const auto desc = ui->dropdownLocalVars->currentData().value<VariableDescription>();
 
-    RzCoreLocked core(Core());
-    auto *fcn = const_cast<RzAnalysisFunction *>(Core()->functionIn(core->offset));
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
+    // the function the dialog was opened for, the seek may have moved to another one.
+    auto *fcn = rz_analysis_get_function_at(core->analysis, functionAddress);
     if (!fcn) {
         return;
     }
@@ -85,7 +88,7 @@ void EditVariablesDialog::applyFields()
     }
 
     // Refresh the views to reflect the changes to vars
-    emit Core()->refreshCodeViews();
+    emit Session()->refreshCodeViews();
 }
 
 void EditVariablesDialog::updateFields()

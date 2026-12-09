@@ -499,5 +499,6 @@ Q_DECLARE_METATYPE(BasefindResultDescription)
 Q_DECLARE_METATYPE(MarkDescription)
 Q_DECLARE_METATYPE(BacktraceDescription)
 Q_DECLARE_METATYPE(EvaluableVarDescription)
+Q_DECLARE_METATYPE(RzInterval)
 
 #endif // DESCRIPTIONS_H
