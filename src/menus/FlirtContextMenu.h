@@ -7,6 +7,7 @@
 #include <QMenu>
 
 class MainWindow;
+class Session;
 
 /**
  * @brief Context menu for @ref FlirtWidget
@@ -16,7 +17,7 @@ class CUTTER_EXPORT FlirtContextMenu : public QMenu
     Q_OBJECT
 
 public:
-    FlirtContextMenu(QWidget *parent, MainWindow *mainWindow);
+    FlirtContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session);
     ~FlirtContextMenu();
 
 public slots:
@@ -30,6 +31,7 @@ private:
     QMenu *pluginMenu;
     QAction *pluginMenuAction;
     MainWindow *mainWindow;
+    Session *session;
 
     bool hasTarget = false;
 

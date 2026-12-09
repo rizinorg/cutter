@@ -23,7 +23,7 @@
 
 DecompilerWidget::DecompilerWidget(MainWindow *main, Session *session)
     : MemoryDockWidget(MemoryWidgetType::Decompiler, main, session),
-      mCtxMenu(new DecompilerContextMenu(this, main)),
+      mCtxMenu(new DecompilerContextMenu(this, main, session)),
       ui(new Ui::DecompilerWidget),
       refreshDeferrer(createRefreshDeferrer([this]() { doRefresh(); })),
       decompilerBusy(false),

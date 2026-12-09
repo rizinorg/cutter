@@ -35,7 +35,7 @@ DisassemblerGraphView::DisassemblerGraphView(QWidget *parent, CutterSeekable *se
                                              const QList<QAction *> &additionalMenuActions)
     : CutterGraphView(parent),
       highlightToken(nullptr),
-      blockMenu(new DisassemblyContextMenu(this, mainWindow)),
+      blockMenu(new DisassemblyContextMenu(this, mainWindow, Session())),
       contextMenu(new QMenu(this)),
       seekable(seekable),
       actionUnhighlight(this),

@@ -49,7 +49,7 @@ public:
     void setMainWindow(MainWindow *mainWindow)
     {
         this->mainWindow = mainWindow;
-        setItemContextMenu(new AddressableItemContextMenu(this, mainWindow));
+        setItemContextMenu(new AddressableItemContextMenu(this, mainWindow, Session()));
         this->addActions(this->getItemContextMenu()->actions());
     }
 

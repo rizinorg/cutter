@@ -14,8 +14,8 @@
 
 #include <utility>
 
-AddressableItemContextMenu::AddressableItemContextMenu(QWidget *parent, MainWindow *mainWindow)
-    : QMenu(parent), mainWindow(mainWindow)
+AddressableItemContextMenu::AddressableItemContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session)
+    : QMenu(parent), mainWindow(mainWindow), session(session)
 {
     actionShowInMenu = new QAction(tr("Show in"), this);
     actionCopyAddress = Shortcuts()->makeAction("General.copyAddress", this);
@@ -112,18 +112,18 @@ void AddressableItemContextMenu::onActionAddComment()
 
 void AddressableItemContextMenu::onActionToggleBreakpoint() const
 {
-    Core()->toggleBreakpoint(offset);
+    LOCK(session, { rizin->toggleBreakpoint(offset); });
 }
 
 void AddressableItemContextMenu::aboutToShowSlot()
 {
-    if (Core()->getCommentAt(offset).isEmpty()) {
+    if (LOCK(session, { return rizin->getCommentAt(offset); }).isEmpty()) {
         actionAddComment->setText(tr("Add Comment"));
     } else {
         actionAddComment->setText(tr("Edit Comment"));
     }
 
-    if (Core()->breakpointIndexAt(offset) < 0) {
+    if (LOCK(session, { return rizin->breakpointIndexAt(offset); }) < 0) {
         actionToggleBreakpoint->setText(tr("Add Breakpoint"));
     } else {
         actionToggleBreakpoint->setText(tr("Remove Breakpoint"));

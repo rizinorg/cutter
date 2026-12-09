@@ -9,6 +9,7 @@
 #include <rz_util/rz_annotated_code.h>
 
 class MainWindow;
+class Session;
 
 /**
  * @brief Context menu for @ref DecompilerWidget
@@ -18,7 +19,7 @@ class DecompilerContextMenu : public QMenu
     Q_OBJECT
 
 public:
-    DecompilerContextMenu(QWidget *parent, MainWindow *mainWindow);
+    DecompilerContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session);
     ~DecompilerContextMenu();
 
     bool getIsTogglingBreakpoints() const;
@@ -62,6 +63,7 @@ private slots:
 private:
     // Private variables
     MainWindow *mainWindow;
+    Session *session;
     QString curHighlightedWord;
     RVA offset;
     RVA decompiledFunctionAddress;
