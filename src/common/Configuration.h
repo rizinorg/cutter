@@ -67,8 +67,14 @@ private:
     void loadDarkStylesheet();
     void loadMidnightStylesheet();
 
-    // Asm Options
-    void applySavedAsmOptions();
+    /**
+     * @brief Applies the saved color theme to @a session
+     */
+    void applyColorTheme(Session *session);
+    /**
+     * @brief Sets Cutter's colors from the given color theme
+     */
+    void loadCutterColors(const QString &theme);
 
 public:
     static const QList<CutterInterfaceTheme> &cutterInterfaceThemesList();
@@ -78,7 +84,18 @@ public:
     // Functions
     static Configuration *instance();
 
+    /**
+     * @brief Applies the app-wide settings (interface theme, Cutter colors and syntax highlighting)
+     *
+     * Cutter's colors are read from the rizin palette, so call @ref applyTo() on a session first.
+     */
     void loadInitial();
+    /**
+     * @brief Applies the rizin side of the settings to a session, color theme and asm options.
+     *
+     * @see loadInitial()
+     */
+    void applyTo(Session *session);
 
     void resetAll();
 
