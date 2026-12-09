@@ -2,6 +2,7 @@
 cutter_add_layer_tests(session
     test_AsyncTasks
     test_CoreSignals
+    test_FunctionDisassembly
     test_IOModes
     test_SeekHistory
     test_SessionLifecycle

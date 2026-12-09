@@ -15,8 +15,10 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QFileDialog>
 #include <QInputDialog>
 #include <QJsonArray>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QShortcut>
 #include <QtCore>
@@ -35,6 +37,7 @@ DisassemblyContextMenu::DisassemblyContextMenu(QWidget *parent, MainWindow *main
       copySeparator(addSeparator()),
       actionCopyAddr(this),
       actionCopyInstrBytes(this),
+      actionExportDisassembly(this),
       actionAddComment(this),
       actionAnalyzeFunction(this),
       actionEditFunction(this),
@@ -97,6 +100,10 @@ DisassemblyContextMenu::DisassemblyContextMenu(QWidget *parent, MainWindow *main
     initShortcutAction(&actionEditFunction, "Disassembly.editFunction",
                        &DisassemblyContextMenu::editFunctionTriggered);
     addAction(&actionEditFunction);
+
+    initAction(&actionExportDisassembly, tr("Export disassembly"),
+               &DisassemblyContextMenu::exportDisassemblyTriggered);
+    addAction(&actionExportDisassembly);
 
     initAction(&actionDeleteComment, tr("Delete comment"),
                &DisassemblyContextMenu::deleteCommentTriggered);
@@ -595,9 +602,12 @@ void DisassemblyContextMenu::aboutToShowSlot()
         actionSetFunctionVarTypes.setVisible(!vars.empty());
         actionEditFunction.setVisible(true);
         actionEditFunction.setText(tr("Edit function \"%1\"").arg(inFcn->name));
+        actionExportDisassembly.setVisible(true);
+        actionExportDisassembly.setText(tr("Export disassembly of \"%1\"").arg(inFcn->name));
     } else {
         actionSetFunctionVarTypes.setVisible(false);
         actionEditFunction.setVisible(false);
+        actionExportDisassembly.setVisible(false);
     }
 
     // Decide to show Reverse jmp option
@@ -722,6 +732,33 @@ void DisassemblyContextMenu::copyInstrBytesTriggered() const
 {
     QClipboard *clipboard = QApplication::clipboard();
     clipboard->setText(Core()->getInstructionBytes(offset));
+}
+
+void DisassemblyContextMenu::exportDisassemblyTriggered()
+{
+    QFileDialog dialog(this, tr("Export Disassembly"));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setFileMode(QFileDialog::AnyFile);
+    dialog.setNameFilters({ tr("Assembly (*.asm *.S)"), tr("All files (*)") });
+    dialog.setDefaultSuffix("asm");
+    if (!dialog.exec()) {
+        return;
+    }
+
+    const QString disassembly = Core()->getFunctionDisassembly(offset);
+    if (disassembly.isEmpty()) {
+        QMessageBox::warning(this, tr("Export Disassembly"),
+                             tr("Failed to generate function disassembly."));
+        return;
+    }
+
+    QFile file(dialog.selectedFiles().first());
+    if (!file.open(QIODevice::WriteOnly)) {
+        QMessageBox::warning(this, tr("Export Disassembly"),
+                             tr("Could not open the file for writing: %1").arg(file.errorString()));
+        return;
+    }
+    file.write(disassembly.toUtf8());
 }
 
 void DisassemblyContextMenu::addBreakpointTriggered() const
