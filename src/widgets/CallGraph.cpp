@@ -8,7 +8,7 @@
 
 CallGraphWidget::CallGraphWidget(MainWindow *main, Session *session, bool global)
     : MemoryDockWidget(MemoryWidgetType::CallGraph, main, session),
-      graphView(new CallGraphView(this, main, global)),
+      graphView(new CallGraphView(this, main, session, global)),
       global(global)
 {
     setObjectName(main ? main->getUniqueObjectName(getWidgetType()) : getWidgetType());
@@ -32,20 +32,21 @@ QString CallGraphWidget::getWidgetType() const
 
 void CallGraphWidget::onSeekChanged(RVA address)
 {
-    if (auto function = Core()->functionIn(address)) {
+    if (auto function = LOCK(session, { return rizin->functionIn(address); })) {
         graphView->showAddress(function->addr);
     }
 }
 
-CallGraphView::CallGraphView(CutterDockWidget *parent, MainWindow *main, bool global)
-    : SimpleTextGraphView(parent, main), global(global), refreshDeferrer(nullptr, this)
+CallGraphView::CallGraphView(CutterDockWidget *parent, MainWindow *main, Session *session,
+                             bool global)
+    : SimpleTextGraphView(parent, main, session), global(global), refreshDeferrer(nullptr, this)
 {
     enableAddresses(true);
     addressableItemContextMenu.toggleBreakpointAction(true);
     refreshDeferrer.registerFor(parent);
     connect(&refreshDeferrer, &RefreshDeferrer::refreshNow, this, &CallGraphView::refreshView);
-    Session()->connect(&Session::refreshAll, this, &SimpleTextGraphView::refreshView);
-    Session()->connect(&RizinWrapper::functionRenamed, this, &CallGraphView::refreshView);
+    session->connect(&Session::refreshAll, this, &SimpleTextGraphView::refreshView);
+    session->connect(&RizinWrapper::functionRenamed, this, &CallGraphView::refreshView);
 }
 
 void CallGraphView::showExportDialog()
@@ -88,9 +89,9 @@ void CallGraphView::loadCurrentGraph()
     blockContent.clear();
     blocks.clear();
 
-    const ut64 from = Core()->getConfigi("graph.from");
-    const ut64 to = Core()->getConfigi("graph.to");
-    const bool usenames = Core()->getConfigb("graph.json.usenames");
+    const ut64 from = LOCK(session, { return rizin->getConfigi("graph.from"); });
+    const ut64 to = LOCK(session, { return rizin->getConfigi("graph.to"); });
+    const bool usenames = LOCK(session, { return rizin->getConfigb("graph.json.usenames"); });
 
     auto edges = std::unordered_set<ut64> {};
     auto addFunction = [&](const RzAnalysisFunction *fcn) {
@@ -113,7 +114,7 @@ void CallGraphView::loadCurrentGraph()
         addBlock(std::move(block), name, fcn->addr);
     };
 
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     if (global) {
         for (const auto &fcn :
@@ -124,7 +125,7 @@ void CallGraphView::loadCurrentGraph()
             addFunction(fcn);
         }
     } else {
-        const auto &fcn = Core()->functionIn(address);
+        const auto &fcn = rizin->functionIn(address);
         if (fcn) {
             addFunction(fcn);
         }
@@ -136,7 +137,7 @@ void CallGraphView::loadCurrentGraph()
         }
         GraphLayout::GraphBlock block;
         block.entry = x;
-        const QString flagName = Core()->flagAt(x);
+        const QString flagName = rizin->flagAt(x);
         const QString name = usenames
                 ? (!flagName.isEmpty() ? flagName : QString("unk.%0").arg(rzAddressString(x)))
                 : rzAddressString(x);

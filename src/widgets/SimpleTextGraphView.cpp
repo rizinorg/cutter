@@ -22,10 +22,10 @@
 
 #include <cmath>
 
-SimpleTextGraphView::SimpleTextGraphView(QWidget *parent, MainWindow *mainWindow)
-    : CutterGraphView(parent),
+SimpleTextGraphView::SimpleTextGraphView(QWidget *parent, MainWindow *mainWindow, Session *session)
+    : CutterGraphView(parent, session),
       contextMenu(new QMenu(this)),
-      addressableItemContextMenu(this, mainWindow),
+      addressableItemContextMenu(this, mainWindow, session),
       copyAction(tr("Copy"), this)
 {
     copyAction.setShortcut(QKeySequence::StandardKey::Copy);

@@ -37,7 +37,7 @@ class GenericRizinGraphView : public SimpleTextGraphView
 {
     Q_OBJECT
 public:
-    GenericRizinGraphView(RizinGraphWidget *parent, MainWindow *main);
+    GenericRizinGraphView(RizinGraphWidget *parent, MainWindow *main, Session *session);
     void setGraphCommand(QString cmd);
     void refreshView() override;
 

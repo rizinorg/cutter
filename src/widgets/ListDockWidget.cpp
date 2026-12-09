@@ -18,7 +18,7 @@ ListDockWidget::ListDockWidget(MainWindow *main, Session *session)
 
     qhelpers::setVerticalScrollMode(ui->treeView);
 
-    ui->treeView->setMainWindow(mainWindow);
+    ui->treeView->setMainWindow(mainWindow, session);
 }
 
 ListDockWidget::~ListDockWidget() {}

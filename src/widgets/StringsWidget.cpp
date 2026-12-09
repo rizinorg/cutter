@@ -191,7 +191,7 @@ StringsWidget::StringsWidget(MainWindow *main, Session *session)
 
     ui->stringsTreeView->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    ui->stringsTreeView->setMainWindow(main);
+    ui->stringsTreeView->setMainWindow(main, session);
     ui->stringsTreeView->setModel(static_cast<AddressableItemModelI *>(proxyModel));
     ui->stringsTreeView->sortByColumn(-1, Qt::AscendingOrder);
 

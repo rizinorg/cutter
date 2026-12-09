@@ -22,8 +22,8 @@ XrefsDialog::XrefsDialog(MainWindow *parent, bool hideXrefFrom)
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
 
-    ui->toTreeWidget->setMainWindow(parent);
-    ui->fromTreeWidget->setMainWindow(parent);
+    ui->toTreeWidget->setMainWindow(parent, Session());
+    ui->fromTreeWidget->setMainWindow(parent, Session());
 
     ui->toTreeWidget->setModel(static_cast<AddressableItemModelI *>(&toProxyModel));
     ui->fromTreeWidget->setModel(static_cast<AddressableItemModelI *>(&fromProxyModel));

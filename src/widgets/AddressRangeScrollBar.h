@@ -5,6 +5,8 @@
 
 #include <QScrollBar>
 
+class Session;
+
 /**
  * @brief Generic scrollbar class to be used by memory address based widgets (Disassembly, Hexdump
  * etc)
@@ -13,7 +15,7 @@ class AddressRangeScrollBar : public QScrollBar
 {
     Q_OBJECT
 public:
-    AddressRangeScrollBar(QWidget *parent = nullptr);
+    AddressRangeScrollBar(Session *session, QWidget *parent = nullptr);
     void refreshRange();
     void setPosition(RVA address);
     RVA address();
@@ -39,6 +41,7 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
 
 private:
+    Session *session;
     RVA beginOffset = 0, endOffset = RVA_INVALID;
     int accumScrollWheelDeltaY = 0;
 };

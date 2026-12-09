@@ -12,7 +12,7 @@ StackWidget::StackWidget(MainWindow *main, Session *session)
       ui(new Ui::StackWidget),
       menuText(this),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); })),
-      addressableItemContextMenu(this, main)
+      addressableItemContextMenu(this, main, session)
 {
     ui->setupUi(this);
 

@@ -34,7 +34,7 @@ void HeapDockWidget::onAllocatorSelected(int index)
 
     // change widget depending upon selected allocator
     if (index == Glibc) {
-        currentHeapWidget = new GlibcHeapWidget(main, this);
+        currentHeapWidget = new GlibcHeapWidget(main, session, this);
     }
     ui->verticalLayout->addWidget(currentHeapWidget);
 }

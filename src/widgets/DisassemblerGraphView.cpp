@@ -31,11 +31,11 @@
 namespace DisHlp = DisassemblyHelper;
 
 DisassemblerGraphView::DisassemblerGraphView(QWidget *parent, CutterSeekable *seekable,
-                                             MainWindow *mainWindow,
+                                             MainWindow *mainWindow, Session *session,
                                              const QList<QAction *> &additionalMenuActions)
-    : CutterGraphView(parent),
+    : CutterGraphView(parent, session),
       highlightToken(nullptr),
-      blockMenu(new DisassemblyContextMenu(this, mainWindow, Session())),
+      blockMenu(new DisassemblyContextMenu(this, mainWindow, session)),
       contextMenu(new QMenu(this)),
       seekable(seekable),
       actionUnhighlight(this),
@@ -48,19 +48,19 @@ DisassemblerGraphView::DisassemblerGraphView(QWidget *parent, CutterSeekable *se
     connect(Config(), &Configuration::colorsUpdated, this,
             &DisassemblerGraphView::setTooltipStylesheet);
 
-    Session()->connect(&Session::refreshAll, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&RizinWrapper::commentsChanged, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&RizinWrapper::functionRenamed, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&RizinWrapper::flagsChanged, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&RizinWrapper::globalVarsChanged, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&RizinWrapper::varsChanged, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&RizinWrapper::instructionChanged, this,
+    session->connect(&Session::refreshAll, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::commentsChanged, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::functionRenamed, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::flagsChanged, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::globalVarsChanged, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::varsChanged, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::instructionChanged, this,
                        &DisassemblerGraphView::refreshView);
-    Session()->connect(&RizinWrapper::breakpointsChanged, this,
+    session->connect(&RizinWrapper::breakpointsChanged, this,
                        &DisassemblerGraphView::refreshView);
-    Session()->connect(&RizinWrapper::functionsChanged, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&Session::asmOptionsChanged, this, &DisassemblerGraphView::refreshView);
-    Session()->connect(&Session::refreshCodeViews, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::functionsChanged, this, &DisassemblerGraphView::refreshView);
+    session->connect(&Session::asmOptionsChanged, this, &DisassemblerGraphView::refreshView);
+    session->connect(&Session::refreshCodeViews, this, &DisassemblerGraphView::refreshView);
 
     connectSeekChanged(false);
 
@@ -99,7 +99,7 @@ DisassemblerGraphView::DisassemblerGraphView(QWidget *parent, CutterSeekable *se
 
     highlightBB->setText(tr("Highlight block"));
     connect(highlightBB, &QAction::triggered, this, [this]() {
-        auto bbh = Session()->getBBHighlighter();
+        auto bbh = session->getBBHighlighter();
         const RVA currBlockEntry = blockForAddress(this->seekable->getOffset())->entry;
 
         QColor background = disassemblyBackgroundColor;
@@ -117,7 +117,7 @@ DisassemblerGraphView::DisassemblerGraphView(QWidget *parent, CutterSeekable *se
 
     actionUnhighlight.setText(tr("Unhighlight block"));
     connect(&actionUnhighlight, &QAction::triggered, this, [this]() {
-        auto bbh = Session()->getBBHighlighter();
+        auto bbh = session->getBBHighlighter();
         bbh->clear(blockForAddress(this->seekable->getOffset())->entry);
         emit Config()->colorsUpdated();
     });
@@ -176,7 +176,7 @@ void DisassemblerGraphView::refreshView()
 {
     CutterGraphView::refreshView();
     loadCurrentGraph();
-    breakpoints = Core()->getBreakpointsAddresses();
+    breakpoints = LOCK(session, { return rizin->getBreakpointsAddresses(); });
     emit viewRefreshed();
 }
 
@@ -196,7 +196,7 @@ void DisassemblerGraphView::loadCurrentGraph()
         highlightToken = nullptr;
     }
 
-    const RzAnalysisFunction *fcn = Core()->functionIn(seekable->getOffset());
+    const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionIn(seekable->getOffset()); });
 
     windowTitle = tr("Graph");
     if (fcn && RZ_STR_ISNOTEMPTY(fcn->name)) {
@@ -223,7 +223,7 @@ void DisassemblerGraphView::loadCurrentGraph()
         emptyText->setVisible(false);
     }
     // Refresh global "empty graph" variable so other widget know there is nothing to show here
-    Session()->setGraphEmpty(emptyGraph);
+    session->setGraphEmpty(emptyGraph);
     setEntry(fcn ? fcn->addr : RVA_INVALID);
 
     if (!fcn) {
@@ -266,7 +266,7 @@ void DisassemblerGraphView::loadCurrentGraph()
             }
         }
 
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         const std::unique_ptr<ut8[]> buf { new ut8[bbi->size] };
         if (!buf) {
@@ -305,7 +305,7 @@ void DisassemblerGraphView::loadCurrentGraph()
             }
 
             QTextDocument textDoc;
-            textDoc.setHtml(Core()->ansiEscapeToHtml(op->text));
+            textDoc.setHtml(rizin->ansiEscapeToHtml(op->text));
 
             instr.plainText = textDoc.toPlainText();
 
@@ -314,7 +314,7 @@ void DisassemblerGraphView::loadCurrentGraph()
 
             bool cropped;
             const int blockLength = Config()->getGraphBlockMaxChars()
-                    + Core()->getConfigb("asm.bytes") * 24 + Core()->getConfigb("asm.emu") * 10;
+                    + rizin->getConfigb("asm.bytes") * 24 + rizin->getConfigb("asm.emu") * 10;
             instr.text = Text(RichTextPainter::cropped(richText, blockLength, "...", &cropped));
             if (cropped) {
                 instr.fullText = richText;
@@ -392,7 +392,7 @@ void DisassemblerGraphView::drawBlock(QPainter &p, GraphView::GraphBlock &block,
 
     // Figure out if the current block is selected
     const RVA addr = seekable->getOffset();
-    const RVA pcAddr = Core()->getProgramCounterValue();
+    const RVA pcAddr = LOCK(session, { return rizin->getProgramCounterValue(); });
     for (const Instr &instr : db.instrs) {
         if (instr.contains(addr) && interactive) {
             blockSelected = true;
@@ -421,7 +421,7 @@ void DisassemblerGraphView::drawBlock(QPainter &p, GraphView::GraphBlock &block,
 
     // Draw basic block background
     p.drawRect(blockRect);
-    auto bb = Session()->getBBHighlighter()->getBasicBlock(block.entry);
+    auto bb = session->getBBHighlighter()->getBasicBlock(block.entry);
     if (bb) {
         const QColor color(bb->color);
         p.setBrush(color);
@@ -447,7 +447,7 @@ void DisassemblerGraphView::drawBlock(QPainter &p, GraphView::GraphBlock &block,
         y += charHeight;
     }
 
-    auto bih = Session()->getBIHighlighter();
+    auto bih = session->getBIHighlighter();
     const QColor selectionColor = ConfigColor("wordHighlight");
 
     for (const Instr &instr : db.instrs) {
@@ -456,7 +456,7 @@ void DisassemblerGraphView::drawBlock(QPainter &p, GraphView::GraphBlock &block,
                                       int(instr.text.lines.size()) * charHeight);
 
         QColor instrColor;
-        if (Core()->isBreakpoint(breakpoints, instr.addr)) {
+        if (LOCK(session, { return rizin->isBreakpoint(breakpoints, instr.addr); })) {
             instrColor = ConfigColor("gui.breakpoint_background");
         } else if (instr.addr == pcAddr) {
             instrColor = pcSelectionColor;
@@ -924,9 +924,9 @@ void DisassemblerGraphView::blockContextMenuRequested(GraphView::GraphBlock &blo
                                                       QContextMenuEvent *event, QPoint /*pos*/)
 {
     const RVA offset = this->seekable->getOffset();
-    actionUnhighlight.setVisible(Session()->getBBHighlighter()->getBasicBlock(block.entry));
+    actionUnhighlight.setVisible(session->getBBHighlighter()->getBasicBlock(block.entry));
     actionUnhighlightInstruction.setVisible(
-            Session()->getBIHighlighter()->getBasicInstruction(offset));
+            session->getBIHighlighter()->getBasicInstruction(offset));
     event->accept();
     blockMenu->exec(event->globalPos());
 }
@@ -957,7 +957,7 @@ void DisassemblerGraphView::showExportDialog()
     }
 
     QString defaultName = "graph";
-    if (auto f = Core()->functionIn(currentFcnAddr)) {
+    if (auto f = LOCK(session, { return rizin->functionIn(currentFcnAddr); })) {
         QString functionName = f->name;
         // don't confuse image type guessing and make c++ names somewhat usable
         functionName.replace(QRegularExpression("[.:]"), "_");
@@ -996,7 +996,7 @@ void DisassemblerGraphView::blockDoubleClicked(GraphView::GraphBlock &block, QMo
     const DisHlp::TargetAction ta = DisHlp::resolveTarget(ctx, DisHlp::TargetFilter::Standard);
     switch (ta.type) {
     case DisHlp::TargetType::TypeName:
-        Session()->showTypeInTypesWidget(ctx.word);
+        session->showTypeInTypesWidget(ctx.word);
         break;
     case DisHlp::TargetType::XRefComment:
     case DisHlp::TargetType::VariableXRef:
@@ -1055,7 +1055,7 @@ void DisassemblerGraphView::onActionHighlightBITriggered()
         return;
     }
 
-    auto bih = Session()->getBIHighlighter();
+    auto bih = session->getBIHighlighter();
     QColor background = ConfigColor("linehl");
     if (auto currentColor = bih->getBasicInstruction(offset)) {
         background = currentColor->color;
@@ -1078,7 +1078,7 @@ void DisassemblerGraphView::onActionUnhighlightBITriggered()
         return;
     }
 
-    auto bih = Session()->getBIHighlighter();
+    auto bih = session->getBIHighlighter();
     bih->clear(instr->addr, instr->size);
     Config()->colorsUpdated();
 }

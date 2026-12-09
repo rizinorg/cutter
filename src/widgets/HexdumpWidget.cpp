@@ -21,6 +21,16 @@ HexdumpWidget::HexdumpWidget(MainWindow *main, Session *session)
 {
     ui->setupUi(this);
 
+    // created here instead of in the .ui file, because it needs the session
+    hexTextView = new HexWidget(session, this);
+    hexTextView->setObjectName("hexTextView");
+    QSizePolicy hexPolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    hexPolicy.setHorizontalStretch(1);
+    hexTextView->setSizePolicy(hexPolicy);
+    hexTextView->setFrameShape(QFrame::NoFrame);
+    hexTextView->setWidgetResizable(true);
+    ui->splitter->insertWidget(0, hexTextView);
+
     setObjectName(main ? main->getUniqueObjectName(getWidgetType()) : getWidgetType());
     updateWindowTitle();
 
@@ -71,7 +81,7 @@ HexdumpWidget::HexdumpWidget(MainWindow *main, Session *session)
     refreshDeferrer = createReplacingRefreshDeferrer<RVA>(
             false, [this](const RVA *offset) { refresh(offset ? *offset : RVA_INVALID); });
 
-    this->ui->hexTextView->addAction(&syncAction);
+    hexTextView->addAction(&syncAction);
 
     connect(Config(), &Configuration::fontsUpdated, this, &HexdumpWidget::fontsUpdated);
     Session()->connect(&Session::refreshAll, this, [this]() { refresh(); });
@@ -81,17 +91,17 @@ HexdumpWidget::HexdumpWidget(MainWindow *main, Session *session)
     Session()->connect(&RizinWrapper::registersChanged, this, [this]() { refresh(); });
 
     connect(seekable, &CutterSeekable::seekableSeekChanged, this, &HexdumpWidget::onSeekChanged);
-    connect(ui->hexTextView, &HexWidget::positionChanged, this, [this](RVA addr) {
+    connect(hexTextView, &HexWidget::positionChanged, this, [this](RVA addr) {
         if (!sentSeek) {
             sentSeek = true;
             seekable->seek(addr);
             sentSeek = false;
         }
     });
-    connect(ui->hexTextView, &HexWidget::selectionChanged, this, &HexdumpWidget::selectionChanged);
+    connect(hexTextView, &HexWidget::selectionChanged, this, &HexdumpWidget::selectionChanged);
     connect(ui->hexSideTab2, &QTabWidget::currentChanged, this,
             &HexdumpWidget::refreshSelectionInfo);
-    ui->hexTextView->installEventFilter(this);
+    hexTextView->installEventFilter(this);
 
     initParsing();
     selectHexPreview();
@@ -144,9 +154,9 @@ void HexdumpWidget::refresh(RVA addr)
     }
     sentSeek = true;
     if (addr != RVA_INVALID) {
-        ui->hexTextView->seek(addr);
+        hexTextView->seek(addr);
     } else {
-        ui->hexTextView->refresh();
+        hexTextView->refresh();
         refreshSelectionInfo();
     }
     sentSeek = false;
@@ -196,12 +206,12 @@ void HexdumpWidget::setupFonts()
 {
     const QFont font = Config()->getFont();
     ui->hexDisasTextEdit->setFont(font);
-    ui->hexTextView->setMonospaceFont(font);
+    hexTextView->setMonospaceFont(font);
 }
 
 void HexdumpWidget::refreshSelectionInfo()
 {
-    selectionChanged(ui->hexTextView->getSelection());
+    selectionChanged(hexTextView->getSelection());
 }
 
 void HexdumpWidget::fontsUpdated()
@@ -341,7 +351,7 @@ void HexdumpWidget::resizeEvent(QResizeEvent *event)
 
 QWidget *HexdumpWidget::widgetToFocusOnRaise()
 {
-    return ui->hexTextView;
+    return hexTextView;
 }
 
 void HexdumpWidget::onCopyMD5Clicked()

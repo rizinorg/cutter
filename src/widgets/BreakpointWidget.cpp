@@ -191,7 +191,7 @@ BreakpointWidget::BreakpointWidget(MainWindow *main, Session *session)
 {
     ui->setupUi(this);
 
-    ui->breakpointTreeView->setMainWindow(mainWindow);
+    ui->breakpointTreeView->setMainWindow(mainWindow, session);
 
     ui->breakpointTreeView->setModel(static_cast<AddressableItemModelI *>(breakpointProxyModel));
     ui->breakpointTreeView->sortByColumn(BreakpointModel::AddrColumn, Qt::AscendingOrder);

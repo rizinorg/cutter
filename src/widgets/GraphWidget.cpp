@@ -22,7 +22,7 @@ GraphWidget::GraphWidget(MainWindow *main, Session *session)
     header->setReadOnly(true);
     layout->addWidget(header);
 
-    graphView = new DisassemblerGraphView(layoutWidget, seekable, main, { &syncAction });
+    graphView = new DisassemblerGraphView(layoutWidget, seekable, main, session, { &syncAction });
     layout->addWidget(graphView);
 
     // Title needs to get set after graphView is defined

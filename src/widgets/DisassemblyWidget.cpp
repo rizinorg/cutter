@@ -1225,7 +1225,7 @@ void DisassemblyWidget::setupColors()
 
 DisassemblyScrollArea::DisassemblyScrollArea(QWidget *parent)
     : QAbstractScrollArea(parent),
-      vScrollBar(new AddressRangeScrollBar(this)),
+      vScrollBar(new AddressRangeScrollBar(session, this)),
       accumScrollWheelDeltaY(0)
 {
 

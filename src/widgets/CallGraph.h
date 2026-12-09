@@ -13,7 +13,7 @@ class CallGraphView : public SimpleTextGraphView
 {
     Q_OBJECT
 public:
-    CallGraphView(CutterDockWidget *parent, MainWindow *main, bool global);
+    CallGraphView(CutterDockWidget *parent, MainWindow *main, Session *session, bool global);
     void showExportDialog() override;
     void showAddress(RVA address);
     void refreshView() override;

@@ -152,7 +152,7 @@ private:
 class MemoryData : public AbstractData
 {
 public:
-    MemoryData() = default;
+    explicit MemoryData(Session *session) : session(session) {}
     ~MemoryData() override = default;
     static constexpr size_t blockSize = 4096;
 
@@ -172,7 +172,7 @@ public:
         mBlocks.clear();
         uint64_t addr = alignedAddr;
         for (ut64 i = 0; i < len / blockSize; ++i, addr += blockSize) {
-            mBlocks.append(Core()->ioRead(addr, blockSize));
+            mBlocks.append(LOCK(session, { return rizin->ioRead(addr, blockSize); }));
         }
     }
 
@@ -231,17 +231,20 @@ public:
 
     bool write(const uint8_t *in, uint64_t adr, size_t len) override
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_at(core, adr, in, len);
         writeToCache(in, adr, len);
-        emit Core()->instructionChanged(adr);
+        emit rizin->instructionChanged(adr);
         return true;
     }
 
     uint64_t maxIndex() override { return std::numeric_limits<uint64_t>::max(); }
 
     uint64_t minIndex() override { return mFirstBlockAddr; }
+
+private:
+    Session *session;
 
 private:
     QVector<QByteArray> mBlocks;
@@ -326,7 +329,7 @@ class HexWidget : public QScrollArea
     Q_OBJECT
 
 public:
-    explicit HexWidget(QWidget *parent = nullptr);
+    explicit HexWidget(Session *session, QWidget *parent = nullptr);
     ~HexWidget() override = default;
 
     void setMonospaceFont(const QFont &font);
@@ -647,6 +650,7 @@ private:
     QTimer warningTimer;
 
     AddressRangeScrollBar *vScrollBar;
+    Session *session;
 };
 
 #endif // HEXWIDGET_H

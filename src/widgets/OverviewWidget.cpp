@@ -7,7 +7,7 @@
 
 OverviewWidget::OverviewWidget(MainWindow *main, Session *session)
     : CutterDockWidget(main, session),
-      graphView(new OverviewView(this)),
+      graphView(new OverviewView(this, session)),
       targetGraphWidget(nullptr),
       graphDataRefreshDeferrer(createRefreshDeferrer([this]() { updateGraphData(); }))
 {

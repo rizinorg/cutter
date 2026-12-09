@@ -250,7 +250,7 @@ SearchWidget::SearchWidget(MainWindow *main, Session *session)
     updateSearchBoundaries();
 
     ui->searchTreeView->setModel(static_cast<AddressableItemModelI *>(searchProxyModel));
-    ui->searchTreeView->setMainWindow(main);
+    ui->searchTreeView->setMainWindow(main, session);
     ui->searchTreeView->sortByColumn(SearchModel::OFFSET, Qt::AscendingOrder);
 
     setScrollMode();

@@ -8,11 +8,11 @@
 #include <dialogs/ArenaInfoDialog.h>
 #include <dialogs/GlibcHeapBinsDialog.h>
 
-GlibcHeapWidget::GlibcHeapWidget(MainWindow *main, QWidget *parent)
+GlibcHeapWidget::GlibcHeapWidget(MainWindow *main, Session *session, QWidget *parent)
     : QWidget(parent),
       ui(new Ui::GlibcHeapWidget),
-      addressableItemContextMenu(this, main),
-      main(main)
+      addressableItemContextMenu(this, main, session),
+      main(main), session(session)
 {
     ui->setupUi(this);
     viewHeap = ui->tableView;
@@ -29,8 +29,8 @@ GlibcHeapWidget::GlibcHeapWidget(MainWindow *main, QWidget *parent)
     chunkInfoAction = new QAction(tr("Detailed Chunk Info"), this);
     binInfoAction = new QAction(tr("Bins Info"), this);
 
-    Session()->connect(&Session::refreshAll, this, &GlibcHeapWidget::updateContents);
-    Session()->connect(&DebugController::debugTaskStateChanged, this,
+    session->connect(&Session::refreshAll, this, &GlibcHeapWidget::updateContents);
+    session->connect(&DebugController::debugTaskStateChanged, this,
                        &GlibcHeapWidget::updateContents);
     connect(viewHeap, &QAbstractItemView::doubleClicked, this, &GlibcHeapWidget::onDoubleClicked);
     connect<void (QComboBox::*)(int)>(arenaSelectorView, &QComboBox::currentIndexChanged, this,
@@ -58,7 +58,7 @@ GlibcHeapModel::GlibcHeapModel(QObject *parent) : QAbstractTableModel(parent) {}
 
 void GlibcHeapWidget::updateArenas()
 {
-    arenas = Core()->getArenas();
+    arenas = LOCK(session, { return rizin->getArenas(); });
 
     // store the currently selected arena's index
     int currentIndex = arenaSelectorView->currentIndex();
@@ -90,7 +90,7 @@ void GlibcHeapWidget::onArenaSelected(int index)
 
 void GlibcHeapWidget::updateContents()
 {
-    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->debug()->isDebugTaskInProgress()) {
+    if (!refreshDeferrer->attemptRefresh(nullptr) || session->debug()->isDebugTaskInProgress()) {
         return;
     }
 
@@ -113,7 +113,7 @@ void GlibcHeapModel::reload()
 {
     beginResetModel();
     values.clear();
-    values = Core()->getHeapChunks(arenaAddr);
+    values = LOCK(session, { return rizin->getHeapChunks(arenaAddr); });
     endResetModel();
 }
 
@@ -181,7 +181,7 @@ void GlibcHeapWidget::onDoubleClicked(const QModelIndex &index)
     const int column = index.column();
     if (column == GlibcHeapModel::OffsetColumn) {
         const QString item = index.data().toString();
-        Core()->seek(item);
+        LOCK(session, { rizin->seek(item); });
         main->showMemoryWidget(MemoryWidgetType::Hexdump);
     }
 }
@@ -196,7 +196,7 @@ void GlibcHeapWidget::onCurrentChanged(const QModelIndex &current, const QModelI
             currentIndex.sibling(currentIndex.row(), GlibcHeapModel::OffsetColumn)
                     .data()
                     .toString();
-    addressableItemContextMenu.setTarget(Core()->math(offsetString));
+    addressableItemContextMenu.setTarget(LOCK(session, { return rizin->math(offsetString); }));
 }
 
 void GlibcHeapWidget::viewChunkInfo()
@@ -210,7 +210,7 @@ void GlibcHeapWidget::viewChunkInfo()
                                    .data()
                                    .toString();
 
-    GlibcHeapInfoDialog heapInfoDialog(Core()->math(offsetString), status, this);
+    GlibcHeapInfoDialog heapInfoDialog(LOCK(session, { return rizin->math(offsetString); }), status, this);
     heapInfoDialog.exec();
 }
 

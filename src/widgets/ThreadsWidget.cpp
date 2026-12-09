@@ -110,7 +110,7 @@ ThreadsWidget::ThreadsWidget(MainWindow *main, Session *session)
       modelFilter(new QSortFilterProxyModel(this)),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); })),
       menuText(this),
-      addressableItemContextMenu(this, main)
+      addressableItemContextMenu(this, main, session)
 {
     ui->setupUi(this);
 

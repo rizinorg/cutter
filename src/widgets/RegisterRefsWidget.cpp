@@ -123,7 +123,7 @@ RegisterRefsWidget::RegisterRefsWidget(MainWindow *main, Session *session)
       registerRefModel(new RegisterRefModel(this)),
       registerRefProxyModel(new RegisterRefProxyModel(registerRefModel, this)),
       refreshDeferrer(createRefreshDeferrer([this]() { refreshRegisterRef(); })),
-      addressableItemContextMenu(this, main)
+      addressableItemContextMenu(this, main, session)
 {
     ui->setupUi(this);
 

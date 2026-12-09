@@ -12,6 +12,7 @@
 #include <memory>
 
 namespace Ui {
+class Session;
 class GlibcHeapWidget;
 }
 
@@ -43,7 +44,7 @@ class GlibcHeapWidget : public QWidget
     Q_OBJECT
 
 public:
-    explicit GlibcHeapWidget(MainWindow *main, QWidget *parent);
+    explicit GlibcHeapWidget(MainWindow *main, Session *session, QWidget *parent);
     ~GlibcHeapWidget();
 private slots:
     void updateContents();
@@ -68,6 +69,7 @@ private:
     AddressableItemContextMenu addressableItemContextMenu;
     RefreshDeferrer *refreshDeferrer {};
     MainWindow *main;
+    Session *session;
 };
 
 #endif // GLIBCHEAPWIDGET_H

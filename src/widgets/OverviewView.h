@@ -8,6 +8,8 @@
 #include <QRect>
 #include <QWidget>
 
+class Session;
+
 /**
  * @brief A "minimap" widget that displays a scaled-down version of the function graph
  */
@@ -23,7 +25,7 @@ signals:
     void mouseMoved();
 
 public:
-    OverviewView(QWidget *parent);
+    OverviewView(QWidget *parent, Session *session);
     ~OverviewView() override;
 
     /**
@@ -81,6 +83,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    Session *session;
     /**
      * @brief this will be handled in mouse events to move the rect properly
      * along with the mouse.
