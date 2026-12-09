@@ -156,15 +156,14 @@ public:
     ~MemoryData() override = default;
     static constexpr size_t blockSize = 4096;
 
-    void fetch(uint64_t address, int length) override
+    void fetch(uint64_t address, int length) override { fetch(address, length, nullptr); }
+
+    void fetch(uint64_t address, int length, const MemoryData *previous)
     {
         const uint64_t blockSize = 0x1000ULL;
         const uint64_t alignedAddr = address & ~(blockSize - 1);
         const int offset = address - alignedAddr;
         int len = (offset + length + (blockSize - 1)) & ~(blockSize - 1);
-
-        uint64_t oldFirstBlockAddr = mFirstBlockAddr;
-        QVector<QByteArray> oldBlocks = mBlocks;
 
         mFirstBlockAddr = alignedAddr;
         mLastValidAddr = length ? alignedAddr + len - 1 : 0;
@@ -175,10 +174,10 @@ public:
         mBlocks.clear();
         uint64_t addr = alignedAddr;
         for (ut64 i = 0; i < len / blockSize; ++i, addr += blockSize) {
-            if (!oldBlocks.isEmpty() && addr >= oldFirstBlockAddr) {
-                uint64_t oldIdx = (addr - oldFirstBlockAddr) / blockSize;
-                if (oldIdx < static_cast<uint64_t>(oldBlocks.size())) {
-                    mBlocks.append(oldBlocks[static_cast<int>(oldIdx)]);
+            if (previous && addr >= previous->mFirstBlockAddr) {
+                const uint64_t oldIdx = (addr - previous->mFirstBlockAddr) / blockSize;
+                if (oldIdx < static_cast<uint64_t>(previous->mBlocks.size())) {
+                    mBlocks.append(previous->mBlocks.at(static_cast<int>(oldIdx)));
                     continue;
                 }
             }
@@ -467,7 +466,7 @@ private:
      */
     RVA getLocationAddress();
 
-    void fetchData();
+    void fetchData(bool reuseBlocks = true);
     /**
      * @brief Convert mouse position to address.
      * @param point mouse position in widget
@@ -635,8 +634,8 @@ private:
     QList<QAction *> actionsWriteString;
     QList<QAction *> actionsWriteOther;
 
-    std::unique_ptr<AbstractData> oldData;
-    std::unique_ptr<AbstractData> data;
+    std::unique_ptr<MemoryData> oldData;
+    std::unique_ptr<MemoryData> data;
     IOModesController ioModesController;
 
     int editWordPos = 0;
