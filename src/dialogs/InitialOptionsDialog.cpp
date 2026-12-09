@@ -238,6 +238,7 @@ void InitialOptionsDialog::loadOptions(const InitialOptions &options)
     ui->analysisSlider->setValue(analysisLevel);
 
     shellcode = options.shellcode;
+    subBinIndex = options.subBinIndex;
 
     if (!options.forceBinPlugin.isEmpty()) {
         ui->formatComboBox->setCurrentText(options.forceBinPlugin);
@@ -276,9 +277,8 @@ void InitialOptionsDialog::loadOptions(const InitialOptions &options)
         ui->formatComboBox->setCurrentText(options.forceBinPlugin);
     }
 
-    if (!options.loadBinInfo) {
-        ui->binCheckBox->setChecked(false);
-    }
+    // the checkbox means "do not load bin information"
+    ui->binCheckBox->setChecked(!options.loadBinInfo);
 
     ui->writeCheckBox->setChecked(options.writeEnabled);
 
@@ -386,6 +386,7 @@ void InitialOptionsDialog::setupAndStartAnalysis()
     options.os = getSelectedOS();
     options.writeEnabled = ui->writeCheckBox->isChecked();
     options.loadBinInfo = !ui->binCheckBox->isChecked();
+    options.subBinIndex = options.loadBinInfo ? this->subBinIndex : -1;
     options.useVA = ui->vaCheckBox->isChecked();
     const QVariant forceBinPluginData = ui->formatComboBox->currentData();
     if (!forceBinPluginData.isNull()) {

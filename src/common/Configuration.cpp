@@ -218,6 +218,16 @@ int Configuration::getNewFileLastClicked()
     return s.value("newFileLastClicked").toInt();
 }
 
+QString Configuration::getLastSubBinary() const
+{
+    return s.value("subBinary.last").toString();
+}
+
+void Configuration::setLastSubBinary(const QString &key)
+{
+    s.setValue("subBinary.last", key);
+}
+
 void Configuration::resetAll()
 {
     // Don't reset all rizin vars, that currently breaks a bunch of stuff.
