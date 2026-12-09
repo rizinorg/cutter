@@ -170,8 +170,8 @@ bool ImportsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
  * Imports Widget
  */
 
-ImportsWidget::ImportsWidget(MainWindow *main)
-    : ListDockWidget(main),
+ImportsWidget::ImportsWidget(MainWindow *main, Session *session)
+    : ListDockWidget(main, session),
       importsModel(new ImportsModel(this)),
       importsProxyModel(new ImportsProxyModel(importsModel, this))
 {

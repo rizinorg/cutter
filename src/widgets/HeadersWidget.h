@@ -71,7 +71,7 @@ class HeadersWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit HeadersWidget(MainWindow *main);
+    explicit HeadersWidget(MainWindow *main, Session *session);
     ~HeadersWidget();
 
 private slots:

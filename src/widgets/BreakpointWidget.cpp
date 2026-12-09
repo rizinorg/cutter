@@ -182,8 +182,8 @@ BreakpointProxyModel::BreakpointProxyModel(BreakpointModel *sourceModel, QObject
     this->setSortRole(Qt::EditRole);
 }
 
-BreakpointWidget::BreakpointWidget(MainWindow *main)
-    : CutterDockWidget(main),
+BreakpointWidget::BreakpointWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::BreakpointWidget),
       breakpointModel(new BreakpointModel(this)),
       breakpointProxyModel(new BreakpointProxyModel(breakpointModel, this)),

@@ -58,7 +58,7 @@ class RizinGraphWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit RizinGraphWidget(MainWindow *main);
+    explicit RizinGraphWidget(MainWindow *main, Session *session);
     ~RizinGraphWidget();
 
 private:

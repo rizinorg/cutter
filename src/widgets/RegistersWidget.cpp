@@ -8,8 +8,8 @@
 #include <QLabel>
 #include <QLineEdit>
 
-RegistersWidget::RegistersWidget(MainWindow *main)
-    : CutterDockWidget(main),
+RegistersWidget::RegistersWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::RegistersWidget),
       addressContextMenu(this, main),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); }))

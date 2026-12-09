@@ -39,8 +39,8 @@ static const int invalidHistoryPos = -1;
 
 static const char *consoleWrapSettingsKey = "console.wrap";
 
-ConsoleWidget::ConsoleWidget(MainWindow *main)
-    : SearchableDockWidget(main),
+ConsoleWidget::ConsoleWidget(MainWindow *main, Session *session)
+    : SearchableDockWidget(main, session),
       ui(new Ui::ConsoleWidget),
       debugOutputEnabled(true),
       maxHistoryEntries(100),

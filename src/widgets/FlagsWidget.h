@@ -73,7 +73,7 @@ class FlagsWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit FlagsWidget(MainWindow *main);
+    explicit FlagsWidget(MainWindow *main, Session *session);
     ~FlagsWidget();
 
 private slots:

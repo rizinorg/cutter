@@ -5,8 +5,8 @@
 #include "core/MainWindow.h"
 #include "shortcuts/ShortcutManager.h"
 
-OverviewWidget::OverviewWidget(MainWindow *main)
-    : CutterDockWidget(main),
+OverviewWidget::OverviewWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       graphView(new OverviewView(this)),
       targetGraphWidget(nullptr),
       graphDataRefreshDeferrer(createRefreshDeferrer([this]() { updateGraphData(); }))

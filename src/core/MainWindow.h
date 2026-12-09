@@ -82,6 +82,16 @@ public:
      */
     void initUI();
 
+    /**
+     * @brief Returns this window's session.
+     *
+     * Only for plugins creating their docks in @ref CutterPlugin::setupInterface(), so that
+     * its signature doesn't have to change.
+     *
+     * Cutter's own code should pass the session explicitly instead.
+     */
+    Session *getSession() const { return session; }
+
     void openNewFile(InitialOptions &options, bool skipOptionsDialog = false);
     void displayNewFileDialog();
     /**
@@ -366,7 +376,7 @@ private:
      * @brief Map from a widget type (e.g. DisassemblyWidget::getWidgetType()) to the respective
      * contructor of the widget
      */
-    QMap<QString, std::function<CutterDockWidget *(MainWindow *)>> widgetTypeToConstructorMap;
+    QMap<QString, std::function<CutterDockWidget *(MainWindow *, Session *)>> widgetTypeToConstructorMap;
 
     MemoryDockWidget *lastSyncMemoryWidget = nullptr;
     MemoryDockWidget *lastMemoryWidget = nullptr;

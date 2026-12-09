@@ -16,8 +16,8 @@
 #include <QShortcut>
 #include <QTextDocumentFragment>
 
-HexdumpWidget::HexdumpWidget(MainWindow *main)
-    : MemoryDockWidget(MemoryWidgetType::Hexdump, main), ui(new Ui::HexdumpWidget)
+HexdumpWidget::HexdumpWidget(MainWindow *main, Session *session)
+    : MemoryDockWidget(MemoryWidgetType::Hexdump, main, session), ui(new Ui::HexdumpWidget)
 {
     ui->setupUi(this);
 

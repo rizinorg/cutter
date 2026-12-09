@@ -31,7 +31,7 @@ class DisassemblyWidget : public MemoryDockWidget
 {
     Q_OBJECT
 public:
-    explicit DisassemblyWidget(MainWindow *main);
+    explicit DisassemblyWidget(MainWindow *main, Session *session);
     QWidget *getTextWidget();
 
     static QString getWidgetType();

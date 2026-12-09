@@ -116,8 +116,8 @@ bool SymbolsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return false;
 }
 
-SymbolsWidget::SymbolsWidget(MainWindow *main)
-    : ListDockWidget(main),
+SymbolsWidget::SymbolsWidget(MainWindow *main, Session *session)
+    : ListDockWidget(main, session),
       symbolsModel(new SymbolsModel(this)),
       symbolsProxyModel(new SymbolsProxyModel(symbolsModel, this))
 {

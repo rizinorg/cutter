@@ -64,7 +64,7 @@ class VTablesWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit VTablesWidget(MainWindow *main);
+    explicit VTablesWidget(MainWindow *main, Session *session);
     ~VTablesWidget();
 
 private slots:

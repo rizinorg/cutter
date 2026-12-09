@@ -7,8 +7,8 @@
 #include "dialogs/EditInstructionDialog.h"
 #include "ui_StackWidget.h"
 
-StackWidget::StackWidget(MainWindow *main)
-    : CutterDockWidget(main),
+StackWidget::StackWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::StackWidget),
       menuText(this),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); })),

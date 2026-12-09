@@ -34,7 +34,7 @@ class CallGraphWidget : public MemoryDockWidget
     Q_OBJECT
 
 public:
-    explicit CallGraphWidget(MainWindow *main, bool global);
+    explicit CallGraphWidget(MainWindow *main, Session *session, bool global);
     ~CallGraphWidget();
 
     QString getWidgetType() const;

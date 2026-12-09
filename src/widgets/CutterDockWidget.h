@@ -6,6 +6,7 @@
 
 #include <QDockWidget>
 class MainWindow;
+class Session;
 
 /**
  * @brief QDockWidget wrapper for Cutter
@@ -21,7 +22,9 @@ public:
             "Action will be ignored. Use CutterDockWidget(MainWindow*, Session*) instead.")
     CutterDockWidget(MainWindow *parent, QAction *action);
 
+    CUTTER_DEPRECATED("Use CutterDockWidget(MainWindow*, Session*) instead.")
     explicit CutterDockWidget(MainWindow *parent);
+    CutterDockWidget(MainWindow *parent, Session *session);
     ~CutterDockWidget() override;
     bool eventFilter(QObject *object, QEvent *event) override;
     bool isVisibleToUser() const { return isVisibleToUserCurrent; }
@@ -122,6 +125,7 @@ protected:
     QString getDockNumber();
 
     MainWindow *mainWindow;
+    Session *session;
 
 private:
     bool isTransient = false;

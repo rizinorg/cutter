@@ -6,8 +6,8 @@
 #include <QJsonObject>
 #include <QJsonValue>
 
-CallGraphWidget::CallGraphWidget(MainWindow *main, bool global)
-    : MemoryDockWidget(MemoryWidgetType::CallGraph, main),
+CallGraphWidget::CallGraphWidget(MainWindow *main, Session *session, bool global)
+    : MemoryDockWidget(MemoryWidgetType::CallGraph, main, session),
       graphView(new CallGraphView(this, main, global)),
       global(global)
 {

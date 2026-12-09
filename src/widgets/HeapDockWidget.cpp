@@ -3,8 +3,8 @@
 #include "ui_HeapDockWidget.h"
 #include "widgets/GlibcHeapWidget.h"
 
-HeapDockWidget::HeapDockWidget(MainWindow *main)
-    : CutterDockWidget(main), ui(new Ui::HeapDockWidget), main(main)
+HeapDockWidget::HeapDockWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session), ui(new Ui::HeapDockWidget), main(main)
 {
     ui->setupUi(this);
 

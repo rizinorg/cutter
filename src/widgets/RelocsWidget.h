@@ -64,7 +64,7 @@ class RelocsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit RelocsWidget(MainWindow *main);
+    explicit RelocsWidget(MainWindow *main, Session *session);
     ~RelocsWidget();
 
 private slots:

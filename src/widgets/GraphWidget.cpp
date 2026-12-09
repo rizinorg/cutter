@@ -6,8 +6,8 @@
 
 #include <QVBoxLayout>
 
-GraphWidget::GraphWidget(MainWindow *main)
-    : MemoryDockWidget(MemoryWidgetType::Graph, main), header(new QLineEdit(this))
+GraphWidget::GraphWidget(MainWindow *main, Session *session)
+    : MemoryDockWidget(MemoryWidgetType::Graph, main, session), header(new QLineEdit(this))
 {
     setObjectName(main ? main->getUniqueObjectName(getWidgetType()) : getWidgetType());
 

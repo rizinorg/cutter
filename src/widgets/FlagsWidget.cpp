@@ -144,8 +144,8 @@ bool FlagsSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelIn
     return leftFlag->offset < rightFlag->offset;
 }
 
-FlagsWidget::FlagsWidget(MainWindow *main)
-    : CutterDockWidget(main),
+FlagsWidget::FlagsWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::FlagsWidget),
       main(main),
       flagsModel(new FlagsModel(this)),

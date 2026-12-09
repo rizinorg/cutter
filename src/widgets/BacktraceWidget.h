@@ -40,7 +40,7 @@ class BacktraceWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit BacktraceWidget(MainWindow *main);
+    explicit BacktraceWidget(MainWindow *main, Session *session);
     ~BacktraceWidget();
 
 private slots:

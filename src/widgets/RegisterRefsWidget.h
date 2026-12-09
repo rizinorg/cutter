@@ -78,7 +78,7 @@ class RegisterRefsWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit RegisterRefsWidget(MainWindow *main);
+    explicit RegisterRefsWidget(MainWindow *main, Session *session);
     ~RegisterRefsWidget();
 
 private slots:

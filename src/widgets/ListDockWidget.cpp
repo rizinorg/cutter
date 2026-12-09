@@ -9,8 +9,8 @@
 #include <QResizeEvent>
 #include <QShortcut>
 
-ListDockWidget::ListDockWidget(MainWindow *main)
-    : CutterDockWidget(main), ui(new Ui::ListDockWidget)
+ListDockWidget::ListDockWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session), ui(new Ui::ListDockWidget)
 {
     ui->setupUi(this);
 

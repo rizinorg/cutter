@@ -103,8 +103,8 @@ QVariant ThreadModel::headerData(int section, Qt::Orientation, int role) const
     }
 }
 
-ThreadsWidget::ThreadsWidget(MainWindow *main)
-    : CutterDockWidget(main),
+ThreadsWidget::ThreadsWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::ThreadsWidget),
       modelThreads(new ThreadModel(this)),
       modelFilter(new QSortFilterProxyModel(this)),

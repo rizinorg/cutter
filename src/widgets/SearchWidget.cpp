@@ -238,8 +238,8 @@ bool SearchSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelI
     return leftSearch.offset < rightSearch.offset;
 }
 
-SearchWidget::SearchWidget(MainWindow *main)
-    : CutterDockWidget(main),
+SearchWidget::SearchWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::SearchWidget),
       searchModel(new SearchModel(this)),
       searchProxyModel(new SearchSortFilterProxyModel(searchModel, this))

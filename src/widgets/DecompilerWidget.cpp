@@ -21,8 +21,8 @@
 #include <QTextBlockUserData>
 #include <QTextEdit>
 
-DecompilerWidget::DecompilerWidget(MainWindow *main)
-    : MemoryDockWidget(MemoryWidgetType::Decompiler, main),
+DecompilerWidget::DecompilerWidget(MainWindow *main, Session *session)
+    : MemoryDockWidget(MemoryWidgetType::Decompiler, main, session),
       mCtxMenu(new DecompilerContextMenu(this, main)),
       ui(new Ui::DecompilerWidget),
       refreshDeferrer(createRefreshDeferrer([this]() { doRefresh(); })),

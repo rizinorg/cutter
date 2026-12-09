@@ -169,8 +169,8 @@ bool StringsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return leftStr->vaddr < rightStr->vaddr;
 }
 
-StringsWidget::StringsWidget(MainWindow *main)
-    : CutterDockWidget(main),
+StringsWidget::StringsWidget(MainWindow *main, Session *session)
+    : CutterDockWidget(main, session),
       ui(new Ui::StringsWidget),
       model(new StringsModel(this)),
       proxyModel(new StringsProxyModel(model, this))

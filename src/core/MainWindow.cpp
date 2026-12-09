@@ -119,9 +119,9 @@
 #include "tools/basefind/BaseFindDialog.h"
 
 template<class T>
-T *getNewInstance(MainWindow *m)
+T *getNewInstance(MainWindow *m, Session *session)
 {
-    return new T(m);
+    return new T(m, session);
 }
 
 using namespace Cutter;
@@ -410,9 +410,9 @@ void MainWindow::initToolBar()
 void MainWindow::initDocks()
 {
     dockWidgets.reserve(20);
-    consoleDock = new ConsoleWidget(this);
+    consoleDock = new ConsoleWidget(this, session);
 
-    overviewDock = new OverviewWidget(this);
+    overviewDock = new OverviewWidget(this, session);
     overviewDock->hide();
     actionOverview = overviewDock->toggleViewAction();
     connect(overviewDock, &OverviewWidget::isAvailableChanged, this,
@@ -420,42 +420,42 @@ void MainWindow::initDocks()
     actionOverview->setEnabled(overviewDock->getIsAvailable());
     actionOverview->setChecked(overviewDock->getUserOpened());
 
-    dashboardDock = new Dashboard(this);
-    functionsDock = new FunctionsWidget(this);
-    typesDock = new TypesWidget(this);
-    searchDock = new SearchWidget(this);
-    commentsDock = new CommentsWidget(this);
-    stringsDock = new StringsWidget(this);
+    dashboardDock = new Dashboard(this, session);
+    functionsDock = new FunctionsWidget(this, session);
+    typesDock = new TypesWidget(this, session);
+    searchDock = new SearchWidget(this, session);
+    commentsDock = new CommentsWidget(this, session);
+    stringsDock = new StringsWidget(this, session);
 
-    const QList<CutterDockWidget *> debugDocks = { stackDock = new StackWidget(this),
-                                                   threadsDock = new ThreadsWidget(this),
-                                                   processesDock = new ProcessesWidget(this),
-                                                   backtraceDock = new BacktraceWidget(this),
-                                                   registersDock = new RegistersWidget(this),
-                                                   memoryMapDock = new MemoryMapWidget(this),
-                                                   breakpointDock = new BreakpointWidget(this),
-                                                   registerRefsDock = new RegisterRefsWidget(this),
-                                                   heapDock = new HeapDockWidget(this) };
+    const QList<CutterDockWidget *> debugDocks = { stackDock = new StackWidget(this, session),
+                                                   threadsDock = new ThreadsWidget(this, session),
+                                                   processesDock = new ProcessesWidget(this, session),
+                                                   backtraceDock = new BacktraceWidget(this, session),
+                                                   registersDock = new RegistersWidget(this, session),
+                                                   memoryMapDock = new MemoryMapWidget(this, session),
+                                                   breakpointDock = new BreakpointWidget(this, session),
+                                                   registerRefsDock = new RegisterRefsWidget(this, session),
+                                                   heapDock = new HeapDockWidget(this, session) };
 
     const QList<CutterDockWidget *> infoDocks = {
-        classesDock = new ClassesWidget(this),
-        entrypointDock = new EntrypointWidget(this),
-        exportsDock = new ExportsWidget(this),
-        flagsDock = new FlagsWidget(this),
-        headersDock = new HeadersWidget(this),
-        importsDock = new ImportsWidget(this),
-        relocsDock = new RelocsWidget(this),
-        resourcesDock = new ResourcesWidget(this),
-        sdbDock = new SdbWidget(this),
-        sectionsDock = new SectionsWidget(this),
-        segmentsDock = new SegmentsWidget(this),
-        symbolsDock = new SymbolsWidget(this),
-        globalsDock = new GlobalsWidget(this),
-        vTablesDock = new VTablesWidget(this),
-        flirtDock = new FlirtWidget(this),
-        rzGraphDock = new RizinGraphWidget(this),
-        callGraphDock = new CallGraphWidget(this, false),
-        globalCallGraphDock = new CallGraphWidget(this, true),
+        classesDock = new ClassesWidget(this, session),
+        entrypointDock = new EntrypointWidget(this, session),
+        exportsDock = new ExportsWidget(this, session),
+        flagsDock = new FlagsWidget(this, session),
+        headersDock = new HeadersWidget(this, session),
+        importsDock = new ImportsWidget(this, session),
+        relocsDock = new RelocsWidget(this, session),
+        resourcesDock = new ResourcesWidget(this, session),
+        sdbDock = new SdbWidget(this, session),
+        sectionsDock = new SectionsWidget(this, session),
+        segmentsDock = new SegmentsWidget(this, session),
+        symbolsDock = new SymbolsWidget(this, session),
+        globalsDock = new GlobalsWidget(this, session),
+        vTablesDock = new VTablesWidget(this, session),
+        flirtDock = new FlirtWidget(this, session),
+        rzGraphDock = new RizinGraphWidget(this, session),
+        callGraphDock = new CallGraphWidget(this, session, false),
+        globalCallGraphDock = new CallGraphWidget(this, session, true),
     };
 
     auto makeActionList = [this](const QList<CutterDockWidget *> &docks) {
@@ -512,25 +512,25 @@ void MainWindow::updateTasksIndicator()
 
 void MainWindow::addExtraGraph()
 {
-    auto *extraDock = new GraphWidget(this);
+    auto *extraDock = new GraphWidget(this, session);
     addExtraWidget(extraDock);
 }
 
 void MainWindow::addExtraHexdump()
 {
-    auto *extraDock = new HexdumpWidget(this);
+    auto *extraDock = new HexdumpWidget(this, session);
     addExtraWidget(extraDock);
 }
 
 void MainWindow::addExtraDisassembly()
 {
-    auto *extraDock = new DisassemblyWidget(this);
+    auto *extraDock = new DisassemblyWidget(this, session);
     addExtraWidget(extraDock);
 }
 
 void MainWindow::addExtraDecompiler()
 {
-    auto *extraDock = new DecompilerWidget(this);
+    auto *extraDock = new DecompilerWidget(this, session);
     addExtraWidget(extraDock);
 }
 
@@ -1216,22 +1216,22 @@ MemoryDockWidget *MainWindow::addNewMemoryWidget(MemoryWidgetType type, RVA addr
     MemoryDockWidget *memoryWidget = nullptr;
     switch (type) {
     case MemoryWidgetType::Graph:
-        memoryWidget = new GraphWidget(this);
+        memoryWidget = new GraphWidget(this, session);
         break;
     case MemoryWidgetType::Hexdump:
-        memoryWidget = new HexdumpWidget(this);
+        memoryWidget = new HexdumpWidget(this, session);
         break;
     case MemoryWidgetType::Disassembly:
-        memoryWidget = new DisassemblyWidget(this);
+        memoryWidget = new DisassemblyWidget(this, session);
         break;
     case MemoryWidgetType::Decompiler:
-        memoryWidget = new DecompilerWidget(this);
+        memoryWidget = new DecompilerWidget(this, session);
         break;
     case MemoryWidgetType::CallGraph:
-        memoryWidget = new CallGraphWidget(this, false);
+        memoryWidget = new CallGraphWidget(this, session, false);
         break;
     case MemoryWidgetType::GlobalCallGraph:
-        memoryWidget = new CallGraphWidget(this, true);
+        memoryWidget = new CallGraphWidget(this, session, true);
         break;
     }
     auto seekable = memoryWidget->getSeekable();
@@ -1557,7 +1557,7 @@ void MainWindow::setViewLayout(const CutterLayout &layout)
                          [&it](QDockWidget *w) { return w->objectName() == it; })) {
             auto className = it.split(';').at(0);
             if (widgetTypeToConstructorMap.contains(className)) {
-                auto widget = widgetTypeToConstructorMap[className](this);
+                auto widget = widgetTypeToConstructorMap[className](this, session);
                 widget->setObjectName(it);
                 addExtraWidget(widget);
             }
