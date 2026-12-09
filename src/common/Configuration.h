@@ -68,10 +68,6 @@ private:
     void loadMidnightStylesheet();
 
     /**
-     * @brief Applies the saved color theme to @a session
-     */
-    void applyColorTheme(Session *session);
-    /**
      * @brief Sets Cutter's colors from the given color theme
      */
     void loadCutterColors(const QString &theme);
@@ -96,6 +92,10 @@ public:
      * @see loadInitial()
      */
     void applyTo(Session *session);
+    /**
+     * @brief Applies the saved color theme to @p session
+     */
+    void applyColorTheme(Session *session);
 
     void resetAll();
 
@@ -436,6 +436,18 @@ signals:
     void itemCountOptionsChanged();
     void quickFilterOptionsChanged();
     void functionsOptionsChanged();
+    /**
+     * @brief The color theme changed, sessions should apply it with @ref applyColorTheme()
+     */
+    void colorThemeChanged();
+    /**
+     * @brief A rizin config variable changed, sessions should set it on their core
+     */
+    void rizinConfigChanged(const QString &key, const QVariant &value);
+    /**
+     * @brief The settings were reset, sessions should apply Cutter's rizin defaults and @ref applyTo()
+     */
+    void rizinSettingsReset();
 #ifdef CUTTER_ENABLE_KSYNTAXHIGHLIGHTING
     void kSyntaxHighlightingThemeChanged();
 #endif

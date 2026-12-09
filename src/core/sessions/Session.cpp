@@ -125,6 +125,21 @@ Session::Session(bool loadRizinPlugins, QObject *parent)
     // the saved configuration first, so the user's cutterrc can override it
     Config()->applyTo(this);
     loadCutterRC();
+
+    QObject::connect(Config(), &Configuration::colorThemeChanged, this,
+                     [this]() { Config()->applyColorTheme(this); });
+    QObject::connect(Config(), &Configuration::rizinConfigChanged, this,
+                     [this](const QString &key, const QVariant &value) {
+                         auto rizin = lock();
+                         rizin->setConfig(key, value);
+                     });
+    QObject::connect(Config(), &Configuration::rizinSettingsReset, this, [this]() {
+        {
+            auto rizin = lock();
+            rizin->setSettings();
+        }
+        Config()->applyTo(this);
+    });
 }
 
 Session::~Session()
