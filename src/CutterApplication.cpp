@@ -117,6 +117,7 @@ CutterApplication::CutterApplication(int &argc, char **argv) : QApplication(argc
 
     Core()->initialize(clOptions.enableRizinPlugins);
     Core()->setSettings();
+    Config()->applyTo(Session());
     Config()->loadInitial();
     Session()->loadCutterRC();
 

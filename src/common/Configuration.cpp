@@ -183,8 +183,7 @@ Configuration *Configuration::instance()
 void Configuration::loadInitial()
 {
     setInterfaceTheme(getInterfaceTheme());
-    setColorTheme(getColorTheme());
-    applySavedAsmOptions();
+    loadCutterColors(getColorTheme());
 
 #ifdef CUTTER_ENABLE_KSYNTAXHIGHLIGHTING
     kSyntaxHighlightingRepository = new KSyntaxHighlighting::Repository();
@@ -239,6 +238,7 @@ void Configuration::resetAll()
     settingsFile.remove();
     s.clear();
 
+    applyTo(Session());
     loadInitial();
     emit fontsUpdated();
 }
@@ -548,16 +548,25 @@ const QColor Configuration::getColor(const QString &name) const
 
 void Configuration::setColorTheme(const QString &theme)
 {
-    auto rizin = Session()->lock();
+    s.setValue("theme", theme);
+    applyColorTheme(Session());
+    loadCutterColors(theme);
+}
+
+void Configuration::applyColorTheme(Session *session)
+{
+    const QString theme = getColorTheme();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     if (theme == "default") {
         rz_cons_pal_init(core->cons->context);
-        s.setValue("theme", "default");
     } else {
         rz_core_theme_load(core, theme.toUtf8().constData());
-        s.setValue("theme", theme);
     }
+}
 
+void Configuration::loadCutterColors(const QString &theme)
+{
     const ColorThemeWorker::Theme colorTheme = ThemeWorker().getTheme(theme);
     for (auto it = colorTheme.constBegin(); it != colorTheme.constEnd(); it++) {
         setColor(it.key(), it.value());
@@ -593,10 +602,12 @@ void Configuration::resetToDefaultAsmOptions()
     }
 }
 
-void Configuration::applySavedAsmOptions()
+void Configuration::applyTo(Session *session)
 {
+    applyColorTheme(session);
+    auto rizin = session->lock();
     for (auto it = asmOptions.cbegin(); it != asmOptions.cend(); it++) {
-        Core()->setConfig(it.key(), s.value(it.key(), it.value()));
+        rizin->setConfig(it.key(), s.value(it.key(), it.value()));
     }
 }
 
