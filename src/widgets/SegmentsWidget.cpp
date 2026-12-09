@@ -137,8 +137,8 @@ bool SegmentsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     return false;
 }
 
-SegmentsWidget::SegmentsWidget(MainWindow *main, Session *session)
-    : ListDockWidget(main, session),
+SegmentsWidget::SegmentsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
       segmentsModel(new SegmentsModel(this)),
       proxyModel(new SegmentsProxyModel(segmentsModel, this))
 {

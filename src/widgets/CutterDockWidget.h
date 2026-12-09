@@ -24,7 +24,7 @@ public:
 
     CUTTER_DEPRECATED("Use CutterDockWidget(MainWindow*, Session*) instead.")
     explicit CutterDockWidget(MainWindow *parent);
-    CutterDockWidget(MainWindow *parent, Session *session);
+    CutterDockWidget(Session *session, MainWindow *parent);
     ~CutterDockWidget() override;
     bool eventFilter(QObject *object, QEvent *event) override;
     bool isVisibleToUser() const { return isVisibleToUserCurrent; }

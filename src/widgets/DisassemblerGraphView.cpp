@@ -30,12 +30,10 @@
 
 namespace DisHlp = DisassemblyHelper;
 
-DisassemblerGraphView::DisassemblerGraphView(QWidget *parent, CutterSeekable *seekable,
-                                             MainWindow *mainWindow, Session *session,
-                                             const QList<QAction *> &additionalMenuActions)
-    : CutterGraphView(parent, session),
+DisassemblerGraphView::DisassemblerGraphView(Session *session, QWidget *parent, CutterSeekable *seekable, MainWindow *mainWindow, const QList<QAction *> &additionalMenuActions)
+    : CutterGraphView(session, parent),
       highlightToken(nullptr),
-      blockMenu(new DisassemblyContextMenu(this, mainWindow, session)),
+      blockMenu(new DisassemblyContextMenu(session, this, mainWindow)),
       contextMenu(new QMenu(this)),
       seekable(seekable),
       actionUnhighlight(this),

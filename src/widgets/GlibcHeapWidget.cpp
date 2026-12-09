@@ -8,10 +8,10 @@
 #include <dialogs/ArenaInfoDialog.h>
 #include <dialogs/GlibcHeapBinsDialog.h>
 
-GlibcHeapWidget::GlibcHeapWidget(MainWindow *main, Session *session, QWidget *parent)
+GlibcHeapWidget::GlibcHeapWidget(Session *session, MainWindow *main, QWidget *parent)
     : QWidget(parent),
       ui(new Ui::GlibcHeapWidget),
-      addressableItemContextMenu(this, main, session),
+      addressableItemContextMenu(session, this, main),
       main(main), session(session)
 {
     ui->setupUi(this);

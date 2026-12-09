@@ -77,7 +77,7 @@ class MemoryMapWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit MemoryMapWidget(MainWindow *main, Session *session);
+    explicit MemoryMapWidget(Session *session, MainWindow *main);
     ~MemoryMapWidget();
 
 private slots:

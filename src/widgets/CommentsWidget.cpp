@@ -228,8 +228,8 @@ bool CommentsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     return false;
 }
 
-CommentsWidget::CommentsWidget(MainWindow *main, Session *session)
-    : ListDockWidget(main, session),
+CommentsWidget::CommentsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
       commentsModel(new CommentsModel(this)),
       commentsProxyModel(new CommentsProxyModel(commentsModel, this)),
       actionHorizontal(tr("Horizontal"), this),

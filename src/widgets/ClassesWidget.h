@@ -202,7 +202,7 @@ class ClassesWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit ClassesWidget(MainWindow *main, Session *session);
+    explicit ClassesWidget(Session *session, MainWindow *main);
     ~ClassesWidget();
 
 private slots:

@@ -129,8 +129,8 @@ bool VTableSortFilterProxyModel::filterAcceptsRow(int source_row,
     return false;
 }
 
-VTablesWidget::VTablesWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+VTablesWidget::VTablesWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::VTablesWidget),
       model(new VTableModel(this)),
       proxy(new VTableSortFilterProxyModel(model, this)),

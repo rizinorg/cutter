@@ -9,7 +9,7 @@
 #include <QShortcut>
 #include <QtCore>
 
-FlirtContextMenu::FlirtContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session)
+FlirtContextMenu::FlirtContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow)
     : QMenu(parent), mainWindow(mainWindow), session(session)
 {
     actionCopyLine = new QAction(tr("Copy Line"), this);

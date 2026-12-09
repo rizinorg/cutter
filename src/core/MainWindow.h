@@ -376,7 +376,7 @@ private:
      * @brief Map from a widget type (e.g. DisassemblyWidget::getWidgetType()) to the respective
      * contructor of the widget
      */
-    QMap<QString, std::function<CutterDockWidget *(MainWindow *, Session *)>> widgetTypeToConstructorMap;
+    QMap<QString, std::function<CutterDockWidget *(Session *, MainWindow *)>> widgetTypeToConstructorMap;
 
     MemoryDockWidget *lastSyncMemoryWidget = nullptr;
     MemoryDockWidget *lastMemoryWidget = nullptr;

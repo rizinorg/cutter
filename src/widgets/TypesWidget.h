@@ -76,7 +76,7 @@ class TypesWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit TypesWidget(MainWindow *main, Session *session);
+    explicit TypesWidget(Session *session, MainWindow *main);
     ~TypesWidget();
 
     /**

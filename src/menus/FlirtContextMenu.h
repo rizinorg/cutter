@@ -17,7 +17,7 @@ class CUTTER_EXPORT FlirtContextMenu : public QMenu
     Q_OBJECT
 
 public:
-    FlirtContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session);
+    FlirtContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow);
     ~FlirtContextMenu();
 
 public slots:

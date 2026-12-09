@@ -7,12 +7,12 @@
 #include "dialogs/EditInstructionDialog.h"
 #include "ui_StackWidget.h"
 
-StackWidget::StackWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+StackWidget::StackWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::StackWidget),
       menuText(this),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); })),
-      addressableItemContextMenu(this, main, session)
+      addressableItemContextMenu(session, this, main)
 {
     ui->setupUi(this);
 

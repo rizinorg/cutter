@@ -238,8 +238,8 @@ bool SearchSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelI
     return leftSearch.offset < rightSearch.offset;
 }
 
-SearchWidget::SearchWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+SearchWidget::SearchWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::SearchWidget),
       searchModel(new SearchModel(this)),
       searchProxyModel(new SearchSortFilterProxyModel(searchModel, this))
@@ -250,7 +250,7 @@ SearchWidget::SearchWidget(MainWindow *main, Session *session)
     updateSearchBoundaries();
 
     ui->searchTreeView->setModel(static_cast<AddressableItemModelI *>(searchProxyModel));
-    ui->searchTreeView->setMainWindow(main, session);
+    ui->searchTreeView->setMainWindow(session, main);
     ui->searchTreeView->sortByColumn(SearchModel::OFFSET, Qt::AscendingOrder);
 
     setScrollMode();

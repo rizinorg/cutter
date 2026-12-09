@@ -73,8 +73,8 @@ void BacktraceModel::setBacktraces(const QList<BacktraceDescription> &backtraces
     endResetModel();
 }
 
-BacktraceWidget::BacktraceWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+BacktraceWidget::BacktraceWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::BacktraceWidget),
       backtraceModel(new BacktraceModel(this)),
       backtraceView(new QTreeView(this))

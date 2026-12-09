@@ -118,12 +118,12 @@ bool FlirtProxyModel::lessThan(const QModelIndex &left, const QModelIndex &right
     return leftEntry.binName < rightEntry.binName;
 }
 
-FlirtWidget::FlirtWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+FlirtWidget::FlirtWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::FlirtWidget),
       model(new FlirtModel(this)),
       proxyModel(new FlirtProxyModel(model, this)),
-      blockMenu(new FlirtContextMenu(this, mainWindow, session))
+      blockMenu(new FlirtContextMenu(session, this, mainWindow))
 {
     ui->setupUi(this);
 

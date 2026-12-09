@@ -27,7 +27,7 @@ class CUTTER_EXPORT ListDockWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit ListDockWidget(MainWindow *main, Session *session);
+    explicit ListDockWidget(Session *session, MainWindow *main);
     ~ListDockWidget() override;
 
 protected:

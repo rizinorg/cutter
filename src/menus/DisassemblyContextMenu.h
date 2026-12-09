@@ -17,7 +17,7 @@ class CUTTER_EXPORT DisassemblyContextMenu : public QMenu
     Q_OBJECT
 
 public:
-    DisassemblyContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session);
+    DisassemblyContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow);
     ~DisassemblyContextMenu();
 
 signals:

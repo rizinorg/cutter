@@ -127,8 +127,8 @@ bool RelocsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &righ
     return false;
 }
 
-RelocsWidget::RelocsWidget(MainWindow *main, Session *session)
-    : ListDockWidget(main, session),
+RelocsWidget::RelocsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
       relocsModel(new RelocsModel(this)),
       relocsProxyModel(new RelocsProxyModel(relocsModel, this))
 {

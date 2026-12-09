@@ -46,11 +46,11 @@ public:
         this->connect(this->selectionModel(), &QItemSelectionModel::currentChanged, this,
                       &AddressableItemList<BaseListWidget>::onSelectedItemChanged);
     }
-    void setMainWindow(MainWindow *mainWindow, Session *session)
+    void setMainWindow(Session *session, MainWindow *mainWindow)
     {
         this->mainWindow = mainWindow;
         this->session = session;
-        setItemContextMenu(new AddressableItemContextMenu(this, mainWindow, session));
+        setItemContextMenu(new AddressableItemContextMenu(session, this, mainWindow));
         this->addActions(this->getItemContextMenu()->actions());
     }
 

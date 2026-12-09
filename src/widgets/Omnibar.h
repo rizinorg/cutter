@@ -35,7 +35,7 @@ class Omnibar : public QLineEdit
 {
     Q_OBJECT
 public:
-    explicit Omnibar(MainWindow *main, Session *session, QWidget *parent = nullptr);
+    explicit Omnibar(Session *session, MainWindow *main, QWidget *parent = nullptr);
 
     void refresh();
 

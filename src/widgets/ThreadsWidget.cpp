@@ -103,14 +103,14 @@ QVariant ThreadModel::headerData(int section, Qt::Orientation, int role) const
     }
 }
 
-ThreadsWidget::ThreadsWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+ThreadsWidget::ThreadsWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::ThreadsWidget),
       modelThreads(new ThreadModel(this)),
       modelFilter(new QSortFilterProxyModel(this)),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); })),
       menuText(this),
-      addressableItemContextMenu(this, main, session)
+      addressableItemContextMenu(session, this, main)
 {
     ui->setupUi(this);
 

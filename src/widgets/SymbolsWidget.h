@@ -64,7 +64,7 @@ class SymbolsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit SymbolsWidget(MainWindow *main, Session *session);
+    explicit SymbolsWidget(Session *session, MainWindow *main);
     ~SymbolsWidget();
 
 private slots:

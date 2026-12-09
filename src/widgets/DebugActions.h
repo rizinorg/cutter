@@ -15,7 +15,7 @@ class DebugActions : public QObject
     Q_OBJECT
 
 public:
-    explicit DebugActions(QToolBar *toolBar, MainWindow *main, Session *session);
+    explicit DebugActions(Session *session, QToolBar *toolBar, MainWindow *main);
 
     void addToToolBar(QToolBar *toolBar);
 

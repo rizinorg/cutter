@@ -30,7 +30,7 @@ class VisualNavbar : public QToolBar
     };
 
 public:
-    explicit VisualNavbar(MainWindow *main, Session *session, QWidget *parent = nullptr);
+    explicit VisualNavbar(Session *session, MainWindow *main, QWidget *parent = nullptr);
 
 public slots:
     void paintEvent(QPaintEvent *event) override;

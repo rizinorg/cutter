@@ -23,7 +23,7 @@
 #include <QShortcut>
 #include <QtCore>
 
-DisassemblyContextMenu::DisassemblyContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session)
+DisassemblyContextMenu::DisassemblyContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow)
     : QMenu(parent),
       offset(0),
       canCopy(false),

@@ -73,7 +73,7 @@ class GlobalsWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit GlobalsWidget(MainWindow *main, Session *session);
+    explicit GlobalsWidget(Session *session, MainWindow *main);
     ~GlobalsWidget();
 
 private slots:

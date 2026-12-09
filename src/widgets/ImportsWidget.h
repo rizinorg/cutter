@@ -105,7 +105,7 @@ class ImportsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit ImportsWidget(MainWindow *main, Session *session);
+    explicit ImportsWidget(Session *session, MainWindow *main);
     ~ImportsWidget();
 
 private slots:

@@ -30,7 +30,7 @@ const int legendTextYOffset = -5;
 const int legendItemSpacing = 30;
 }
 
-VisualNavbar::VisualNavbar(MainWindow *main, Session *session, QWidget *parent)
+VisualNavbar::VisualNavbar(Session *session, MainWindow *main, QWidget *parent)
     : QToolBar(main),
       graphicsView(new QGraphicsView),
       graphicsScene(new QGraphicsScene(this)),

@@ -20,7 +20,7 @@ const uint64_t bitmapExportWarningSize = 32 * 1024 * 1024;
 #    define GRAPH_GRID_DEBUG_MODES false
 #endif
 
-CutterGraphView::CutterGraphView(QWidget *parent, Session *session)
+CutterGraphView::CutterGraphView(Session *session, QWidget *parent)
     : GraphView(parent),
       session(session),
       mFontMetrics(nullptr),

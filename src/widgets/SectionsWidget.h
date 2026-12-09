@@ -84,7 +84,7 @@ class SectionsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit SectionsWidget(MainWindow *main, Session *session);
+    explicit SectionsWidget(Session *session, MainWindow *main);
     ~SectionsWidget();
 
 private slots:
