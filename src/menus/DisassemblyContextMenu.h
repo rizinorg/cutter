@@ -7,6 +7,7 @@
 #include <QMenu>
 
 class MainWindow;
+class Session;
 
 /**
  * @brief Context menu for @ref DisassemblyWidget and @ref DisassemblerGraphView
@@ -16,7 +17,7 @@ class CUTTER_EXPORT DisassemblyContextMenu : public QMenu
     Q_OBJECT
 
 public:
-    DisassemblyContextMenu(QWidget *parent, MainWindow *mainWindow);
+    DisassemblyContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session);
     ~DisassemblyContextMenu();
 
 signals:
@@ -84,6 +85,7 @@ private:
     bool canCopy;
     QString curHighlightedWord; // The current highlighted word
     MainWindow *mainWindow;
+    Session *session;
     IOModesController ioModesController;
 
     QList<QAction *> anonymousActions;

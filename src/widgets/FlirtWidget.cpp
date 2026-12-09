@@ -123,7 +123,7 @@ FlirtWidget::FlirtWidget(MainWindow *main, Session *session)
       ui(new Ui::FlirtWidget),
       model(new FlirtModel(this)),
       proxyModel(new FlirtProxyModel(model, this)),
-      blockMenu(new FlirtContextMenu(this, mainWindow))
+      blockMenu(new FlirtContextMenu(this, mainWindow, session))
 {
     ui->setupUi(this);
 

@@ -23,11 +23,11 @@
 #include <QShortcut>
 #include <QtCore>
 
-DisassemblyContextMenu::DisassemblyContextMenu(QWidget *parent, MainWindow *mainWindow)
+DisassemblyContextMenu::DisassemblyContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session)
     : QMenu(parent),
       offset(0),
       canCopy(false),
-      mainWindow(mainWindow),
+      mainWindow(mainWindow), session(session),
       ioModesController(this),
       actionEditInstruction(this),
       actionNopInstruction(this),
@@ -341,7 +341,7 @@ void DisassemblyContextMenu::addDebugMenu()
 
 QVector<DisassemblyContextMenu::ThingUsedHere> DisassemblyContextMenu::getThingUsedHere(RVA offset)
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     auto p = fromOwned(rz_core_analysis_name(core, offset), rz_core_analysis_name_free);
     if (!p) {
@@ -392,9 +392,9 @@ void DisassemblyContextMenu::setCurHighlightedWord(const QString &text)
 DisassemblyContextMenu::ThingUsedHere DisassemblyContextMenu::getThingAt(ut64 address)
 {
     ThingUsedHere tuh;
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
-    const RzAnalysisFunction *fcn = Core()->functionAt(address);
+    const RzAnalysisFunction *fcn = rizin->functionAt(address);
     const RzFlagItem *flag = rz_flag_get_i(core->flags, address);
 
     // We will lookup through existing rizin types to find something relevant
@@ -460,7 +460,7 @@ void DisassemblyContextMenu::buildRenameMenu(ThingUsedHere *tuh)
 void DisassemblyContextMenu::setupRenaming()
 {
     // We parse our highlighted word as an address
-    const ut64 selection = Core()->num(curHighlightedWord);
+    const ut64 selection = LOCK(session, { return rizin->num(curHighlightedWord); });
 
     // First, let's try to see if current line (offset) contains a local variable or a function
     ThingUsedHere *tuh = nullptr;
@@ -488,7 +488,7 @@ void DisassemblyContextMenu::setupRenaming()
         // offset, make sure we didn't want to select a local variable rather than the function
         // itself
         if (thingAt.type == ThingUsedHere::Type::Function) {
-            auto vars = Core()->getVariables(offset);
+            auto vars = LOCK(session, { return rizin->getVariables(offset); });
             for (const auto &v : std::as_const(vars)) {
                 if (v.name == curHighlightedWord) {
                     // This is a local variable
@@ -516,7 +516,7 @@ void DisassemblyContextMenu::setupRenaming()
 void DisassemblyContextMenu::aboutToShowSlot()
 {
     // check if set immediate base menu makes sense
-    auto cdb = Core()->getRzCoreDecodedBytesSingle(offset);
+    auto cdb = LOCK(session, { return rizin->getRzCoreDecodedBytesSingle(offset); });
 
     const bool immBase = cdb && (cdb->an_op.val || cdb->an_op.ptr);
     setBaseMenu->menuAction()->setVisible(immBase);
@@ -528,7 +528,7 @@ void DisassemblyContextMenu::aboutToShowSlot()
 
     if (cdb) {
         const CutterJson operands =
-                Core()->parseJson("opex", rz_structured_data_to_json(cdb->an_op.opex), nullptr);
+                LOCK(session, { return rizin->parseJson("opex", rz_structured_data_to_json(cdb->an_op.opex), nullptr); });
 
         // Loop through both the operands of the instruction
         for (const auto &operand : operands) {
@@ -551,7 +551,7 @@ void DisassemblyContextMenu::aboutToShowSlot()
         structureOffsetMenu->menuAction()->setVisible(true);
         structureOffsetMenu->clear();
 
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         const RzTypeDB *typedb = rz_analysis_get_type_db(core->analysis);
         RzList *typeoffs = rz_type_db_get_by_offset(typedb, memDisp);
@@ -575,10 +575,10 @@ void DisassemblyContextMenu::aboutToShowSlot()
     actionAnalyzeFunction.setVisible(true);
 
     // Show the option to remove a defined string only if a string is defined in this address
-    const QString stringDefinition = Core()->getMetaString(offset);
+    const QString stringDefinition = LOCK(session, { return rizin->getMetaString(offset); });
     actionSetAsStringRemove.setVisible(!stringDefinition.isEmpty());
 
-    const QString comment = Core()->getCommentAt(offset);
+    const QString comment = LOCK(session, { return rizin->getCommentAt(offset); });
 
     if (comment.isNull() || comment.isEmpty()) {
         actionDeleteComment.setVisible(false);
@@ -596,9 +596,9 @@ void DisassemblyContextMenu::aboutToShowSlot()
     setupRenaming();
 
     // Only show retype for local vars if in a function
-    const RzAnalysisFunction *inFcn = Core()->functionIn(offset);
+    const RzAnalysisFunction *inFcn = LOCK(session, { return rizin->functionIn(offset); });
     if (inFcn) {
-        auto vars = Core()->getVariables(offset);
+        auto vars = LOCK(session, { return rizin->getVariables(offset); });
         actionSetFunctionVarTypes.setVisible(!vars.empty());
         actionEditFunction.setVisible(true);
         actionEditFunction.setText(tr("Edit function \"%1\"").arg(inFcn->name));
@@ -619,12 +619,12 @@ void DisassemblyContextMenu::aboutToShowSlot()
     showInSubmenu.setMenu(mainWindow->createShowInMenu(this, offset));
 
     // Only show debug options if we are currently debugging
-    debugMenu->menuAction()->setVisible(Session()->debug()->isCurrentlyDebugging());
-    const bool hasBreakpoint = Core()->breakpointIndexAt(offset) > -1;
+    debugMenu->menuAction()->setVisible(session->debug()->isCurrentlyDebugging());
+    const bool hasBreakpoint = LOCK(session, { return rizin->breakpointIndexAt(offset); }) > -1;
     actionAddBreakpoint.setText(hasBreakpoint ? tr("Remove breakpoint") : tr("Add breakpoint"));
     actionAdvancedBreakpoint.setText(hasBreakpoint ? tr("Edit breakpoint")
                                                    : tr("Advanced breakpoint"));
-    const QString progCounterName = Core()->getRegisterName("PC").toUpper();
+    const QString progCounterName = LOCK(session, { return rizin->getRegisterName("PC"); }).toUpper();
     actionSetPC.setText("Set " + progCounterName + " here");
 
     if (pluginMenu) {
@@ -640,7 +640,7 @@ void DisassemblyContextMenu::aboutToShowSlot()
         actionXRefsForVariables.setText(tr("X-Refs for %1").arg(curHighlightedWord));
     }
 
-    actionEditInstruction.setEnabled(Core()->hasAssembler());
+    actionEditInstruction.setEnabled(LOCK(session, { return rizin->hasAssembler(); }));
 }
 
 void DisassemblyContextMenu::aboutToHideSlot()
@@ -656,8 +656,8 @@ void DisassemblyContextMenu::editInstructionTriggered()
     EditInstructionDialog e(EDIT_TEXT, parentForDialog());
     e.setWindowTitle(tr("Edit Instruction at %1").arg(rzAddressString(offset)));
 
-    const QString oldInstructionOpcode = Core()->getInstructionOpcode(offset);
-    const QString oldInstructionBytes = Core()->getInstructionBytes(offset);
+    const QString oldInstructionOpcode = LOCK(session, { return rizin->getInstructionOpcode(offset); });
+    const QString oldInstructionBytes = LOCK(session, { return rizin->getInstructionBytes(offset); });
 
     e.setInstruction(oldInstructionOpcode);
 
@@ -665,7 +665,7 @@ void DisassemblyContextMenu::editInstructionTriggered()
         const bool fillWithNops = e.needsNops();
         const QString userInstructionOpcode = e.getInstruction();
         if (userInstructionOpcode != oldInstructionOpcode) {
-            Core()->editInstruction(offset, userInstructionOpcode, fillWithNops);
+            LOCK(session, { rizin->editInstruction(offset, userInstructionOpcode, fillWithNops); });
         }
     }
 }
@@ -675,13 +675,13 @@ void DisassemblyContextMenu::nopInstructionTriggered()
     if (!ioModesController.prepareForWriting()) {
         return;
     }
-    Core()->nopInstruction(offset);
+    LOCK(session, { rizin->nopInstruction(offset); });
 }
 
 void DisassemblyContextMenu::showReverseJmpQuery()
 {
     actionJmpReverse.setVisible(false);
-    auto cdb = Core()->getRzCoreDecodedBytesSingle(offset);
+    auto cdb = LOCK(session, { return rizin->getRzCoreDecodedBytesSingle(offset); });
     if (!cdb) {
         return;
     }
@@ -695,7 +695,7 @@ void DisassemblyContextMenu::jmpReverseTriggered()
     if (!ioModesController.prepareForWriting()) {
         return;
     }
-    Core()->jmpReverse(offset);
+    LOCK(session, { rizin->jmpReverse(offset); });
 }
 
 void DisassemblyContextMenu::editBytesTriggered()
@@ -706,13 +706,13 @@ void DisassemblyContextMenu::editBytesTriggered()
     EditInstructionDialog e(EDIT_BYTES, parentForDialog());
     e.setWindowTitle(tr("Edit Bytes at %1").arg(rzAddressString(offset)));
 
-    const QString oldBytes = Core()->getInstructionBytes(offset);
+    const QString oldBytes = LOCK(session, { return rizin->getInstructionBytes(offset); });
     e.setInstruction(oldBytes);
 
     if (e.exec()) {
         const QString bytes = e.getInstruction();
         if (bytes != oldBytes) {
-            Core()->editBytes(offset, bytes);
+            LOCK(session, { rizin->editBytes(offset, bytes); });
         }
     }
 }
@@ -731,7 +731,7 @@ void DisassemblyContextMenu::copyAddrTriggered() const
 void DisassemblyContextMenu::copyInstrBytesTriggered() const
 {
     QClipboard *clipboard = QApplication::clipboard();
-    clipboard->setText(Core()->getInstructionBytes(offset));
+    clipboard->setText(LOCK(session, { return rizin->getInstructionBytes(offset); }));
 }
 
 void DisassemblyContextMenu::exportDisassemblyTriggered()
@@ -763,14 +763,14 @@ void DisassemblyContextMenu::exportDisassemblyTriggered()
 
 void DisassemblyContextMenu::addBreakpointTriggered() const
 {
-    Core()->toggleBreakpoint(offset);
+    LOCK(session, { rizin->toggleBreakpoint(offset); });
 }
 
 void DisassemblyContextMenu::advancedBreakpointTriggered()
 {
-    const int index = Core()->breakpointIndexAt(offset);
+    const int index = LOCK(session, { return rizin->breakpointIndexAt(offset); });
     if (index >= 0) {
-        BreakpointsDialog::editBreakpoint(Core()->getBreakpointAt(offset), parentForDialog());
+        BreakpointsDialog::editBreakpoint(LOCK(session, { return rizin->getBreakpointAt(offset); }), parentForDialog());
     } else {
         BreakpointsDialog::createNewBreakpoint(offset, parentForDialog());
     }
@@ -778,13 +778,13 @@ void DisassemblyContextMenu::advancedBreakpointTriggered()
 
 void DisassemblyContextMenu::continueUntilTriggered() const
 {
-    Session()->debug()->continueUntilDebug(offset);
+    session->debug()->continueUntilDebug(offset);
 }
 
 void DisassemblyContextMenu::setPCTriggered() const
 {
-    const QString progCounterName = Core()->getRegisterName("PC");
-    Core()->setRegister(progCounterName, rzAddressString(offset).toUpper());
+    const QString progCounterName = LOCK(session, { return rizin->getRegisterName("PC"); });
+    LOCK(session, { rizin->setRegister(progCounterName, rzAddressString(offset).toUpper()); });
 }
 
 void DisassemblyContextMenu::addCommentTriggered()
@@ -795,7 +795,7 @@ void DisassemblyContextMenu::addCommentTriggered()
 void DisassemblyContextMenu::analyzeFunctionTriggered()
 {
     RVA flagOffset;
-    QString name = Core()->nearestFlag(offset, &flagOffset);
+    QString name = LOCK(session, { return rizin->nearestFlag(offset, &flagOffset); });
     if (name.isEmpty() || flagOffset != offset) {
         // Create a default name for the function
         QString pfx = Config()->getConfigString("analysis.fcnprefix");
@@ -820,7 +820,7 @@ void DisassemblyContextMenu::analyzeFunctionTriggered()
     const QString functionName = inputDialog.textValue().trimmed();
 
     if (!functionName.isEmpty()) {
-        Core()->createFunctionAt(offset, functionName);
+        LOCK(session, { rizin->createFunctionAt(offset, functionName); });
     }
 }
 
@@ -832,13 +832,13 @@ void DisassemblyContextMenu::renameTriggered()
                 this->mainWindow, tr("Rename function %2").arg(doRenameInfo.name),
                 tr("Function name:"), QLineEdit::Normal, doRenameInfo.name, &ok);
         if (ok && !newName.isEmpty()) {
-            Core()->renameFunction(doRenameInfo.addr, newName);
+            LOCK(session, { rizin->renameFunction(doRenameInfo.addr, newName); });
         }
     } else if (doRenameAction == RENAME_FLAG || doRenameAction == RENAME_ADD_FLAG) {
         FlagDialog dialog(doRenameInfo.addr, parentForDialog());
         ok = dialog.exec();
     } else if (doRenameAction == RENAME_LOCAL) {
-        const RzAnalysisFunction *fcn = Core()->functionIn(offset);
+        const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionIn(offset); });
         if (fcn) {
             EditVariablesDialog dialog(fcn->addr, curHighlightedWord, parentForDialog());
             if (!dialog.empty()) {
@@ -873,7 +873,7 @@ void DisassemblyContextMenu::globalVarTriggered()
 
 void DisassemblyContextMenu::setFunctionVarTypesTriggered()
 {
-    const RzAnalysisFunction *fcn = Core()->functionIn(offset);
+    const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionIn(offset); });
 
     if (!fcn) {
         QMessageBox::critical(this, tr("Re-type Local Variables"),
@@ -906,23 +906,23 @@ void DisassemblyContextMenu::xRefsForVariablesTriggered()
 
 void DisassemblyContextMenu::setToCodeTriggered() const
 {
-    Core()->setToCode(offset);
+    LOCK(session, { rizin->setToCode(offset); });
 }
 
 void DisassemblyContextMenu::setAsStringTriggered() const
 {
-    Core()->setAsString(offset);
+    LOCK(session, { rizin->setAsString(offset); });
 }
 
 void DisassemblyContextMenu::setAsStringRemoveTriggered() const
 {
-    Core()->removeString(offset);
+    LOCK(session, { rizin->removeString(offset); });
 }
 
 void DisassemblyContextMenu::setAsStringAdvancedTriggered()
 {
     EditStringDialog dialog(parentForDialog());
-    const int predictedStrSize = Core()->getString(offset).size();
+    const int predictedStrSize = LOCK(session, { return rizin->getString(offset); }).size();
     dialog.setStringSizeValue(predictedStrSize);
     dialog.setStringStartAddress(offset);
 
@@ -952,12 +952,12 @@ void DisassemblyContextMenu::setAsStringAdvancedTriggered()
         break;
     };
 
-    Core()->setAsString(strAddr, strSize, coreStringType);
+    LOCK(session, { rizin->setAsString(strAddr, strSize, coreStringType); });
 }
 
 void DisassemblyContextMenu::setToDataTriggered()
 {
-    int size = Core()->sizeofDataMeta(offset);
+    int size = LOCK(session, { return rizin->sizeofDataMeta(offset); });
     if (size > 8 || (size && (size & (size - 1)))) {
         return;
     }
@@ -980,27 +980,27 @@ void DisassemblyContextMenu::setToDataExTriggered()
 
 void DisassemblyContextMenu::structureOffsetMenuTriggered(QAction *action) const
 {
-    Core()->applyStructureOffset(action->data().toString(), offset);
+    LOCK(session, { rizin->applyStructureOffset(action->data().toString(), offset); });
 }
 
 void DisassemblyContextMenu::deleteCommentTriggered() const
 {
-    Core()->delComment(offset);
+    LOCK(session, { rizin->delComment(offset); });
 }
 
 void DisassemblyContextMenu::deleteFlagTriggered() const
 {
-    Core()->delFlag(offset);
+    LOCK(session, { rizin->delFlag(offset); });
 }
 
 void DisassemblyContextMenu::deleteFunctionTriggered() const
 {
-    Core()->delFunction(offset);
+    LOCK(session, { rizin->delFunction(offset); });
 }
 
 void DisassemblyContextMenu::editFunctionTriggered()
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     EditFunctionDialog dialog(parentForDialog());
     RzAnalysisFunction *fcn = rz_analysis_get_fcn_in(core->analysis, offset, 0);
@@ -1033,33 +1033,33 @@ void DisassemblyContextMenu::editFunctionTriggered()
             const QString newName = dialog.getNameText();
             rz_core_analysis_function_rename(core, fcn->addr, newName.toStdString().c_str());
             const QString newStartAddr = dialog.getStartAddrText();
-            fcn->addr = Core()->math(newStartAddr);
+            fcn->addr = rizin->math(newStartAddr);
             const QString newStackSize = dialog.getStackSizeText();
-            fcn->stack = int(Core()->math(newStackSize));
+            fcn->stack = int(rizin->math(newStackSize));
 
             const QByteArray newCC = dialog.getCallConSelected().toUtf8();
             if (!newCC.isEmpty()) {
                 rz_analysis_function_set_cc(core->analysis, fcn, newCC.constData());
             }
 
-            emit Core()->functionsChanged();
+            emit rizin->functionsChanged();
         }
     }
 }
 
 void DisassemblyContextMenu::setBase(const QString &base) const
 {
-    Core()->setImmediateBase(base, offset);
+    LOCK(session, { rizin->setImmediateBase(base, offset); });
 }
 
 void DisassemblyContextMenu::setBits(int bits) const
 {
-    Core()->setCurrentBits(bits, offset);
+    LOCK(session, { rizin->setCurrentBits(bits, offset); });
 }
 
 void DisassemblyContextMenu::setToData(int size, int repeat) const
 {
-    Core()->setToData(offset, size, repeat);
+    LOCK(session, { rizin->setToData(offset, size, repeat); });
 }
 
 template<typename SlotFunc>
@@ -1111,7 +1111,7 @@ void DisassemblyContextMenu::initShortcutAction(QAction *action, const QString &
 
 bool DisassemblyContextMenu::isHighlightedWordLocalVar()
 {
-    const QList<VariableDescription> variables = Core()->getVariables(offset);
+    const QList<VariableDescription> variables = LOCK(session, { return rizin->getVariables(offset); });
     for (const VariableDescription &var : variables) {
         if (var.name == curHighlightedWord) {
             return true;
