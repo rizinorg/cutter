@@ -1,6 +1,7 @@
 #include "SubBinarySelectorDialog.h"
 
 #include "common/Configuration.h"
+#include "common/Helpers.h"
 #include "ui_SubBinarySelectorDialog.h"
 
 #include <QApplication>
@@ -14,7 +15,7 @@
 
 namespace {
 
-enum Role { SubtitleRole = Qt::UserRole, SizeRole, ListIndexRole };
+enum Role : ut16 { SubtitleRole = Qt::UserRole, SizeRole, ListIndexRole };
 
 /**
  * @brief index (@ref Role::ListIndexRole) of the entry that opens the entire file
@@ -25,6 +26,19 @@ constexpr int entireFileIndex = -1;
  * @brief Saved by @ref Configuration::setLastSubBinary() when the entire file was picked
  */
 const QString entireFileKey = QStringLiteral("entire");
+
+/**
+ * @brief Human readable size, e.g. "1.5 MiB"
+ */
+QString formatSize(const QLocale &locale, qint64 bytes)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+    return locale.formattedDataSize(bytes);
+#else
+    Q_UNUSED(locale)
+    return qhelpers::formatByteCount(static_cast<ut64>(bytes));
+#endif
+}
 
 /**
  * @brief Name to show for a binary, the machine (e.g. arm64e) is more specific than the arch
@@ -94,7 +108,11 @@ public:
 
         const int textLeft = rect.left() + indicatorWidth + spacing;
         const QString size = index.data(SizeRole).toString();
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
         const int sizeWidth = QFontMetrics(detailFont).horizontalAdvance(size);
+#else
+        const int sizeWidth = QFontMetrics(detailFont).width(size);
+#endif
         const QRect titleRect(textLeft, rect.top(), rect.right() - textLeft - sizeWidth - spacing,
                               titleHeight);
         const QRect detailRect(textLeft, rect.top() + titleHeight, rect.right() - textLeft,
@@ -169,7 +187,7 @@ SubBinarySelectorDialog::SubBinarySelectorDialog(const QString &filename,
                               .arg(bin.arch)
                               .arg(bin.bits)
                               .arg(bin.bigEndian ? tr("big") : tr("little")));
-        item->setData(SizeRole, locale.formattedDataSize(static_cast<qint64>(bin.size)));
+        item->setData(SizeRole, formatSize(locale, static_cast<qint64>(bin.size)));
         item->setData(ListIndexRole, i);
         item->setToolTip(tr("Offset %1, %2 bytes")
                                  .arg(rzAddressString(bin.offset))
@@ -179,7 +197,7 @@ SubBinarySelectorDialog::SubBinarySelectorDialog(const QString &filename,
 
     auto *entireFile = new QListWidgetItem(tr("Entire file"));
     entireFile->setData(SubtitleRole, tr("raw bytes, no binary parsing"));
-    entireFile->setData(SizeRole, locale.formattedDataSize(QFileInfo(filename).size()));
+    entireFile->setData(SizeRole, formatSize(locale, QFileInfo(filename).size()));
     entireFile->setData(ListIndexRole, entireFileIndex);
     entireFile->setToolTip(tr("Open the whole container like `rizin -n`, with every binary's bytes "
                               "at their offset in the file"));
@@ -191,7 +209,7 @@ SubBinarySelectorDialog::SubBinarySelectorDialog(const QString &filename,
     if (lastKey == entireFileKey) {
         preselectedRow = subBinaries.size();
     } else {
-        auto preselected =
+        const auto preselected =
                 std::find_if(subBinaries.begin(), subBinaries.end(),
                              [&](const auto &bin) { return subBinaryKey(bin) == lastKey; });
         if (preselected != subBinaries.end()) {
