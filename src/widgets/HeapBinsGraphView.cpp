@@ -3,8 +3,9 @@
 #include <Configuration.h>
 #include <dialogs/GlibcHeapInfoDialog.h>
 
-HeapBinsGraphView::HeapBinsGraphView(QWidget *parent, RzHeapBin *bin, MainWindow *main)
-    : SimpleTextGraphView(parent, main), heapBin(bin), bits(Core()->getArchBits())
+HeapBinsGraphView::HeapBinsGraphView(QWidget *parent, RzHeapBin *bin, MainWindow *main,
+                                     Session *session)
+    : SimpleTextGraphView(parent, main, session), heapBin(bin), bits(LOCK(session, { return rizin->getArchBits(); }))
 {
     chunkInfoAction = new QAction(tr("Detailed Chunk Info"), this);
     addressableItemContextMenu.addAction(chunkInfoAction);
@@ -38,7 +39,7 @@ void HeapBinsGraphView::loadCurrentGraph()
     CutterRzListForeach (heapBin->chunks, iter, RzHeapChunkListItem, item) {
         GraphHeapChunk graphHeapChunk;
         graphHeapChunk.addr = item->addr;
-        RzHeapChunkSimple *chunkInfo = Core()->getHeapChunk(item->addr);
+        RzHeapChunkSimple *chunkInfo = LOCK(session, { return rizin->getHeapChunk(item->addr); });
         if (!chunkInfo) {
             break;
         }

@@ -156,7 +156,7 @@ FlagsWidget::FlagsWidget(MainWindow *main, Session *session)
     ui->quickFilterView->setLabelText(tr("Flagspace:"));
     connect(ui->quickFilterView, &ComboQuickFilterView::filterTextChanged, flagsProxyModel,
             &QSortFilterProxyModel::setFilterWildcard);
-    ui->flagsTreeView->setMainWindow(mainWindow);
+    ui->flagsTreeView->setMainWindow(mainWindow, session);
     ui->flagsTreeView->setModel(static_cast<AddressableItemModelI *>(flagsProxyModel));
     ui->flagsTreeView->sortByColumn(FlagsModel::OFFSET, Qt::AscendingOrder);
 

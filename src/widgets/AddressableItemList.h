@@ -46,10 +46,11 @@ public:
         this->connect(this->selectionModel(), &QItemSelectionModel::currentChanged, this,
                       &AddressableItemList<BaseListWidget>::onSelectedItemChanged);
     }
-    void setMainWindow(MainWindow *mainWindow)
+    void setMainWindow(MainWindow *mainWindow, Session *session)
     {
         this->mainWindow = mainWindow;
-        setItemContextMenu(new AddressableItemContextMenu(this, mainWindow, Session()));
+        this->session = session;
+        setItemContextMenu(new AddressableItemContextMenu(this, mainWindow, session));
         this->addActions(this->getItemContextMenu()->actions());
     }
 
@@ -95,7 +96,7 @@ protected:
         }
 
         auto offset = addressableModel->address(index);
-        Session()->seekAndShow(offset);
+        session->seekAndShow(offset);
     }
     virtual void onSelectedItemChanged(const QModelIndex &index) { updateMenuFromItem(index); }
     void updateMenuFromItem(const QModelIndex &index)
@@ -114,6 +115,7 @@ private:
     AddressableItemModelI *addressableModel = nullptr;
     AddressableItemContextMenu *itemContextMenu = nullptr;
     MainWindow *mainWindow = nullptr;
+    Session *session = nullptr;
 };
 
 /**

@@ -160,7 +160,7 @@ GlobalsWidget::GlobalsWidget(MainWindow *main, Session *session)
     // Set single select mode
     ui->treeView->setSelectionMode(QAbstractItemView::SingleSelection);
 
-    ui->treeView->setMainWindow(mainWindow);
+    ui->treeView->setMainWindow(mainWindow, session);
 
     // Setup up the model and the proxy model
 

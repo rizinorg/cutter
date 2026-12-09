@@ -43,6 +43,7 @@ protected:
 
 private:
     std::unique_ptr<Ui::HexdumpWidget> ui;
+    HexWidget *hexTextView;
 
     bool sentSeek = false;
 

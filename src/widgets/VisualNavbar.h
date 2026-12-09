@@ -9,6 +9,7 @@
 
 #include <rz_core.h>
 
+class Session;
 class MainWindow;
 class QGraphicsView;
 class QGraphicsItemGroup;
@@ -29,7 +30,7 @@ class VisualNavbar : public QToolBar
     };
 
 public:
-    explicit VisualNavbar(MainWindow *main, QWidget *parent = nullptr);
+    explicit VisualNavbar(MainWindow *main, Session *session, QWidget *parent = nullptr);
 
 public slots:
     void paintEvent(QPaintEvent *event) override;
@@ -51,6 +52,7 @@ private:
     QGraphicsRectItem *pcGraphicsItem;
     QGraphicsItemGroup *legendItem;
     MainWindow *main;
+    Session *session;
 
     UniquePtrC<RzCoreAnalysisStats, &rz_core_analysis_stats_free> stats;
     unsigned int statsWidth = 0;

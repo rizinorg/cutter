@@ -86,7 +86,7 @@ void GlibcHeapBinsDialog::setGraphView(int index)
         ui->horizontalLayout->removeWidget(graphView);
         delete graphView;
     }
-    graphView = new HeapBinsGraphView(this, binsModel->values[index], main);
+    graphView = new HeapBinsGraphView(this, binsModel->values[index], main, Session());
     ui->horizontalLayout->addWidget(graphView);
     graphView->refreshView();
 }

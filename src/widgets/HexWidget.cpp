@@ -35,7 +35,7 @@ constexpr int maxLineWidthBytes = 128 * 1024;
 constexpr int warningTimeMs = 500;
 }
 
-HexWidget::HexWidget(QWidget *parent)
+HexWidget::HexWidget(Session *session, QWidget *parent)
     : QScrollArea(parent),
       cursorEnabled(true),
       cursorOnAscii(false),
@@ -53,7 +53,8 @@ HexWidget::HexWidget(QWidget *parent)
       showExAddr(true),
       ioModesController(parent),
       warningTimer(this),
-      vScrollBar(new AddressRangeScrollBar(this))
+      vScrollBar(new AddressRangeScrollBar(session, this)),
+      session(session)
 {
     setMouseTracking(true);
     setFocusPolicy(Qt::FocusPolicy::StrongFocus);
@@ -154,7 +155,7 @@ HexWidget::HexWidget(QWidget *parent)
     actionAddFlag->setShortcutContext(Qt::ShortcutContext::WidgetWithChildrenShortcut);
     connect(actionAddFlag, &QAction::triggered, this, &HexWidget::onActionAddFlagTriggered);
     connect(this, &HexWidget::positionChanged, this, [this](RVA pos) {
-        const RzAnalysisFunction *fcn = Core()->functionAt(pos);
+        const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionAt(pos); });
         if (fcn) {
             actionAddFlag->setVisible(false);
         } else {
@@ -235,8 +236,8 @@ HexWidget::HexWidget(QWidget *parent)
 
     startAddress = 0ULL;
     cursor.address = 0ULL;
-    data.reset(new MemoryData());
-    oldData.reset(new MemoryData());
+    data.reset(new MemoryData(session));
+    oldData.reset(new MemoryData(session));
 
     fetchData();
     updateCursorMeta();
@@ -354,7 +355,7 @@ void HexWidget::updateCounts()
 {
     actionHexPairs->setEnabled(rowSizeBytes > 1 && itemByteLen == 1
                                && itemFormat == ItemFormat::ItemFormatHex);
-    actionHexPairs->setChecked(Core()->getConfigb("hex.pairs"));
+    actionHexPairs->setChecked(LOCK(session, { return rizin->getConfigb("hex.pairs"); }));
     if (actionHexPairs->isChecked() && actionHexPairs->isEnabled()) {
         itemGroupSize = 2;
     } else {
@@ -579,7 +580,7 @@ void HexWidget::mouseMoveEvent(QMouseEvent *event)
             infoText = metaData.replace(",", ", ");
         }
 
-        const auto marks = Core()->getMarksAt(mouseAddr);
+        const auto marks = LOCK(session, { return rizin->getMarksAt(mouseAddr); });
         for (const auto &mark : marks) {
             if (mark.realname.isEmpty()) {
                 continue;
@@ -1202,7 +1203,7 @@ void HexWidget::contextMenuEvent(QContextMenuEvent *event)
         actionCopyAddress->setDisabled(disable);
     };
 
-    const QString comment = Core()->getCommentAt(cursor.address);
+    const QString comment = LOCK(session, { return rizin->getCommentAt(cursor.address); });
 
     if (comment.isEmpty()) {
         actionDeleteComment->setVisible(false);
@@ -1212,7 +1213,7 @@ void HexWidget::contextMenuEvent(QContextMenuEvent *event)
         actionComment->setText(tr("Edit Comment"));
     }
 
-    const QString flag = Core()->flagAt(cursor.address, false);
+    const QString flag = LOCK(session, { return rizin->flagAt(cursor.address, false); });
     actionAddFlag->setData(flag);
 
     if (flag.isEmpty()) {
@@ -1248,7 +1249,7 @@ void HexWidget::contextMenuEvent(QContextMenuEvent *event)
     /* Marks */
     menu->addSeparator();
     menu->addAction(actionAddMark);
-    auto marks = Core()->getMarksAt(cursor.address);
+    auto marks = LOCK(session, { return rizin->getMarksAt(cursor.address); });
     if (!marks.empty()) {
         if (marks.size() == 1) {
             // Add direct actions if only one mark contains this address
@@ -1294,7 +1295,7 @@ void HexWidget::onCursorBlinked()
 void HexWidget::onHexPairsModeEnabled(bool enable)
 {
     // Sync configuration
-    Core()->setConfig("hex.pairs", enable);
+    LOCK(session, { rizin->setConfig("hex.pairs", enable); });
     if (enable) {
         setItemGroupSize(2);
     } else {
@@ -1309,8 +1310,8 @@ void HexWidget::copy()
     }
 
     auto x = cursorOnAscii
-            ? Core()->getString(selection.start(), selection.size(), RZ_STRING_ENC_8BIT, true)
-            : Core()->ioRead(selection.start(), (int)selection.size()).toHex();
+            ? LOCK(session, { return rizin->getString(selection.start(), selection.size(), RZ_STRING_ENC_8BIT, true); })
+            : LOCK(session, { return rizin->ioRead(selection.start(), (int)selection.size()); }).toHex();
     QApplication::clipboard()->setText(x);
 }
 
@@ -1333,7 +1334,7 @@ void HexWidget::onActionAddCommentTriggered()
 void HexWidget::onActionDeleteCommentTriggered()
 {
     const uint64_t addr = cursor.address;
-    Core()->delComment(addr);
+    LOCK(session, { rizin->delComment(addr); });
     refresh();
 }
 
@@ -1369,7 +1370,7 @@ void HexWidget::onActionAddMarkTriggered()
 
 void HexWidget::onActionDeleteMarkTriggered(const QString &name)
 {
-    Core()->delMark(name);
+    LOCK(session, { rizin->delMark(name); });
     refresh();
 }
 
@@ -1407,7 +1408,7 @@ void HexWidget::wWriteString()
         return;
     }
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_string_at(core, getLocationAddress(), str.toUtf8().constData());
     }
@@ -1430,7 +1431,7 @@ void HexWidget::wIncreaseDecrease()
         value *= -1;
     }
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_value_inc_at(core, getLocationAddress(), value, sz);
     }
@@ -1467,7 +1468,7 @@ void HexWidget::wWriteBytes()
         for (int i = 0, j = 0, sz = bytes.size(); i < sz; i += incr, j++) {
             buf[j] = static_cast<uint8_t>(bytes.mid(i + offset, 2).toInt(nullptr, 16));
         }
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_at(core, getLocationAddress(), buf, bytesSize);
         free(buf);
@@ -1521,7 +1522,7 @@ void HexWidget::wWrite64()
     }
 
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         if (d.getMode() == Base64EnDecodedWriteDialog::Encode) {
             rz_core_write_base64_at(core, getLocationAddress(), str.toHex().constData());
@@ -1551,7 +1552,7 @@ void HexWidget::wWriteRandom()
     }
 
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_random_at(core, getLocationAddress(), nbytes);
     }
@@ -1571,7 +1572,7 @@ void HexWidget::wDuplFromOffset()
     const RVA src = d.getOffset();
     const int len = (int)d.getNBytes();
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_duplicate_at(core, getLocationAddress(), src, len);
     }
@@ -1590,7 +1591,7 @@ void HexWidget::wWritePascalString()
         return;
     }
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_length_string_at(core, getLocationAddress(), str.toUtf8().constData());
     }
@@ -1609,7 +1610,7 @@ void HexWidget::wWriteWideString()
         return;
     }
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_string_wide_at(core, getLocationAddress(), str.toUtf8().constData());
     }
@@ -1628,7 +1629,7 @@ void HexWidget::wWriteCString()
         return;
     }
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_write_string_zero_at(core, getLocationAddress(), str.toUtf8().constData());
     }
@@ -1771,7 +1772,7 @@ void HexWidget::drawCursor(QPainter &painter, bool shadow)
     QRectF charRect(cursor.screenPos);
     charRect.setWidth(charWidth);
     painter.fillRect(charRect, backgroundColor);
-    const QColor markColor = Core()->getBlendedMarksColorAt(cursor.address);
+    const QColor markColor = LOCK(session, { return rizin->getBlendedMarksColorAt(cursor.address); });
     if (markColor.isValid()) {
         painter.fillRect(charRect, markColor);
     }
@@ -1809,7 +1810,7 @@ void HexWidget::fillMarks(QPainter &painter, bool ascii)
 {
     uint64_t endAddress = startAddress + visibleLines * itemColumns * itemGroupSize * itemByteLen;
     endAddress = std::min(endAddress, data->maxIndex());
-    const auto marks = Core()->getMarks();
+    const auto marks = LOCK(session, { return rizin->getMarks(); });
     for (const auto &mark : marks) {
         const ut64 from = mark.from;
         const ut64 to = mark.to;
@@ -2434,10 +2435,10 @@ QChar HexWidget::renderAscii(int offset, QColor *color)
  */
 QString HexWidget::getFlagsAndComment(uint64_t address)
 {
-    const QString flagNames = Core()->listFlagsAsStringAt(address);
+    const QString flagNames = LOCK(session, { return rizin->listFlagsAsStringAt(address); });
     QString metaData = flagNames.isEmpty() ? "" : "Flags: " + flagNames.trimmed();
 
-    const QString comment = Core()->getCommentAt(address);
+    const QString comment = LOCK(session, { return rizin->getCommentAt(address); });
     if (!comment.isEmpty()) {
         if (!metaData.isEmpty()) {
             metaData.append("\n");

@@ -295,7 +295,7 @@ void MainWindow::initToolBar()
     spacer3->setMaximumWidth(100);
     ui->mainToolBar->addWidget(spacer3);
 
-    const auto *debugActions = new DebugActions(ui->mainToolBar, this);
+    const auto *debugActions = new DebugActions(ui->mainToolBar, this, session);
     // Debug menu
     auto debugViewAction = ui->menuDebug->addAction(tr("View"));
     debugViewAction->setMenu(ui->menuAddDebugWidgets);
@@ -327,7 +327,7 @@ void MainWindow::initToolBar()
     ui->mainToolBar->addWidget(spacer4);
 
     // Omnibar LineEdit
-    this->omnibar = new Omnibar(this);
+    this->omnibar = new Omnibar(this, session);
     ui->mainToolBar->addWidget(this->omnibar);
 
     // Add special separators to the toolbar that expand to separate groups of elements
@@ -357,7 +357,7 @@ void MainWindow::initToolBar()
     ui->mainToolBar->addWidget(spacerEnd);
 
     // Visual navigation tool bar
-    this->visualNavbar = new VisualNavbar(this);
+    this->visualNavbar = new VisualNavbar(this, session);
     this->visualNavbar->setMovable(false);
     addToolBarBreak(Qt::TopToolBarArea);
     addToolBar(visualNavbar);

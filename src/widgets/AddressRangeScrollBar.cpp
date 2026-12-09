@@ -7,9 +7,10 @@
 #include <algorithm>
 #include <cstring>
 
-AddressRangeScrollBar::AddressRangeScrollBar(QWidget *parent) : QScrollBar(parent)
+AddressRangeScrollBar::AddressRangeScrollBar(Session *session, QWidget *parent)
+    : QScrollBar(parent), session(session)
 {
-    Session()->connect(&Session::refreshAll, this, &AddressRangeScrollBar::refreshRange);
+    session->connect(&Session::refreshAll, this, &AddressRangeScrollBar::refreshRange);
     connect(this, &AddressRangeScrollBar::actionTriggered, this, [this](int action) {
         switch (action) {
         // Due to the way the QScrollBar::actionTriggered signal works,
@@ -56,9 +57,9 @@ void AddressRangeScrollBar::refreshRange()
 {
     beginOffset = RVA_MAX;
     endOffset = 0;
-    if (!Session()->debug()->isCurrentlyEmulating() && Session()->debug()->isCurrentlyDebugging()) {
-        const QString currentlyOpenFile = Core()->getConfig("file.path");
-        const QList<MemoryMapDescription> memoryMaps = Core()->getMemoryMap();
+    if (!session->debug()->isCurrentlyEmulating() && session->debug()->isCurrentlyDebugging()) {
+        const QString currentlyOpenFile = LOCK(session, { return rizin->getConfig("file.path"); });
+        const QList<MemoryMapDescription> memoryMaps = LOCK(session, { return rizin->getMemoryMap(); });
         for (const MemoryMapDescription &map : memoryMaps) {
             if (map.fileName == currentlyOpenFile) {
                 if (map.addrStart < beginOffset) {
@@ -70,7 +71,7 @@ void AddressRangeScrollBar::refreshRange()
             }
         }
     } else {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         const RzPVector *mapsPtr = rz_io_maps(core->io);
         if (!mapsPtr) {
@@ -80,7 +81,7 @@ void AddressRangeScrollBar::refreshRange()
         const CutterPVector<RzIOMap> maps { mapsPtr };
         for (const RzIOMap *const map : maps) {
             // Skip the ESIL memory stack region
-            if (Session()->debug()->isCurrentlyEmulating()
+            if (session->debug()->isCurrentlyEmulating()
                 && std::strncmp(rz_str_get(map->name), "mem.", 4) == 0) {
                 continue;
             }

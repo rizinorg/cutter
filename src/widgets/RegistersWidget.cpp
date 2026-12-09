@@ -11,7 +11,7 @@
 RegistersWidget::RegistersWidget(MainWindow *main, Session *session)
     : CutterDockWidget(main, session),
       ui(new Ui::RegistersWidget),
-      addressContextMenu(this, main),
+      addressContextMenu(this, main, session),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); }))
 {
     ui->setupUi(this);

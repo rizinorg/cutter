@@ -14,6 +14,11 @@
 
 #include <utility>
 
+AddressableItemContextMenu::AddressableItemContextMenu(QWidget *parent, MainWindow *mainWindow)
+    : AddressableItemContextMenu(parent, mainWindow, mainWindow->getSession())
+{
+}
+
 AddressableItemContextMenu::AddressableItemContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session)
     : QMenu(parent), mainWindow(mainWindow), session(session)
 {

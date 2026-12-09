@@ -11,7 +11,7 @@
 RizinGraphWidget::RizinGraphWidget(MainWindow *main, Session *session)
     : CutterDockWidget(main, session),
       ui(new Ui::RizinGraphWidget),
-      graphView(new GenericRizinGraphView(this, main))
+      graphView(new GenericRizinGraphView(this, main, session))
 {
     ui->setupUi(this);
     ui->verticalLayout->addWidget(graphView);
@@ -70,8 +70,9 @@ void RizinGraphWidget::typeChanged()
     }
 }
 
-GenericRizinGraphView::GenericRizinGraphView(RizinGraphWidget *parent, MainWindow *main)
-    : SimpleTextGraphView(parent, main), refreshDeferrer(nullptr, this)
+GenericRizinGraphView::GenericRizinGraphView(RizinGraphWidget *parent, MainWindow *main,
+                                             Session *session)
+    : SimpleTextGraphView(parent, main, session), refreshDeferrer(nullptr, this)
 {
     refreshDeferrer.registerFor(parent);
     connect(&refreshDeferrer, &RefreshDeferrer::refreshNow, this,
@@ -100,7 +101,7 @@ void GenericRizinGraphView::loadCurrentGraph()
         return;
     }
 
-    const CutterJson functionsDoc = Core()->cmdj(QString("%1 json").arg(graphCommand));
+    const CutterJson functionsDoc = LOCK(session, { return rizin->cmdj(QString("%1 json").arg(graphCommand)); });
     auto nodes = functionsDoc["nodes"];
 
     for (const CutterJson block : nodes) {
