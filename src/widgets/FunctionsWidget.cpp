@@ -522,7 +522,9 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     const QFont defaultFont = QFont(fontInfo.family(), fontInfo.pointSize());
     const QFont highlightFont = QFont(fontInfo.family(), fontInfo.pointSize(), QFont::Bold);
 
-    functionModel = new FunctionModel(false, defaultFont, highlightFont, this);
+    // Restore the layout type (horizontal/vertical) saved in the settings
+    const bool nested = Config()->getFunctionsWidgetLayout() == QStringLiteral("vertical");
+    functionModel = new FunctionModel(nested, defaultFont, highlightFont, this);
     functionProxyModel = new FunctionSortFilterProxyModel(functionModel, this);
 
     setModels(functionProxyModel);
@@ -557,8 +559,7 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     ui->treeView->addActions(itemContextMenu->actions());
 
     // Use a custom context menu on the dock title bar
-    // Restore the layout type (horizontal/vertical) saved in the settings
-    if (Config()->getFunctionsWidgetLayout() == QStringLiteral("vertical")) {
+    if (nested) {
         actionVertical.setChecked(true);
     } else {
         actionHorizontal.setChecked(true);
