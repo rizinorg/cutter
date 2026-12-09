@@ -10,13 +10,13 @@
 #include <QScreen>
 #include <QSortFilterProxyModel>
 
-ColorThemeEditDialog::ColorThemeEditDialog(QWidget *parent)
+ColorThemeEditDialog::ColorThemeEditDialog(Session *session, QWidget *parent)
     : QDialog(parent),
       ui(new Ui::ColorThemeEditDialog),
       configSignalBlocker(
               Config()), // Blocks signals from Config to avoid updating of widgets during editing
-      previewDisasmWidget(new DisassemblyWidget(Session(), nullptr)),
-      colorTheme(Config()->getColorTheme())
+      previewDisasmWidget(new DisassemblyWidget(session, nullptr)),
+      colorTheme(Config()->getColorTheme()), session(session)
 {
     showAlphaOptions = { "gui.overview.border", "gui.overview.fill", "wordHighlight",
                          "lineHighlight",       "searchCurrent",     "searchHighlight" };
@@ -131,7 +131,7 @@ void ColorThemeEditDialog::colorOptionChanged(const QColor &newColor)
 
     Config()->setColor(currOption.optionName, currOption.color);
     if (!ColorThemeWorker::cutterSpecificOptions.contains(currOption.optionName)) {
-        Core()->setColor(currOption.optionName, currOption.color.name());
+        LOCK(session, { rizin->setColor(currOption.optionName, currOption.color.name()); });
     }
     previewDisasmWidget->colorsUpdatedSlot();
 }

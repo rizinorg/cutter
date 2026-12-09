@@ -7,6 +7,7 @@
 
 #include <memory>
 
+class Session;
 class PreferencesDialog;
 
 namespace Ui {
@@ -21,7 +22,7 @@ class AsmOptionsWidget : public QDialog
     Q_OBJECT
 
 public:
-    explicit AsmOptionsWidget(PreferencesDialog *dialog);
+    explicit AsmOptionsWidget(Session *session, PreferencesDialog *dialog);
     ~AsmOptionsWidget();
 
 private:
@@ -66,6 +67,9 @@ private slots:
      * @param config - the configuration string to be toggled
      */
     void checkboxEnabler(QCheckBox *checkbox, const QString &config);
+
+private:
+    Session *session;
 };
 
 #endif // ASMOPTIONSWIDGET_H

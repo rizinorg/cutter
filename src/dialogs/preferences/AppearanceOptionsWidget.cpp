@@ -21,8 +21,8 @@
 #include <QtSvg/QSvgRenderer>
 #include <QtWidgets/QSpinBox>
 
-AppearanceOptionsWidget::AppearanceOptionsWidget(PreferencesDialog *dialog)
-    : QDialog(dialog), ui(new Ui::AppearanceOptionsWidget)
+AppearanceOptionsWidget::AppearanceOptionsWidget(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog), ui(new Ui::AppearanceOptionsWidget), session(session)
 {
     ui->setupUi(this);
     updateFromConfig();
@@ -151,7 +151,7 @@ void AppearanceOptionsWidget::onThemeComboBoxCurrentIndexChanged(int index)
 
 void AppearanceOptionsWidget::onEditButtonClicked()
 {
-    ColorThemeEditDialog dial;
+    ColorThemeEditDialog dial(session);
     dial.setWindowTitle(tr("Theme Editor - <%1>").arg(ui->colorComboBox->currentText()));
     dial.exec();
     ui->colorComboBox->updateFromConfig(false);

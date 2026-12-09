@@ -8,14 +8,14 @@
 #include <QFontDialog>
 #include <QLabel>
 
-AsmOptionsWidget::AsmOptionsWidget(PreferencesDialog *dialog)
-    : QDialog(dialog), ui(new Ui::AsmOptionsWidget)
+AsmOptionsWidget::AsmOptionsWidget(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog), ui(new Ui::AsmOptionsWidget), session(session)
 {
 
     ui->setupUi(this);
 
     ui->syntaxComboBox->blockSignals(true);
-    for (const auto &syntax : Core()->getConfigOptions("asm.syntax")) {
+    for (const auto &syntax : LOCK(session, { return rizin->getConfigOptions("asm.syntax"); })) {
         ui->syntaxComboBox->addItem(syntax, syntax);
     }
     ui->syntaxComboBox->blockSignals(false);
@@ -68,7 +68,7 @@ AsmOptionsWidget::AsmOptionsWidget(PreferencesDialog *dialog)
             &AsmOptionsWidget::offsetCheckBoxToggled);
     connect(ui->relOffsetCheckBox, &QCheckBox::toggled, this,
             &AsmOptionsWidget::relOffCheckBoxToggled);
-    Session()->connect(&Session::asmOptionsChanged, this,
+    session->connect(&Session::asmOptionsChanged, this,
                        &AsmOptionsWidget::updateAsmOptionsFromVars);
 
     connect(ui->varTooltipsCheckBox, &QCheckBox::toggled, [this](bool checked) {
@@ -191,10 +191,10 @@ void AsmOptionsWidget::resetToDefault()
 
 void AsmOptionsWidget::triggerAsmOptionsChanged() const
 {
-    Session()->disconnect(&Session::asmOptionsChanged, this,
+    session->disconnect(&Session::asmOptionsChanged, this,
                           &AsmOptionsWidget::updateAsmOptionsFromVars);
-    Session()->triggerAsmOptionsChanged();
-    Session()->connect(&Session::asmOptionsChanged, this,
+    session->triggerAsmOptionsChanged();
+    session->connect(&Session::asmOptionsChanged, this,
                        &AsmOptionsWidget::updateAsmOptionsFromVars);
 }
 

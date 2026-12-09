@@ -7,6 +7,7 @@
 
 #include <memory>
 
+class Session;
 class QTreeWidgetItem;
 
 namespace Ui {
@@ -23,7 +24,7 @@ class PreferencesDialog : public QDialog
 public:
     enum class Section : ut8 { Appearance, Disassembly };
 
-    explicit PreferencesDialog(MainWindow *parent = nullptr);
+    explicit PreferencesDialog(Session *session, MainWindow *parent = nullptr);
     ~PreferencesDialog();
 
     void showSection(Section section);

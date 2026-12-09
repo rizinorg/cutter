@@ -3,6 +3,7 @@
 
 #include <QDialog>
 
+class Session;
 class PreferencesDialog;
 
 /**
@@ -13,7 +14,7 @@ class PluginsOptionsWidget : public QDialog
     Q_OBJECT
 
 public:
-    explicit PluginsOptionsWidget(PreferencesDialog *dialog);
+    explicit PluginsOptionsWidget(Session *session, PreferencesDialog *dialog);
     ~PluginsOptionsWidget();
 };
 

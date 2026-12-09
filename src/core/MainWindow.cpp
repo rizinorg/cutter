@@ -1763,7 +1763,7 @@ void MainWindow::onActionRefreshContentsTriggered()
 void MainWindow::onActionPreferencesTriggered()
 {
     if (!findChild<PreferencesDialog *>()) {
-        auto dialog = new PreferencesDialog(this);
+        auto dialog = new PreferencesDialog(session, this);
         dialog->show();
     }
 }
