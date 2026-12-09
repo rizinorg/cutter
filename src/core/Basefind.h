@@ -8,6 +8,8 @@
 
 #include <rz_basefind.h>
 
+class Session;
+
 /**
  * @brief Threaded wrapper for Rizin's basefind functionality to identify the base address of a
  * binary
@@ -17,7 +19,7 @@ class Basefind : public QThread
     Q_OBJECT
 
 public:
-    explicit Basefind();
+    explicit Basefind(Session *session);
     virtual ~Basefind();
 
     void run();
@@ -32,6 +34,7 @@ signals:
     void complete();
 
 private:
+    Session *session;
     RzList *scores;
     bool continueRun;
     RzBaseFindOpt options;

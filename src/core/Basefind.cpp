@@ -8,8 +8,9 @@ bool Basefind::threadCallback(const RzBaseFindThreadInfo *info, void *user)
     return th->updateProgress(info);
 }
 
-Basefind::Basefind()
-    : scores(nullptr),
+Basefind::Basefind(Session *session)
+    : session(session),
+      scores(nullptr),
       continueRun(true)
 #if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)
       ,
@@ -65,7 +66,7 @@ void Basefind::run()
     continueRun = true;
     mutex.unlock();
 
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     options.callback = threadCallback;
     options.user = this;

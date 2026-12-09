@@ -7,8 +7,9 @@
 #include <HeapBinsGraphView.h>
 #include <memory>
 
-namespace Ui {
 class Session;
+
+namespace Ui {
 class GlibcHeapBinsDialog;
 }
 
