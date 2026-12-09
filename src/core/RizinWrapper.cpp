@@ -19,6 +19,7 @@
 #include <QVector>
 
 #include <cassert>
+#include <climits>
 #include <memory>
 #include <rz_asm.h>
 #include <rz_cmd.h>
@@ -1388,6 +1389,43 @@ RVA RizinWrapper::getFunctionStart(RVA addr)
 {
     const RzAnalysisFunction *fcn = this->functionIn(addr);
     return fcn ? fcn->addr : RVA_INVALID;
+}
+
+QString RizinWrapper::getFunctionDisassembly(RVA addr)
+{
+    auto *function = functionIn(addr);
+    if (!function) {
+        return {};
+    }
+
+    const RVA start = rz_analysis_function_min_addr(function);
+    const ut64 size = rz_analysis_function_linear_size(function);
+    // Match Rizin's pdf guard against large gaps between blocks.
+    const ut64 maxSize = rz_analysis_function_realsize(function) + 4096;
+    if (start == RVA_INVALID || size == 0 || size > maxSize || size > INT_MAX) {
+        return {};
+    }
+
+    TempConfig config;
+    config.set("asm.lines", false);
+    return getFunctionExecOut(
+            [start, size, function](RzCore *core) {
+                ut8 *buf = static_cast<ut8 *>(malloc(size));
+                if (!buf) {
+                    return false;
+                }
+                if (!rz_io_read_at_mapped(core->io, start, buf, size)) {
+                    free(buf);
+                    return false;
+                }
+                RzCoreDisasmOptions options = {};
+                options.cbytes = 1;
+                options.function = function;
+                rz_core_print_disasm(core, start, buf, size, size, nullptr, &options);
+                free(buf);
+                return true;
+            },
+            start);
 }
 
 RVA RizinWrapper::getFunctionEnd(RVA addr)
