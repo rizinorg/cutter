@@ -182,8 +182,8 @@ BreakpointProxyModel::BreakpointProxyModel(BreakpointModel *sourceModel, QObject
     this->setSortRole(Qt::EditRole);
 }
 
-BreakpointWidget::BreakpointWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+BreakpointWidget::BreakpointWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::BreakpointWidget),
       breakpointModel(new BreakpointModel(this)),
       breakpointProxyModel(new BreakpointProxyModel(breakpointModel, this)),
@@ -191,7 +191,7 @@ BreakpointWidget::BreakpointWidget(MainWindow *main, Session *session)
 {
     ui->setupUi(this);
 
-    ui->breakpointTreeView->setMainWindow(mainWindow, session);
+    ui->breakpointTreeView->setMainWindow(session, mainWindow);
 
     ui->breakpointTreeView->setModel(static_cast<AddressableItemModelI *>(breakpointProxyModel));
     ui->breakpointTreeView->sortByColumn(BreakpointModel::AddrColumn, Qt::AscendingOrder);

@@ -6,8 +6,8 @@
 
 #include <QVBoxLayout>
 
-GraphWidget::GraphWidget(MainWindow *main, Session *session)
-    : MemoryDockWidget(MemoryWidgetType::Graph, main, session), header(new QLineEdit(this))
+GraphWidget::GraphWidget(Session *session, MainWindow *main)
+    : MemoryDockWidget(session, MemoryWidgetType::Graph, main), header(new QLineEdit(this))
 {
     setObjectName(main ? main->getUniqueObjectName(getWidgetType()) : getWidgetType());
 
@@ -22,7 +22,7 @@ GraphWidget::GraphWidget(MainWindow *main, Session *session)
     header->setReadOnly(true);
     layout->addWidget(header);
 
-    graphView = new DisassemblerGraphView(layoutWidget, seekable, main, session, { &syncAction });
+    graphView = new DisassemblerGraphView(session, layoutWidget, seekable, main, { &syncAction });
     layout->addWidget(graphView);
 
     // Title needs to get set after graphView is defined

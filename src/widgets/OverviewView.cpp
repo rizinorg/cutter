@@ -8,7 +8,7 @@
 
 #include <utility>
 
-OverviewView::OverviewView(QWidget *parent, Session *session)
+OverviewView::OverviewView(Session *session, QWidget *parent)
     : GraphView(parent), session(session)
 {
     connect(Config(), &Configuration::colorsUpdated, this, &OverviewView::colorsUpdatedSlot);

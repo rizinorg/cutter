@@ -25,7 +25,7 @@ signals:
     void mouseMoved();
 
 public:
-    OverviewView(QWidget *parent, Session *session);
+    OverviewView(Session *session, QWidget *parent);
     ~OverviewView() override;
 
     /**

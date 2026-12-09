@@ -19,7 +19,7 @@ class CutterGraphView : public GraphView
 {
     Q_OBJECT
 public:
-    CutterGraphView(QWidget *parent, Session *session);
+    CutterGraphView(Session *session, QWidget *parent);
     virtual bool event(QEvent *event) override;
 
     enum class GraphExportType : ut8 {

@@ -144,8 +144,8 @@ bool FlagsSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelIn
     return leftFlag->offset < rightFlag->offset;
 }
 
-FlagsWidget::FlagsWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+FlagsWidget::FlagsWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::FlagsWidget),
       main(main),
       flagsModel(new FlagsModel(this)),
@@ -156,7 +156,7 @@ FlagsWidget::FlagsWidget(MainWindow *main, Session *session)
     ui->quickFilterView->setLabelText(tr("Flagspace:"));
     connect(ui->quickFilterView, &ComboQuickFilterView::filterTextChanged, flagsProxyModel,
             &QSortFilterProxyModel::setFilterWildcard);
-    ui->flagsTreeView->setMainWindow(mainWindow, session);
+    ui->flagsTreeView->setMainWindow(session, mainWindow);
     ui->flagsTreeView->setModel(static_cast<AddressableItemModelI *>(flagsProxyModel));
     ui->flagsTreeView->sortByColumn(FlagsModel::OFFSET, Qt::AscendingOrder);
 

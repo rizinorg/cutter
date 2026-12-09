@@ -67,7 +67,7 @@ class StackWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit StackWidget(MainWindow *main, Session *session);
+    explicit StackWidget(Session *session, MainWindow *main);
     ~StackWidget();
 
 private slots:

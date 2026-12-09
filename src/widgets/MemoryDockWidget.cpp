@@ -8,8 +8,8 @@
 #include <QEvent>
 #include <QMenu>
 
-MemoryDockWidget::MemoryDockWidget(MemoryWidgetType type, MainWindow *parent, Session *session)
-    : AddressableDockWidget(parent, session), type(type)
+MemoryDockWidget::MemoryDockWidget(Session *session, MemoryWidgetType type, MainWindow *parent)
+    : AddressableDockWidget(session, parent), type(type)
 {
     if (parent) {
         parent->addMemoryDockWidget(this);

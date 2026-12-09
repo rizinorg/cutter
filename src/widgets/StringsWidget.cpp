@@ -170,8 +170,8 @@ bool StringsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return leftStr->vaddr < rightStr->vaddr;
 }
 
-StringsWidget::StringsWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+StringsWidget::StringsWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::StringsWidget),
       model(new StringsModel(this)),
       proxyModel(new StringsProxyModel(model, this))
@@ -191,7 +191,7 @@ StringsWidget::StringsWidget(MainWindow *main, Session *session)
 
     ui->stringsTreeView->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    ui->stringsTreeView->setMainWindow(main, session);
+    ui->stringsTreeView->setMainWindow(session, main);
     ui->stringsTreeView->setModel(static_cast<AddressableItemModelI *>(proxyModel));
     ui->stringsTreeView->sortByColumn(-1, Qt::AscendingOrder);
 

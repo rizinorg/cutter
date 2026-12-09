@@ -17,7 +17,7 @@
 
 #include <utility>
 
-DecompilerContextMenu::DecompilerContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session)
+DecompilerContextMenu::DecompilerContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow)
     : QMenu(parent),
       mainWindow(mainWindow), session(session),
       curHighlightedWord(QString()),

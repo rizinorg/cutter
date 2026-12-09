@@ -8,8 +8,8 @@
 #include <QEvent>
 #include <QMenu>
 
-AddressableDockWidget::AddressableDockWidget(MainWindow *parent, Session *session)
-    : CutterDockWidget(parent, session),
+AddressableDockWidget::AddressableDockWidget(Session *session, MainWindow *parent)
+    : CutterDockWidget(session, parent),
       seekable(new CutterSeekable(this)),
       syncAction(tr("Sync/unsync offset"), this),
       dockMenu(new QMenu(this))

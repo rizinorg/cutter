@@ -6,9 +6,9 @@
 #include <QJsonObject>
 #include <QJsonValue>
 
-CallGraphWidget::CallGraphWidget(MainWindow *main, Session *session, bool global)
-    : MemoryDockWidget(MemoryWidgetType::CallGraph, main, session),
-      graphView(new CallGraphView(this, main, session, global)),
+CallGraphWidget::CallGraphWidget(Session *session, MainWindow *main, bool global)
+    : MemoryDockWidget(session, MemoryWidgetType::CallGraph, main),
+      graphView(new CallGraphView(session, this, main, global)),
       global(global)
 {
     setObjectName(main ? main->getUniqueObjectName(getWidgetType()) : getWidgetType());
@@ -37,9 +37,8 @@ void CallGraphWidget::onSeekChanged(RVA address)
     }
 }
 
-CallGraphView::CallGraphView(CutterDockWidget *parent, MainWindow *main, Session *session,
-                             bool global)
-    : SimpleTextGraphView(parent, main, session), global(global), refreshDeferrer(nullptr, this)
+CallGraphView::CallGraphView(Session *session, CutterDockWidget *parent, MainWindow *main, bool global)
+    : SimpleTextGraphView(session, parent, main), global(global), refreshDeferrer(nullptr, this)
 {
     enableAddresses(true);
     addressableItemContextMenu.toggleBreakpointAction(true);

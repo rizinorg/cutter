@@ -85,7 +85,7 @@ class StringsWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit StringsWidget(MainWindow *main, Session *session);
+    explicit StringsWidget(Session *session, MainWindow *main);
     ~StringsWidget();
 
 private slots:

@@ -19,7 +19,7 @@ class DecompilerContextMenu : public QMenu
     Q_OBJECT
 
 public:
-    DecompilerContextMenu(QWidget *parent, MainWindow *mainWindow, Session *session);
+    DecompilerContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow);
     ~DecompilerContextMenu();
 
     bool getIsTogglingBreakpoints() const;

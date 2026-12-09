@@ -45,7 +45,7 @@ public:
         COLUMN_PATH,
     };
 
-    explicit ProcessesWidget(MainWindow *main, Session *session);
+    explicit ProcessesWidget(Session *session, MainWindow *main);
     ~ProcessesWidget();
 
 private slots:

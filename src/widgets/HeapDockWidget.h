@@ -19,7 +19,7 @@ class HeapDockWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit HeapDockWidget(MainWindow *main, Session *session);
+    explicit HeapDockWidget(Session *session, MainWindow *main);
     ~HeapDockWidget();
 private slots:
     void onAllocatorSelected(int index);

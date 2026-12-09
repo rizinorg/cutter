@@ -72,7 +72,7 @@ class ExportsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit ExportsWidget(MainWindow *main, Session *session);
+    explicit ExportsWidget(Session *session, MainWindow *main);
     ~ExportsWidget();
 
 private slots:

@@ -68,7 +68,7 @@ class SearchWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit SearchWidget(MainWindow *main, Session *session);
+    explicit SearchWidget(Session *session, MainWindow *main);
     ~SearchWidget();
 
 private slots:

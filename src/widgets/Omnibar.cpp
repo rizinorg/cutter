@@ -36,7 +36,7 @@ QString OmnibarCompleter::pathFromIndex(const QModelIndex &index) const
     return QCompleter::pathFromIndex(index);
 }
 
-Omnibar::Omnibar(MainWindow *main, Session *session, QWidget *parent)
+Omnibar::Omnibar(Session *session, MainWindow *main, QWidget *parent)
     : QLineEdit(parent), main(main), session(session), completerModel(new QStandardItemModel(this))
 {
     // QLineEdit basic features

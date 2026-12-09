@@ -136,8 +136,8 @@ bool ExportsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return leftExp.vaddr < rightExp.vaddr;
 }
 
-ExportsWidget::ExportsWidget(MainWindow *main, Session *session)
-    : ListDockWidget(main, session),
+ExportsWidget::ExportsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
       exportsModel(new ExportsModel(this)),
       exportsProxyModel(new ExportsProxyModel(exportsModel, this))
 {

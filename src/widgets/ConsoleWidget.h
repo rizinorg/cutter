@@ -27,7 +27,7 @@ class ConsoleWidget : public SearchableDockWidget
     Q_OBJECT
 
 public:
-    explicit ConsoleWidget(MainWindow *main, Session *session);
+    explicit ConsoleWidget(Session *session, MainWindow *main);
 
     ~ConsoleWidget();
 

@@ -37,8 +37,8 @@ enum InputTarget : ut8 { RizinConsole = 0, Debugee = 1 };
 
 static const int invalidHistoryPos = -1;
 
-ConsoleWidget::ConsoleWidget(MainWindow *main, Session *session)
-    : SearchableDockWidget(main, session),
+ConsoleWidget::ConsoleWidget(Session *session, MainWindow *main)
+    : SearchableDockWidget(session, main),
       ui(new Ui::ConsoleWidget),
       debugOutputEnabled(true),
       maxHistoryEntries(100),

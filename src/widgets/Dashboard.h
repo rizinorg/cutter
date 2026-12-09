@@ -26,7 +26,7 @@ class Dashboard : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit Dashboard(MainWindow *main, Session *session);
+    explicit Dashboard(Session *session, MainWindow *main);
     ~Dashboard();
 
 private slots:

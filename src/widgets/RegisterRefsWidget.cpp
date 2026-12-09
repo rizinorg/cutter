@@ -117,13 +117,13 @@ bool RegisterRefProxyModel::lessThan(const QModelIndex &left, const QModelIndex 
     return leftRegRef.reg < rightRegRef.reg;
 }
 
-RegisterRefsWidget::RegisterRefsWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+RegisterRefsWidget::RegisterRefsWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::RegisterRefsWidget),
       registerRefModel(new RegisterRefModel(this)),
       registerRefProxyModel(new RegisterRefProxyModel(registerRefModel, this)),
       refreshDeferrer(createRefreshDeferrer([this]() { refreshRegisterRef(); })),
-      addressableItemContextMenu(this, main, session)
+      addressableItemContextMenu(session, this, main)
 {
     ui->setupUi(this);
 

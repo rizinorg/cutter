@@ -47,7 +47,7 @@ private:
     AddressableFilterProxyModel *filterModel;
 
 public:
-    explicit ResourcesWidget(MainWindow *main, Session *session);
+    explicit ResourcesWidget(Session *session, MainWindow *main);
 
 private slots:
     void refreshResources();

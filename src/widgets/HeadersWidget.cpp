@@ -113,8 +113,8 @@ bool HeadersProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return leftHeader.vaddr < rightHeader.vaddr;
 }
 
-HeadersWidget::HeadersWidget(MainWindow *main, Session *session)
-    : ListDockWidget(main, session),
+HeadersWidget::HeadersWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
       headersModel(new HeadersModel(this)),
       headersProxyModel(new HeadersProxyModel(headersModel, this))
 {

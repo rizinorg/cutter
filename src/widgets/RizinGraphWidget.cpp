@@ -8,10 +8,10 @@
 
 #include <utility>
 
-RizinGraphWidget::RizinGraphWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+RizinGraphWidget::RizinGraphWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::RizinGraphWidget),
-      graphView(new GenericRizinGraphView(this, main, session))
+      graphView(new GenericRizinGraphView(session, this, main))
 {
     ui->setupUi(this);
     ui->verticalLayout->addWidget(graphView);
@@ -70,9 +70,8 @@ void RizinGraphWidget::typeChanged()
     }
 }
 
-GenericRizinGraphView::GenericRizinGraphView(RizinGraphWidget *parent, MainWindow *main,
-                                             Session *session)
-    : SimpleTextGraphView(parent, main, session), refreshDeferrer(nullptr, this)
+GenericRizinGraphView::GenericRizinGraphView(Session *session, RizinGraphWidget *parent, MainWindow *main)
+    : SimpleTextGraphView(session, parent, main), refreshDeferrer(nullptr, this)
 {
     refreshDeferrer.registerFor(parent);
     connect(&refreshDeferrer, &RefreshDeferrer::refreshNow, this,

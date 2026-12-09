@@ -157,8 +157,8 @@ bool TypesSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelIn
     return leftExp.size < rightExp.size;
 }
 
-TypesWidget::TypesWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+TypesWidget::TypesWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::TypesWidget),
       typesModel(new TypesModel(this)),
       typesProxyModel(new TypesSortFilterProxyModel(typesModel, this))

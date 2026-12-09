@@ -44,7 +44,7 @@ class GlibcHeapWidget : public QWidget
     Q_OBJECT
 
 public:
-    explicit GlibcHeapWidget(MainWindow *main, Session *session, QWidget *parent);
+    explicit GlibcHeapWidget(Session *session, MainWindow *main, QWidget *parent);
     ~GlibcHeapWidget();
 private slots:
     void updateContents();

@@ -13,7 +13,7 @@ class CallGraphView : public SimpleTextGraphView
 {
     Q_OBJECT
 public:
-    CallGraphView(CutterDockWidget *parent, MainWindow *main, Session *session, bool global);
+    CallGraphView(Session *session, CutterDockWidget *parent, MainWindow *main, bool global);
     void showExportDialog() override;
     void showAddress(RVA address);
     void refreshView() override;
@@ -34,7 +34,7 @@ class CallGraphWidget : public MemoryDockWidget
     Q_OBJECT
 
 public:
-    explicit CallGraphWidget(MainWindow *main, Session *session, bool global);
+    explicit CallGraphWidget(Session *session, MainWindow *main, bool global);
     ~CallGraphWidget();
 
     QString getWidgetType() const;

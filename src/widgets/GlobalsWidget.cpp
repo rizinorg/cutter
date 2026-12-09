@@ -145,8 +145,8 @@ void GlobalsWidget::deleteGlobal()
     Core()->delGlobalVariable(globalVariableAddress);
 }
 
-GlobalsWidget::GlobalsWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session),
+GlobalsWidget::GlobalsWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::GlobalsWidget),
       globalsModel(new GlobalsModel(this)),
       globalsProxyModel(new GlobalsProxyModel(globalsModel, this))
@@ -160,7 +160,7 @@ GlobalsWidget::GlobalsWidget(MainWindow *main, Session *session)
     // Set single select mode
     ui->treeView->setSelectionMode(QAbstractItemView::SingleSelection);
 
-    ui->treeView->setMainWindow(mainWindow, session);
+    ui->treeView->setMainWindow(session, mainWindow);
 
     // Setup up the model and the proxy model
 

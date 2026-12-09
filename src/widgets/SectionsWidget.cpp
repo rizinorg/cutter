@@ -160,8 +160,8 @@ bool SectionsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     }
 }
 
-SectionsWidget::SectionsWidget(MainWindow *main, Session *session)
-    : ListDockWidget(main, session),
+SectionsWidget::SectionsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
       sectionsRefreshDeferrer(createRefreshDeferrer([this]() { refreshSections(); })),
       dockRefreshDeferrer(createRefreshDeferrer([this]() { refreshDocks(); }))
 {

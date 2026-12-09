@@ -15,7 +15,7 @@
 #include <QToolBar>
 #include <QToolButton>
 
-DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main, Session *session)
+DebugActions::DebugActions(Session *session, QToolBar *toolBar, MainWindow *main)
     : QObject(main), continueUntilButton(new QToolButton), main(main), session(session)
 {
     setObjectName("DebugActions");

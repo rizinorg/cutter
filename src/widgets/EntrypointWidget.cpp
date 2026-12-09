@@ -7,8 +7,8 @@
 #include <QPen>
 #include <QTreeWidget>
 
-EntrypointWidget::EntrypointWidget(MainWindow *main, Session *session)
-    : CutterDockWidget(main, session), ui(new Ui::EntrypointWidget)
+EntrypointWidget::EntrypointWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main), ui(new Ui::EntrypointWidget)
 {
     ui->setupUi(this);
 

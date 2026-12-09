@@ -3,9 +3,8 @@
 #include <Configuration.h>
 #include <dialogs/GlibcHeapInfoDialog.h>
 
-HeapBinsGraphView::HeapBinsGraphView(QWidget *parent, RzHeapBin *bin, MainWindow *main,
-                                     Session *session)
-    : SimpleTextGraphView(parent, main, session), heapBin(bin), bits(LOCK(session, { return rizin->getArchBits(); }))
+HeapBinsGraphView::HeapBinsGraphView(Session *session, QWidget *parent, RzHeapBin *bin, MainWindow *main)
+    : SimpleTextGraphView(session, parent, main), heapBin(bin), bits(LOCK(session, { return rizin->getArchBits(); }))
 {
     chunkInfoAction = new QAction(tr("Detailed Chunk Info"), this);
     addressableItemContextMenu.addAction(chunkInfoAction);

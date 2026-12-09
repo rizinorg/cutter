@@ -92,8 +92,7 @@ class DisassemblerGraphView : public CutterGraphView
     };
 
 public:
-    DisassemblerGraphView(QWidget *parent, CutterSeekable *seekable, MainWindow *mainWindow,
-                          Session *session, const QList<QAction *> &additionalMenuAction);
+    DisassemblerGraphView(Session *session, QWidget *parent, CutterSeekable *seekable, MainWindow *mainWindow, const QList<QAction *> &additionalMenuAction);
     ~DisassemblerGraphView() override;
     std::unordered_map<ut64, DisassemblyBlock> disassemblyBlocks;
     virtual void drawBlock(QPainter &p, GraphView::GraphBlock &block, bool interactive) override;

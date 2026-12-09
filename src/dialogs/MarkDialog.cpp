@@ -13,7 +13,7 @@
 
 namespace {
 
-static bool markExists(Session *session, const QString &name)
+bool markExists(Session *session, const QString &name)
 {
     const QList<MarkDescription> marks = LOCK(session, { return rizin->getMarks(); });
     return std::any_of(marks.begin(), marks.end(),
