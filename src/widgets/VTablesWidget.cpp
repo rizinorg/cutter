@@ -149,8 +149,8 @@ VTablesWidget::VTablesWidget(Session *session, MainWindow *main)
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,
             [this] { ui->quickFilterView->setItemCount(proxy->rowCount()); });
 
-    Session()->connect(&DebugController::codeRebased, this, &VTablesWidget::refreshVTables);
-    Session()->connect(&Session::refreshAll, this, &VTablesWidget::refreshVTables);
+    session->connect(&DebugController::codeRebased, this, &VTablesWidget::refreshVTables);
+    session->connect(&Session::refreshAll, this, &VTablesWidget::refreshVTables);
 
     connect(ui->vTableTreeView, &QTreeView::doubleClicked, this,
             &VTablesWidget::onVTableTreeViewDoubleClicked);
@@ -165,7 +165,7 @@ void VTablesWidget::refreshVTables()
     }
 
     model->beginResetModel();
-    model->vtables = Core()->getAllVTables();
+    model->vtables = LOCK(session, { return rizin->getAllVTables(); });
     model->endResetModel();
 
     qhelpers::adjustColumns(ui->vTableTreeView, 3, 0);
@@ -184,11 +184,11 @@ void VTablesWidget::onVTableTreeViewDoubleClicked(const QModelIndex &index)
 
     const QModelIndex parent = index.parent();
     if (parent.isValid()) {
-        Session()->seekAndShow(index.data(VTableModel::vTableDescriptionRole)
+        session->seekAndShow(index.data(VTableModel::vTableDescriptionRole)
                                        .value<BinClassMethodDescription>()
                                        .addr);
     } else {
-        Session()->seekAndShow(
+        session->seekAndShow(
                 index.data(VTableModel::vTableDescriptionRole).value<VTableDescription>().addr);
     }
 }

@@ -17,7 +17,8 @@ void ColorThemeComboBox::updateFromConfig(bool interfaceThemeChanged)
 
     const int curInterfaceThemeIndex = Config()->getInterfaceTheme();
     const QList<QString> themes(showOnlyCustom ? ThemeWorker().customThemes()
-                                               : Core()->getColorThemes());
+                                               : LOCK(ThemeWorker().getSession(),
+                                                      { return rizin->getColorThemes(); }));
 
     clear();
     for (const QString &theme : themes) {

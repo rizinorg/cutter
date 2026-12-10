@@ -68,7 +68,7 @@ public:
     };
     enum Role : ut16 { ImportDescriptionRole = Qt::UserRole, AddressRole };
 
-    ImportsModel(QObject *parent = nullptr);
+    ImportsModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent) const override;
     int columnCount(const QModelIndex &parent) const override;
@@ -80,6 +80,9 @@ public:
     QString name(const QModelIndex &index) const override;
     QString libname(const QModelIndex &index) const;
     void reload();
+
+private:
+    Session *session;
 };
 
 /**
@@ -90,11 +93,14 @@ class ImportsProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    ImportsProxyModel(ImportsModel *sourceModel, QObject *parent = nullptr);
+    ImportsProxyModel(Session *session, ImportsModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**

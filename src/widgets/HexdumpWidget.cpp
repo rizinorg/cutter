@@ -84,11 +84,11 @@ HexdumpWidget::HexdumpWidget(Session *session, MainWindow *main)
     hexTextView->addAction(&syncAction);
 
     connect(Config(), &Configuration::fontsUpdated, this, &HexdumpWidget::fontsUpdated);
-    Session()->connect(&Session::refreshAll, this, [this]() { refresh(); });
-    Session()->connect(&Session::refreshCodeViews, this, [this]() { refresh(); });
-    Session()->connect(&RizinWrapper::instructionChanged, this, [this]() { refresh(); });
-    Session()->connect(&RizinWrapper::stackChanged, this, [this]() { refresh(); });
-    Session()->connect(&RizinWrapper::registersChanged, this, [this]() { refresh(); });
+    session->connect(&Session::refreshAll, this, [this]() { refresh(); });
+    session->connect(&Session::refreshCodeViews, this, [this]() { refresh(); });
+    session->connect(&RizinWrapper::instructionChanged, this, [this]() { refresh(); });
+    session->connect(&RizinWrapper::stackChanged, this, [this]() { refresh(); });
+    session->connect(&RizinWrapper::registersChanged, this, [this]() { refresh(); });
 
     connect(seekable, &CutterSeekable::seekableSeekChanged, this, &HexdumpWidget::onSeekChanged);
     connect(hexTextView, &HexWidget::positionChanged, this, [this](RVA addr) {
@@ -177,9 +177,9 @@ void HexdumpWidget::initParsing()
     ui->parseTypeComboBox->addItem(tr("JavaScript"), "pcJ");
     ui->parseTypeComboBox->addItem(tr("Yara"), "pcy");
 
-    ui->parseArchComboBox->insertItems(0, Core()->getAsmPluginNames());
+    ui->parseArchComboBox->insertItems(0, LOCK(session, { return rizin->getAsmPluginNames(); }));
 
-    ui->parseEndianComboBox->setCurrentIndex(Core()->getConfigb("cfg.bigendian") ? 1 : 0);
+    ui->parseEndianComboBox->setCurrentIndex(LOCK(session, { return rizin->getConfigb("cfg.bigendian"); }) ? 1 : 0);
 }
 
 void HexdumpWidget::selectionChanged(HexWidget::Selection selection)
@@ -259,18 +259,19 @@ void HexdumpWidget::updateParseWindow(RVA start_address, int size)
         const QString commandResult = "";
         const bool bigEndian = ui->parseEndianComboBox->currentIndex() == 1;
 
-        TempConfig tempConfig;
+        TempConfig tempConfig(session);
         tempConfig.set("asm.arch", arch).set("asm.bits", bits).set("cfg.bigendian", bigEndian);
 
         ui->hexDisasTextEdit->setPlainText(
-                selectedCommand != ""
-                        ? Core()->cmdRawAt(QString("%1 @! %2").arg(selectedCommand).arg(size),
-                                           start_address)
-                        : "");
+                selectedCommand != "" ? LOCK(session, {
+                    return rizin->cmdRawAt(QString("%1 @! %2").arg(selectedCommand).arg(size),
+                                           start_address);
+                })
+                                      : "");
     } else {
         // Fill the information tab hashes and entropy
         RzHashSize digestSize = 0;
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         const ut64 oldOffset = core->offset;
         rz_core_seek(core, start_address, true);
@@ -359,7 +360,7 @@ void HexdumpWidget::onCopyMD5Clicked()
     const QString md5 = ui->bytesMD5->text();
     QClipboard *clipboard = QApplication::clipboard();
     clipboard->setText(md5);
-    Session()->message("MD5 copied to clipboard: " + md5);
+    session->message("MD5 copied to clipboard: " + md5);
 }
 
 void HexdumpWidget::onCopyShA1Clicked()
@@ -367,7 +368,7 @@ void HexdumpWidget::onCopyShA1Clicked()
     const QString sha1 = ui->bytesSHA1->text();
     QClipboard *clipboard = QApplication::clipboard();
     clipboard->setText(sha1);
-    Session()->message("SHA1 copied to clipboard: " + sha1);
+    session->message("SHA1 copied to clipboard: " + sha1);
 }
 
 void HexdumpWidget::onCopyShA256Clicked()
@@ -375,7 +376,7 @@ void HexdumpWidget::onCopyShA256Clicked()
     const QString sha256 = ui->bytesSHA256->text();
     QClipboard *clipboard = QApplication::clipboard();
     clipboard->setText(sha256);
-    Session()->message("SHA256 copied to clipboard: " + sha256);
+    session->message("SHA256 copied to clipboard: " + sha256);
 }
 
 void HexdumpWidget::onCopyCrC32Clicked()
@@ -383,14 +384,14 @@ void HexdumpWidget::onCopyCrC32Clicked()
     const QString crc32 = ui->bytesCRC32->text();
     QClipboard *clipboard = QApplication::clipboard();
     clipboard->setText(crc32);
-    Session()->message("CRC32 copied to clipboard: " + crc32);
+    session->message("CRC32 copied to clipboard: " + crc32);
 }
 
 void HexdumpWidget::selectHexPreview()
 {
     // Pre-select arch and bits in the hexdump sidebar
-    const QString arch = Core()->getConfig("asm.arch");
-    const QString bits = Core()->getConfig("asm.bits");
+    const QString arch = LOCK(session, { return rizin->getConfig("asm.arch"); });
+    const QString bits = LOCK(session, { return rizin->getConfig("asm.bits"); });
 
     if (ui->parseArchComboBox->findText(arch) != -1) {
         ui->parseArchComboBox->setCurrentIndex(ui->parseArchComboBox->findText(arch));

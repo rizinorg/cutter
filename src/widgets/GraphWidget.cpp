@@ -40,7 +40,7 @@ GraphWidget::GraphWidget(Session *session, MainWindow *main)
     connect(this, &QDockWidget::visibilityChanged, this, [=, this](bool visibility) {
         main->toggleOverview(visibility, this);
         if (visibility) {
-            graphView->onSeekChanged(Core()->getOffset());
+            graphView->onSeekChanged(LOCK(session, { return rizin->getOffset(); }));
         }
     });
 
@@ -53,7 +53,7 @@ GraphWidget::GraphWidget(Session *session, MainWindow *main)
     connect(graphView, &DisassemblerGraphView::graphMoved, this,
             [=, this]() { main->toggleOverview(true, this); });
     connect(seekable, &CutterSeekable::seekableSeekChanged, this, &GraphWidget::prepareHeader);
-    Session()->connect(&RizinWrapper::functionRenamed, this, &GraphWidget::prepareHeader);
+    session->connect(&RizinWrapper::functionRenamed, this, &GraphWidget::prepareHeader);
     graphView->installEventFilter(this);
 }
 
@@ -85,7 +85,7 @@ QString GraphWidget::getWidgetType()
 
 void GraphWidget::prepareHeader()
 {
-    RzAnalysisFunction *f = Core()->functionIn(seekable->getOffset());
+    RzAnalysisFunction *f = LOCK(session, { return rizin->functionIn(seekable->getOffset()); });
     char *str = f ? rz_analysis_function_get_signature(f) : nullptr;
     if (!str) {
         header->hide();

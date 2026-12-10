@@ -29,7 +29,7 @@ public:
     enum Columns : ut8 { OFFSET = 0, SIZE, CODE, DATA, COMMENT, COUNT };
     static const int searchDescriptionRole = Qt::UserRole;
 
-    SearchModel(QObject *parent = nullptr);
+    SearchModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -39,6 +39,9 @@ public:
                         int role = Qt::DisplayRole) const override;
 
     RVA address(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 /**

@@ -15,7 +15,7 @@ SdbWidget::SdbWidget(Session *session, MainWindow *main) : CutterDockWidget(sess
 
     path.clear();
 
-    Session()->connect(&Session::refreshAll, this, [this]() { reload(); });
+    session->connect(&Session::refreshAll, this, [this]() { reload(); });
 
     connect(ui->treeWidget, &QTreeWidget::itemDoubleClicked, this,
             &SdbWidget::onTreeWidgetItemDoubleClicked);
@@ -35,18 +35,18 @@ void SdbWidget::reload(QString _path)
     ui->treeWidget->clear();
     QList<QString> keys;
     /* key-values */
-    keys = Core()->sdbListKeys(path);
+    keys = LOCK(session, { return rizin->sdbListKeys(path); });
     for (const QString &key : std::as_const(keys)) {
         auto *tempItem = new QTreeWidgetItem();
         tempItem->setText(0, key);
-        tempItem->setText(1, Core()->sdbGet(path, key));
+        tempItem->setText(1, LOCK(session, { return rizin->sdbGet(path, key); }));
         tempItem->setFlags(Qt::ItemIsSelectable | Qt::ItemIsUserCheckable | Qt::ItemIsEnabled
                            | Qt::ItemIsDragEnabled | Qt::ItemIsEditable);
         ui->treeWidget->insertTopLevelItem(0, tempItem);
     }
     qhelpers::adjustColumns(ui->treeWidget, 0);
     /* namespaces */
-    keys = Core()->sdbList(path);
+    keys = LOCK(session, { return rizin->sdbList(path); });
     if (!path.isEmpty()) {
         keys.append("..");
     }
@@ -104,5 +104,5 @@ void SdbWidget::onLockButtonClicked()
 
 void SdbWidget::onTreeWidgetItemChanged(QTreeWidgetItem *item, int column)
 {
-    Core()->sdbSet(path, item->text(0), item->text(column));
+    LOCK(session, { rizin->sdbSet(path, item->text(0), item->text(column)); });
 }

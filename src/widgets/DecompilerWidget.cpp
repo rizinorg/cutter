@@ -47,7 +47,7 @@ DecompilerWidget::DecompilerWidget(Session *session, MainWindow *main)
 
     connect(Config(), &Configuration::fontsUpdated, this, &DecompilerWidget::fontsUpdatedSlot);
     connect(Config(), &Configuration::colorsUpdated, this, &DecompilerWidget::colorsUpdatedSlot);
-    Session()->connect(&RizinWrapper::registersChanged, this, &DecompilerWidget::highlightPC);
+    session->connect(&RizinWrapper::registersChanged, this, &DecompilerWidget::highlightPC);
     connect(mCtxMenu, &DecompilerContextMenu::copy, this, &DecompilerWidget::copy);
 
     auto decompilers = static_cast<CutterApplication *>(qApp)->getDecompilers();
@@ -77,7 +77,7 @@ DecompilerWidget::DecompilerWidget(Session *session, MainWindow *main)
     connect(ui->textEdit, &QWidget::customContextMenuRequested, this,
             &DecompilerWidget::showDecompilerContextMenu);
 
-    Session()->connect(&RizinWrapper::breakpointsChanged, this,
+    session->connect(&RizinWrapper::breakpointsChanged, this,
                        &DecompilerWidget::updateBreakpoints);
     mCtxMenu->addSeparator();
     mCtxMenu->addAction(&syncAction);
@@ -86,16 +86,16 @@ DecompilerWidget::DecompilerWidget(Session *session, MainWindow *main)
     ui->progressLabel->setVisible(false);
     doRefresh();
 
-    Session()->connect(&Session::refreshAll, this, &DecompilerWidget::doRefresh);
-    Session()->connect(&RizinWrapper::functionRenamed, this, &DecompilerWidget::doRefresh);
-    Session()->connect(&RizinWrapper::varsChanged, this, &DecompilerWidget::doRefresh);
-    Session()->connect(&RizinWrapper::functionsChanged, this, &DecompilerWidget::doRefresh);
-    Session()->connect(&RizinWrapper::flagsChanged, this, &DecompilerWidget::doRefresh);
-    Session()->connect(&RizinWrapper::globalVarsChanged, this, &DecompilerWidget::doRefresh);
-    Session()->connect(&RizinWrapper::commentsChanged, this, &DecompilerWidget::refreshIfChanged);
-    Session()->connect(&RizinWrapper::instructionChanged, this,
+    session->connect(&Session::refreshAll, this, &DecompilerWidget::doRefresh);
+    session->connect(&RizinWrapper::functionRenamed, this, &DecompilerWidget::doRefresh);
+    session->connect(&RizinWrapper::varsChanged, this, &DecompilerWidget::doRefresh);
+    session->connect(&RizinWrapper::functionsChanged, this, &DecompilerWidget::doRefresh);
+    session->connect(&RizinWrapper::flagsChanged, this, &DecompilerWidget::doRefresh);
+    session->connect(&RizinWrapper::globalVarsChanged, this, &DecompilerWidget::doRefresh);
+    session->connect(&RizinWrapper::commentsChanged, this, &DecompilerWidget::refreshIfChanged);
+    session->connect(&RizinWrapper::instructionChanged, this,
                        &DecompilerWidget::refreshIfChanged);
-    Session()->connect(&Session::refreshCodeViews, this, &DecompilerWidget::doRefresh);
+    session->connect(&Session::refreshCodeViews, this, &DecompilerWidget::doRefresh);
 
     // Esc to seek backward
     QAction *seekPrevAction = Shortcuts()->makeAction("General.seekPrev", this);
@@ -225,7 +225,7 @@ void DecompilerWidget::gatherBreakpointInfo(RzAnnotatedCode &codeDecompiled, siz
         }
     }
     mCtxMenu->setFirstOffsetInLine(firstOffset);
-    const QList<RVA> functionBreakpoints = Core()->getBreakpointsInFunction(decompiledFunctionAddr);
+    const QList<RVA> functionBreakpoints = LOCK(session, { return rizin->getBreakpointsInFunction(decompiledFunctionAddr); });
     QVector<RVA> offsetList;
     for (const RVA bpOffset : functionBreakpoints) {
         const size_t pos = positionForOffset(bpOffset);
@@ -271,7 +271,7 @@ void DecompilerWidget::doRefresh()
     // Clear all selections since we just refreshed
     ui->textEdit->setExtraSelections({});
     previousFunctionAddr = decompiledFunctionAddr;
-    decompiledFunctionAddr = Core()->getFunctionStart(addr);
+    decompiledFunctionAddr = LOCK(session, { return rizin->getFunctionStart(addr); });
     updateWindowTitle();
     if (decompiledFunctionAddr == RVA_INVALID) {
         // No function was found, so making the progress label invisible and enabling
@@ -437,7 +437,7 @@ void DecompilerWidget::seekChanged(RVA /* addr */, RizinWrapper::SeekHistoryType
         scrollHistory = { { 0, 0 } };
         historyPos = 0;
     }
-    const RVA fcnAddr = Core()->getFunctionStart(seekable->getOffset());
+    const RVA fcnAddr = LOCK(session, { return rizin->getFunctionStart(seekable->getOffset()); });
     if (fcnAddr == RVA_INVALID || fcnAddr != decompiledFunctionAddr) {
         doRefresh();
         return;
@@ -487,7 +487,7 @@ void DecompilerWidget::updateSelection()
 
 QString DecompilerWidget::getWindowTitle() const
 {
-    const RzAnalysisFunction *fcn = Core()->functionAt(decompiledFunctionAddr);
+    const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionAt(decompiledFunctionAddr); });
     QString windowTitle;
     if (fcn != nullptr) {
         windowTitle = tr("Decompiler (%1)").arg(fcn->name);
@@ -547,9 +547,9 @@ bool DecompilerWidget::eventFilter(QObject *obj, QEvent *event)
 
 void DecompilerWidget::highlightPC()
 {
-    const RVA pcAddress = Core()->getProgramCounterValue();
+    const RVA pcAddress = LOCK(session, { return rizin->getProgramCounterValue(); });
     if (pcAddress == RVA_INVALID
-        || (Core()->getFunctionStart(pcAddress) != decompiledFunctionAddr)) {
+        || (LOCK(session, { return rizin->getFunctionStart(pcAddress); }) != decompiledFunctionAddr)) {
         return;
     }
 
@@ -562,7 +562,7 @@ void DecompilerWidget::highlightPC()
 void DecompilerWidget::highlightBreakpoints()
 {
 
-    const QList<RVA> functionBreakpoints = Core()->getBreakpointsInFunction(decompiledFunctionAddr);
+    const QList<RVA> functionBreakpoints = LOCK(session, { return rizin->getBreakpointsInFunction(decompiledFunctionAddr); });
     QTextCursor cursor;
     for (const RVA &bp : functionBreakpoints) {
         if (bp == RVA_INVALID) {

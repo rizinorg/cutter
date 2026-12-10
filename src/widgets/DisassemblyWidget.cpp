@@ -134,20 +134,20 @@ DisassemblyWidget::DisassemblyWidget(Session *session, MainWindow *main)
 
     // Avoids the "The slot requires more arguments than the signal provides" error
     auto refresh = [this]() { refreshDisasm(); };
-    Session()->connect(&RizinWrapper::commentsChanged, this, refresh);
-    Session()->connect(&RizinWrapper::flagsChanged, this, refresh);
-    Session()->connect(&RizinWrapper::globalVarsChanged, this, refresh);
-    Session()->connect(&RizinWrapper::functionsChanged, this, refresh);
-    Session()->connect(&RizinWrapper::functionRenamed, this, refresh);
-    Session()->connect(&RizinWrapper::varsChanged, this, refresh);
-    Session()->connect(&Session::asmOptionsChanged, this, refresh);
-    Session()->connect(&Session::refreshCodeViews, this, [this] {
+    session->connect(&RizinWrapper::commentsChanged, this, refresh);
+    session->connect(&RizinWrapper::flagsChanged, this, refresh);
+    session->connect(&RizinWrapper::globalVarsChanged, this, refresh);
+    session->connect(&RizinWrapper::functionsChanged, this, refresh);
+    session->connect(&RizinWrapper::functionRenamed, this, refresh);
+    session->connect(&RizinWrapper::varsChanged, this, refresh);
+    session->connect(&Session::asmOptionsChanged, this, refresh);
+    session->connect(&Session::refreshCodeViews, this, [this] {
         breakpointsDirty = true;
         refreshDisasm();
     });
-    Session()->connect(&RizinWrapper::instructionChanged, this,
+    session->connect(&RizinWrapper::instructionChanged, this,
                        &DisassemblyWidget::instructionChanged);
-    Session()->connect(&RizinWrapper::breakpointsChanged, this, [this](RVA offset) {
+    session->connect(&RizinWrapper::breakpointsChanged, this, [this](RVA offset) {
         breakpointsDirty = true;
         refreshIfInRange(offset);
     });
@@ -155,7 +155,7 @@ DisassemblyWidget::DisassemblyWidget(Session *session, MainWindow *main)
     connect(Config(), &Configuration::fontsUpdated, this, &DisassemblyWidget::fontsUpdatedSlot);
     connect(Config(), &Configuration::colorsUpdated, this, &DisassemblyWidget::colorsUpdatedSlot);
 
-    Session()->connect(&Session::refreshAll, this, [this]() {
+    session->connect(&Session::refreshAll, this, [this]() {
         // just in case if breakpoints were changed via rizin console
         breakpointsDirty = true;
         refreshDisasm(seekable->getOffset());
@@ -274,7 +274,7 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
     }
 
     if (breakpointsDirty) {
-        breakpoints = Core()->getBreakpointsAddresses();
+        breakpoints = LOCK(session, { return rizin->getBreakpointsAddresses(); });
         breakpointsDirty = false;
     }
     const int horizontalScrollValue = mDisasTextEdit->horizontalScrollBar()->value();
@@ -282,19 +282,19 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
 
     // Retrieve disassembly lines
     {
-        TempConfig tempConfig;
+        TempConfig tempConfig(session);
         tempConfig.set("scr.color", COLOR_MODE_16M).set("asm.lines", false);
 
         if (mode == RefreshMode::Reset || lines.isEmpty()) {
-            lines = Core()->disassembleLines(topOffset, maxLines);
+            lines = LOCK(session, { return rizin->disassembleLines(topOffset, maxLines); });
             startIndex = 0;
         } else if (mode == RefreshMode::Append) {
-            const RVA newOffset = Core()->nextOpAddr(lines.last().offset, 1);
-            lines.append(Core()->disassembleLines(newOffset, maxLines));
+            const RVA newOffset = LOCK(session, { return rizin->nextOpAddr(lines.last().offset, 1); });
+            lines.append(LOCK(session, { return rizin->disassembleLines(newOffset, maxLines); }));
 
         } else if (mode == RefreshMode::Prepend) {
-            const RVA newOffset = Core()->prevOpAddr(lines.first().offset, maxLines);
-            auto newLines = Core()->disassembleLines(newOffset, maxLines);
+            const RVA newOffset = LOCK(session, { return rizin->prevOpAddr(lines.first().offset, maxLines); });
+            auto newLines = LOCK(session, { return rizin->disassembleLines(newOffset, maxLines); });
 
             // remove duplicates if any
             if (!newLines.isEmpty() && !lines.isEmpty()) {
@@ -336,7 +336,7 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
         const auto &line = lines[i];
 
         cursor.insertHtml(line.text);
-        if (Core()->isBreakpoint(breakpoints, line.offset)) {
+        if (LOCK(session, { return rizin->isBreakpoint(breakpoints, line.offset); })) {
             QTextBlockFormat f;
             f.setBackground(breakpointBg);
             cursor.setBlockFormat(f);
@@ -429,12 +429,12 @@ void DisassemblyWidget::scrollInstructions(int count, bool clampToScrollBarRange
         offset = lines[startIndex].offset;
     } else {
         if (count > 0) {
-            offset = Core()->nextOpAddr(topOffset, count);
+            offset = LOCK(session, { return rizin->nextOpAddr(topOffset, count); });
             if (offset < topOffset) {
                 offset = RVA_MAX;
             }
         } else {
-            offset = Core()->prevOpAddr(topOffset, -count);
+            offset = LOCK(session, { return rizin->prevOpAddr(topOffset, -count); });
             if (offset > topOffset) {
                 offset = 0;
             }
@@ -698,7 +698,7 @@ QList<QTextEdit::ExtraSelection> DisassemblyWidget::highlightCurrentLine()
 
 QList<QTextEdit::ExtraSelection> DisassemblyWidget::highlightPCLine()
 {
-    const RVA pcAddr = Core()->getProgramCounterValue();
+    const RVA pcAddr = LOCK(session, { return rizin->getProgramCounterValue(); });
 
     const QColor highlightPCColor = ConfigColor("highlightPC");
 
@@ -847,7 +847,7 @@ void DisassemblyWidget::copySelection()
         }
     } else {
         // selection exceeds buffer
-        TempConfig tempConfig;
+        TempConfig tempConfig(session);
         tempConfig.set("scr.color", COLOR_MODE_DISABLED).set("asm.lines", false);
 
         RVA currentRVA = startRVA;
@@ -855,7 +855,7 @@ void DisassemblyWidget::copySelection()
         int currentEndHit = 0;
 
         while (currentRVA <= endRVA && currentRVA != RVA_INVALID) {
-            const auto fetchedLines = Core()->disassembleLines(currentRVA, maxLines);
+            const auto fetchedLines = LOCK(session, { return rizin->disassembleLines(currentRVA, maxLines); });
             if (fetchedLines.isEmpty()) {
                 break;
             }
@@ -884,7 +884,7 @@ void DisassemblyWidget::copySelection()
             }
 
             if (currentRVA != RVA_INVALID) {
-                currentRVA = Core()->nextOpAddr(fetchedLines.last().offset, 1);
+                currentRVA = LOCK(session, { return rizin->nextOpAddr(fetchedLines.last().offset, 1); });
             }
         }
     }
@@ -928,19 +928,19 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
     if (page) {
         RVA offset;
         if (!up) {
-            offset = Core()->nextOpAddr(bottomOffset, 1);
+            offset = LOCK(session, { return rizin->nextOpAddr(bottomOffset, 1); });
             if (offset < bottomOffset) {
                 offset = RVA_MAX;
             }
         } else {
-            offset = Core()->prevOpAddr(topOffset, maxLines);
+            offset = LOCK(session, { return rizin->prevOpAddr(topOffset, maxLines); });
             if (offset > topOffset) {
                 offset = 0;
             } else {
                 // disassembly from calculated offset may have more than maxLines lines
                 // move some instructions down if necessary.
 
-                auto lines = Core()->disassembleLines(offset, maxLines).toVector();
+                auto lines = LOCK(session, { return rizin->disassembleLines(offset, maxLines); }).toVector();
                 int oldTopLine;
                 for (oldTopLine = lines.length(); oldTopLine > 0; oldTopLine--) {
                     if (lines[oldTopLine - 1].offset < topOffset) {
@@ -1030,7 +1030,7 @@ bool DisassemblyWidget::eventFilter(QObject *obj, QEvent *event)
                     DisHlp::resolveTarget(session, ctx, DisassemblyHelper::TargetFilter::Standard);
             switch (ta.type) {
             case DisHlp::TargetType::TypeName:
-                Session()->showTypeInTypesWidget(ctx.word);
+                session->showTypeInTypesWidget(ctx.word);
                 break;
             case DisHlp::TargetType::XRefComment:
             case DisHlp::TargetType::VariableXRef:
@@ -1388,7 +1388,7 @@ void DisassemblyTextEdit::paintEvent(QPaintEvent *event)
 
 void DisassemblyWidget::seekPrev()
 {
-    Core()->seekPrev();
+    LOCK(session, { rizin->seekPrev(); });
 }
 
 /*********************

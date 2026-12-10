@@ -10,7 +10,7 @@
 #include <QMenu>
 #include <QShortcut>
 
-RegisterRefModel::RegisterRefModel(QObject *parent) : QAbstractListModel(parent) {}
+RegisterRefModel::RegisterRefModel(Session *session, QObject *parent) : QAbstractListModel(parent), session(session) {}
 
 int RegisterRefModel::rowCount(const QModelIndex &) const
 {
@@ -40,7 +40,7 @@ QVariant RegisterRefModel::data(const QModelIndex &index, int role) const
         case RefColumn:
             return registerRef.refDesc.ref;
         case CommentColumn:
-            return Core()->getCommentAt(Core()->math(registerRef.value));
+            return LOCK(session, { return rizin->getCommentAt(rizin->math(registerRef.value)); });
         default:
             return QVariant();
         }
@@ -79,8 +79,8 @@ QVariant RegisterRefModel::headerData(int section, Qt::Orientation, int role) co
     }
 }
 
-RegisterRefProxyModel::RegisterRefProxyModel(RegisterRefModel *sourceModel, QObject *parent)
-    : QSortFilterProxyModel(parent)
+RegisterRefProxyModel::RegisterRefProxyModel(Session *session, RegisterRefModel *sourceModel, QObject *parent)
+    : QSortFilterProxyModel(parent), session(session)
 {
     setSourceModel(sourceModel);
 }
@@ -108,8 +108,10 @@ bool RegisterRefProxyModel::lessThan(const QModelIndex &left, const QModelIndex 
     case RegisterRefModel::ValueColumn:
         return leftRegRef.value < rightRegRef.value;
     case RegisterRefModel::CommentColumn:
-        return Core()->getCommentAt(Core()->math(leftRegRef.value))
-                < Core()->getCommentAt(Core()->math(rightRegRef.value));
+        return LOCK(session, {
+            return rizin->getCommentAt(rizin->math(leftRegRef.value))
+                    < rizin->getCommentAt(rizin->math(rightRegRef.value));
+        });
     default:
         break;
     }
@@ -120,8 +122,8 @@ bool RegisterRefProxyModel::lessThan(const QModelIndex &left, const QModelIndex 
 RegisterRefsWidget::RegisterRefsWidget(Session *session, MainWindow *main)
     : CutterDockWidget(session, main),
       ui(new Ui::RegisterRefsWidget),
-      registerRefModel(new RegisterRefModel(this)),
-      registerRefProxyModel(new RegisterRefProxyModel(registerRefModel, this)),
+      registerRefModel(new RegisterRefModel(session, this)),
+      registerRefProxyModel(new RegisterRefProxyModel(session, registerRefModel, this)),
       refreshDeferrer(createRefreshDeferrer([this]() { refreshRegisterRef(); })),
       addressableItemContextMenu(session, this, main)
 {
@@ -146,10 +148,10 @@ RegisterRefsWidget::RegisterRefsWidget(Session *session, MainWindow *main)
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, registerRefProxyModel,
             &QSortFilterProxyModel::setFilterWildcard);
     setScrollMode();
-    Session()->connect(&Session::refreshAll, this, &RegisterRefsWidget::refreshRegisterRef);
-    Session()->connect(&RizinWrapper::registersChanged, this,
+    session->connect(&Session::refreshAll, this, &RegisterRefsWidget::refreshRegisterRef);
+    session->connect(&RizinWrapper::registersChanged, this,
                        &RegisterRefsWidget::refreshRegisterRef);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(registerRefModel, RegisterRefModel::CommentColumn);
     });
     connect(actionCopyValue, &QAction::triggered, this,
@@ -178,12 +180,12 @@ void RegisterRefsWidget::refreshRegisterRef()
     registerRefModel->beginResetModel();
 
     registerRefModel->registerRefs.clear();
-    for (const RegisterRef &reg : Core()->getRegisterRefs()) {
+    for (const RegisterRef &reg : LOCK(session, { return rizin->getRegisterRefs(); })) {
         RegisterRefDescription desc;
 
         desc.value = rzAddressString(reg.value);
         desc.reg = reg.name;
-        desc.refDesc = Core()->formatRefDesc(std::make_shared<AddrRefs>(reg.ref));
+        desc.refDesc = LOCK(session, { return rizin->formatRefDesc(std::make_shared<AddrRefs>(reg.ref)); });
 
         registerRefModel->registerRefs.push_back(desc);
     }
@@ -207,7 +209,7 @@ void RegisterRefsWidget::onRegisterRefTreeViewDoubleClicked(const QModelIndex &i
 {
     const auto item = index.data(RegisterRefModel::RegisterRefDescriptionRole)
                               .value<RegisterRefDescription>();
-    Session()->seekAndShow(item.value);
+    session->seekAndShow(item.value);
 }
 
 void RegisterRefsWidget::customMenuRequested(QPoint pos)
@@ -231,7 +233,7 @@ void RegisterRefsWidget::onCurrentChanged(const QModelIndex &current, const QMod
                                .toString();
     }
 
-    const RVA offset = Core()->math(offsetString);
+    const RVA offset = LOCK(session, { return rizin->math(offsetString); });
     addressableItemContextMenu.setTarget(offset);
 }
 

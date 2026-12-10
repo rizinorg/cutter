@@ -168,7 +168,7 @@ private:
     QVariant data(const QModelIndex &index, int role) const override;
 
 public:
-    explicit AnalysisClassesModel(CutterDockWidget *parent);
+    explicit AnalysisClassesModel(Session *session, CutterDockWidget *parent);
 
 public slots:
     void refreshAll();
@@ -176,6 +176,9 @@ public slots:
     void classDeleted(const QString &cls);
     void classRenamed(const QString &oldName, const QString &newName);
     void classAttrsChanged(const QString &cls);
+
+private:
+    Session *session;
 };
 
 /**

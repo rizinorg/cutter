@@ -42,7 +42,7 @@ public:
     };
     enum Role { BreakpointDescriptionRole = Qt::UserRole };
 
-    BreakpointModel(QObject *parent = nullptr);
+    BreakpointModel(Session *session, QObject *parent = nullptr);
 
     void refresh();
 
@@ -56,6 +56,9 @@ public:
     Qt::ItemFlags flags(const QModelIndex &index) const override;
 
     RVA address(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 class BreakpointProxyModel : public AddressableFilterProxyModel

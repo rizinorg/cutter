@@ -34,7 +34,7 @@ public:
     };
     enum Role : ut16 { SegmentDescriptionRole = Qt::UserRole };
 
-    SegmentsModel(QObject *parent = nullptr);
+    SegmentsModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -45,6 +45,9 @@ public:
 
     RVA address(const QModelIndex &index) const override;
     QString name(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -55,10 +58,13 @@ class SegmentsProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    SegmentsProxyModel(SegmentsModel *sourceModel, QObject *parent = nullptr);
+    SegmentsProxyModel(Session *session, SegmentsModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**

@@ -138,7 +138,7 @@ FlirtWidget::FlirtWidget(Session *session, MainWindow *main)
 
     this->connect(ui->flirtTreeView->selectionModel(), &QItemSelectionModel::currentChanged, this,
                   &FlirtWidget::onSelectedItemChanged);
-    Session()->connect(&Session::refreshAll, this, &FlirtWidget::refreshFlirt);
+    session->connect(&Session::refreshAll, this, &FlirtWidget::refreshFlirt);
 
     this->addActions(this->blockMenu->actions());
 }
@@ -148,7 +148,7 @@ FlirtWidget::~FlirtWidget() {}
 void FlirtWidget::refreshFlirt()
 {
     model->beginResetModel();
-    model->sigdb = Core()->getSignaturesDB();
+    model->sigdb = LOCK(session, { return rizin->getSignaturesDB(); });
     model->endResetModel();
 
     ui->flirtTreeView->resizeColumnToContents(0);

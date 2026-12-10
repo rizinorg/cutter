@@ -14,7 +14,7 @@
 #include <QToolTip>
 #include <QVBoxLayout>
 
-SectionsModel::SectionsModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+SectionsModel::SectionsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
 
 int SectionsModel::rowCount(const QModelIndex &) const
 {
@@ -67,7 +67,7 @@ QVariant SectionsModel::data(const QModelIndex &index, int role) const
         case SectionsModel::EntropyColumn:
             return section.entropy;
         case SectionsModel::CommentColumn:
-            return Core()->getCommentAt(section.vaddr);
+            return LOCK(session, { return rizin->getCommentAt(section.vaddr); });
         default:
             return QVariant();
         }
@@ -124,8 +124,8 @@ QString SectionsModel::name(const QModelIndex &index) const
     return section.name;
 }
 
-SectionsProxyModel::SectionsProxyModel(SectionsModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+SectionsProxyModel::SectionsProxyModel(Session *session, SectionsModel *sourceModel, QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -156,7 +156,7 @@ bool SectionsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     case SectionsModel::EntropyColumn:
         return leftSection.entropy < rightSection.entropy;
     case SectionsModel::CommentColumn:
-        return Core()->getCommentAt(leftSection.vaddr) < Core()->getCommentAt(rightSection.vaddr);
+        return LOCK(session, { return rizin->getCommentAt(leftSection.vaddr) < rizin->getCommentAt(rightSection.vaddr); });
     }
 }
 
@@ -179,8 +179,8 @@ SectionsWidget::~SectionsWidget() = default;
 
 void SectionsWidget::initSectionsTable()
 {
-    sectionsModel = new SectionsModel(this);
-    proxyModel = new SectionsProxyModel(sectionsModel, this);
+    sectionsModel = new SectionsModel(session, this);
+    proxyModel = new SectionsProxyModel(session, sectionsModel, this);
     setModels(proxyModel);
 
     ui->treeView->sortByColumn(SectionsModel::AddressColumn, Qt::AscendingOrder);
@@ -195,8 +195,8 @@ void SectionsWidget::initAddrMapDocks()
 {
     QVBoxLayout *layout = ui->verticalLayout;
 
-    rawAddrDock = new RawAddrDock(sectionsModel, this);
-    virtualAddrDock = new VirtualAddrDock(sectionsModel, this);
+    rawAddrDock = new RawAddrDock(session, sectionsModel, this);
+    virtualAddrDock = new VirtualAddrDock(session, sectionsModel, this);
     addrDockWidget = new QWidget();
     auto *addrDockLayout = new QHBoxLayout();
     addrDockLayout->addWidget(rawAddrDock);
@@ -224,14 +224,14 @@ void SectionsWidget::initAddrMapDocks()
 
 void SectionsWidget::initConnects()
 {
-    Session()->connect(&Session::refreshAll, this, &SectionsWidget::refreshSections);
-    Session()->connect(&DebugController::codeRebased, this, &SectionsWidget::refreshSections);
+    session->connect(&Session::refreshAll, this, &SectionsWidget::refreshSections);
+    session->connect(&DebugController::codeRebased, this, &SectionsWidget::refreshSections);
     connect(this, &QDockWidget::visibilityChanged, this, [=, this](bool visibility) {
         if (visibility) {
             refreshSections();
         }
     });
-    Session()->connect(&RizinWrapper::seekChanged, this, &SectionsWidget::refreshDocks);
+    session->connect(&RizinWrapper::seekChanged, this, &SectionsWidget::refreshDocks);
     connect(Config(), &Configuration::colorsUpdated, this, &SectionsWidget::refreshSections);
     connect(toggleButton, &QToolButton::clicked, this, [=, this] {
         toggleButton->hide();
@@ -243,7 +243,7 @@ void SectionsWidget::initConnects()
             updateToggle();
         }
     });
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(sectionsModel, SectionsModel::CommentColumn);
     });
 }
@@ -251,11 +251,11 @@ void SectionsWidget::initConnects()
 void SectionsWidget::refreshSections()
 {
     if (!sectionsRefreshDeferrer->attemptRefresh(nullptr)
-        || Session()->debug()->isDebugTaskInProgress()) {
+        || session->debug()->isDebugTaskInProgress()) {
         return;
     }
     sectionsModel->beginResetModel();
-    sectionsModel->sections = Core()->getAllSections();
+    sectionsModel->sections = LOCK(session, { return rizin->getAllSections(); });
     sectionsModel->endResetModel();
     qhelpers::adjustColumns(ui->treeView, SectionsModel::ColumnCount, 0);
     refreshDocks();
@@ -273,7 +273,7 @@ void SectionsWidget::refreshDocks()
 
 void SectionsWidget::drawIndicatorOnAddrDocks()
 {
-    const RVA offset = Core()->getOffset();
+    const RVA offset = LOCK(session, { return rizin->getOffset(); });
     for (int i = 0; i != virtualAddrDock->proxyModel->rowCount(); i++) {
         const QModelIndex idx = virtualAddrDock->proxyModel->index(i, 0);
         const RVA vaddr =
@@ -310,7 +310,7 @@ void SectionsWidget::updateToggle()
     }
 }
 
-AbstractAddrDock::AbstractAddrDock(SectionsModel *model, QWidget *parent)
+AbstractAddrDock::AbstractAddrDock(Session *session, SectionsModel *model, QWidget *parent)
     : QDockWidget(parent),
       indicatorHeight(5),
       indicatorParamPosY(20),
@@ -319,9 +319,9 @@ AbstractAddrDock::AbstractAddrDock(SectionsModel *model, QWidget *parent)
       rectOffset(100),
       rectWidthMin(80),
       rectWidthMax(400),
-      addrDockScene(new AddrDockScene(this)),
+      addrDockScene(new AddrDockScene(session, this)),
       graphicsView(new QGraphicsView(this)),
-      proxyModel(new SectionsProxyModel(model, this))
+      proxyModel(new SectionsProxyModel(session, model, this)), session(session)
 {
     graphicsView->setScene(addrDockScene);
     setWidget(graphicsView);
@@ -430,7 +430,7 @@ int AbstractAddrDock::getValidMinSize()
 
 void AbstractAddrDock::drawIndicator(const QString &name, float ratio)
 {
-    const RVA offset = Core()->getOffset();
+    const RVA offset = LOCK(session, { return rizin->getOffset(); });
     const float padding = addrDockScene->nameHeightMap[name] * ratio;
     const int y = addrDockScene->namePosYMap[name] + (int)padding;
     const QColor color = indicatorColor;
@@ -446,7 +446,7 @@ void AbstractAddrDock::drawIndicator(const QString &name, float ratio)
     addTextItem(color, QPoint(0, y - indicatorParamPosY), QString("0x%1").arg(offset, 0, 16));
 }
 
-AddrDockScene::AddrDockScene(QWidget *parent) : QGraphicsScene(parent), disableCenterOn(false) {}
+AddrDockScene::AddrDockScene(Session *session, QWidget *parent) : QGraphicsScene(parent), disableCenterOn(false), session(session) {}
 
 AddrDockScene::~AddrDockScene() {}
 
@@ -458,7 +458,7 @@ void AddrDockScene::mousePressEvent(QGraphicsSceneMouseEvent *event)
         if (event->buttons() & Qt::LeftButton) {
             const RVA seekAddr = getAddrFromPos((int)event->scenePos().y(), true);
             disableCenterOn = true;
-            Session()->seekAndShow(seekAddr);
+            session->seekAndShow(seekAddr);
             disableCenterOn = false;
             return;
         }
@@ -491,15 +491,16 @@ RVA AddrDockScene::getAddrFromPos(int posY, bool seek)
     return RVA_INVALID;
 }
 
-RawAddrDock::RawAddrDock(SectionsModel *model, QWidget *parent) : AbstractAddrDock(model, parent)
+RawAddrDock::RawAddrDock(Session *session, SectionsModel *model, QWidget *parent)
+    : AbstractAddrDock(session, model, parent)
 {
     setWindowTitle(tr("Raw"));
     connect(this, &QDockWidget::featuresChanged, this,
             [=, this]() { setFeatures(QDockWidget::NoDockWidgetFeatures); });
 }
 
-VirtualAddrDock::VirtualAddrDock(SectionsModel *model, QWidget *parent)
-    : AbstractAddrDock(model, parent)
+VirtualAddrDock::VirtualAddrDock(Session *session, SectionsModel *model, QWidget *parent)
+    : AbstractAddrDock(session, model, parent)
 {
     setWindowTitle(tr("Virtual"));
     connect(this, &QDockWidget::featuresChanged, this,

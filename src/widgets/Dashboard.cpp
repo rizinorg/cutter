@@ -23,7 +23,7 @@ Dashboard::Dashboard(Session *session, MainWindow *main) : CutterDockWidget(sess
 {
     ui->setupUi(this);
 
-    Session()->connect(&Session::refreshAll, this, &Dashboard::updateContents);
+    session->connect(&Session::refreshAll, this, &Dashboard::updateContents);
 
     connect(ui->certificateButton, &QPushButton::clicked, this,
             &Dashboard::onCertificateButtonClicked);
@@ -35,7 +35,7 @@ Dashboard::~Dashboard() {}
 
 void Dashboard::updateContents()
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     const int fd = rz_io_fd_get_current(core->io);
     const RzIODesc *desc = rz_io_desc_get(core->io, fd);
@@ -155,10 +155,10 @@ void Dashboard::updateContents()
     }
 
     // Check if signature info and version info available
-    if (!Core()->getSignatureInfo().size()) {
+    if (!rizin->getSignatureInfo().size()) {
         ui->certificateButton->setEnabled(false);
     }
-    ui->versioninfoButton->setEnabled(Core()->existsFileInfo());
+    ui->versioninfoButton->setEnabled(rizin->existsFileInfo());
 }
 
 void Dashboard::onCertificateButtonClicked()
@@ -167,7 +167,7 @@ void Dashboard::onCertificateButtonClicked()
     auto view = new QTreeWidget(&dialog);
     view->setHeaderLabels({ tr("Key"), tr("Value") });
     view->addTopLevelItem(Cutter::jsonTreeWidgetItem(QString("<%1>").arg(tr("root")),
-                                                     Core()->getSignatureInfo()));
+                                                     LOCK(session, { return rizin->getSignatureInfo(); })));
     CutterTreeView::applyCutterStyle(view);
     view->expandAll();
     view->resize(900, 600);
