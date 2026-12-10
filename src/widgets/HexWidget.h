@@ -590,8 +590,8 @@ private:
     qreal charWidth;
     qreal lineHeight;
     /**
-     * @brief What is left over from wheel events after scrolling whole lines. A trackpads sends many
-     * small deltas that would otherwise each be rounded down to nothing.
+     * @brief What is left over from wheel events after scrolling whole lines. A trackpads sends
+     * many small deltas that would otherwise each be rounded down to nothing.
      */
     qreal wheelPixelRemainder = 0;
     int wheelAngleRemainder = 0;
