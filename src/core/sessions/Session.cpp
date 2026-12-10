@@ -398,12 +398,12 @@ void RizinLocked::lock()
 
 RzCore *RizinLocked::core()
 {
-    assert(locked && "Cannot access RzCore after unlock(), must lock() before");
+    assert(locked && "Cannot access RzCore through a moved-from RizinLocked");
     return session->wrapper->core;
 }
 
 RizinWrapper *RizinLocked::operator->() &
 {
-    assert(locked && "Cannot access RizinWrapper after unlock(), must lock() before");
+    assert(locked && "Cannot access RizinWrapper through a moved-from RizinLocked");
     return session->wrapper;
 }

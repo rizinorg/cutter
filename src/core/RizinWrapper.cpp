@@ -142,7 +142,7 @@ static void cutterREventCallback(RzEvent *, int type, void *user, void *data)
     core->handleREvent(type, data);
 }
 
-RizinWrapper::RizinWrapper(Session *session) : QObject(session), session(session) {}
+RizinWrapper::RizinWrapper(QObject *parent) : QObject(parent) {}
 
 void RizinWrapper::initialize(bool loadPlugins)
 {
@@ -3516,7 +3516,7 @@ QList<SearchDescription> RizinWrapper::getAllSearchCommand(const QString &search
 
     QList<SearchDescription> searchRef;
 
-    TempConfig cfg(session);
+    TempConfig cfg(this);
     cfg.set("search.in", in);
     CutterJson searchArray;
     const char *arg = rz_cmd_escape_arg(searchFor.toUtf8().constData(), RZ_CMD_ESCAPE_ONE_ARG);
@@ -3729,7 +3729,7 @@ QList<SearchDescription> RizinWrapper::getAllSearch(QString searchFor, SearchKin
     // this takes ownership of the search lock
     const CutterSearchLock searchLock(core);
 
-    TempConfig cfg(session);
+    TempConfig cfg(this);
     cfg.set("search.in", in);
 
     QList<SearchDescription> searchRef;
@@ -4475,7 +4475,7 @@ void RizinWrapper::commitWriteCache()
 {
 
     // Temporarily disable cache mode
-    TempConfig tempConfig(session);
+    TempConfig tempConfig(this);
     tempConfig.set("io.cache", false);
     // Reopening frees the current descriptor, so only its fd is kept.
     const RzIODesc *desc = core->io->desc;
@@ -4560,7 +4560,7 @@ QStringList RizinWrapper::getDisassemblyPreview(RVA address, int num_of_lines)
     QList<DisassemblyLine> disassemblyLines;
     {
         // temporarily simplify the disasm output to get it colorful and simple to read
-        TempConfig tempConfig(session);
+        TempConfig tempConfig(this);
         tempConfig.set("scr.color", COLOR_MODE_16M)
                 .set("asm.lines", false)
                 .set("asm.var", false)
@@ -4591,7 +4591,7 @@ QStringList RizinWrapper::getDisassemblyPreview(RVA address, int num_of_lines)
 QString RizinWrapper::getHexdumpPreview(RVA address, int size)
 {
     // temporarily simplify the disasm output to get it colorful and simple to read
-    TempConfig tempConfig(session);
+    TempConfig tempConfig(this);
     tempConfig.set("scr.color", COLOR_MODE_16M)
             .set("asm.offset", true)
             .set("hex.header", false)
@@ -4689,7 +4689,7 @@ char *RizinWrapper::getTextualGraphAt(RzCoreGraphType type, RzCoreGraphFormat fo
 void RizinWrapper::writeGraphvizGraphToFile(const QString &path, const QString &format,
                                             RzCoreGraphType type, RVA address)
 {
-    TempConfig tempConfig(session);
+    TempConfig tempConfig(this);
     tempConfig.set("scr.color", false);
     tempConfig.set("graph.gv.format", format);
 
