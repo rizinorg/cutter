@@ -506,6 +506,10 @@ private:
     inline int itemRowByteLen() const { return rowSizeBytes; }
 
     inline int bytesPerScreen() const { return itemRowByteLen() * visibleLines; }
+    /**
+     * @brief Rows that are drawn: the fully visible ones and the partly visible one below them
+     */
+    inline int drawnLines() const { return visibleLines + 1; }
 
     inline qreal itemRowWidth() const { return itemRowCharLen() * charWidth; }
 
@@ -582,6 +586,12 @@ private:
     uint64_t startAddress;
     qreal charWidth;
     qreal lineHeight;
+    /**
+     * @brief What is left over from wheel events after scrolling whole lines. Trackpads send many
+     * small deltas that would otherwise each be rounded down to nothing.
+     */
+    qreal wheelPixelRemainder = 0;
+    int wheelAngleRemainder = 0;
     int addrCharLen;
     QFont monospaceFont;
 
