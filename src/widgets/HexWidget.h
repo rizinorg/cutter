@@ -353,7 +353,6 @@ public:
     void setItemFormat(ItemFormat format);
     void setItemEndianness(bool bigEndian);
     void setItemGroupSize(int size);
-    int getItemGroupSize() const { return itemGroupSize; }
     /**
      * @brief Sets line size in bytes.
      * Changes column mode to fixed. Command can be rejected if current item format is bigger than

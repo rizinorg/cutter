@@ -2,6 +2,7 @@
 
 #include "Configuration.h"
 #include "PreferencesDialog.h"
+#include "common/Helpers.h"
 #include "ui_InterfaceOptionsWidget.h"
 
 #include <QComboBox>
@@ -28,8 +29,7 @@ void InterfaceOptionsWidget::setUpConsole()
     connect(ui->consoleWrapCheckBox, &QCheckBox::toggled, Config(),
             &Configuration::setConsoleWrapEnabled);
     connect(Config(), &Configuration::consoleWrapChanged, this, [this](bool enabled) {
-        const QSignalBlocker blocker(ui->consoleWrapCheckBox);
-        ui->consoleWrapCheckBox->setChecked(enabled);
+        qhelpers::setCheckedWithoutSignals(ui->consoleWrapCheckBox, enabled);
     });
 }
 
@@ -39,8 +39,7 @@ void InterfaceOptionsWidget::setUpNavigationBar()
     connect(ui->navbarLegendCheckBox, &QCheckBox::toggled, Config(),
             &Configuration::setNavBarLegendEnabled);
     connect(Config(), &Configuration::navBarLegendChanged, this, [this](bool enabled) {
-        const QSignalBlocker blocker(ui->navbarLegendCheckBox);
-        ui->navbarLegendCheckBox->setChecked(enabled);
+        qhelpers::setCheckedWithoutSignals(ui->navbarLegendCheckBox, enabled);
     });
 }
 
@@ -50,8 +49,7 @@ void InterfaceOptionsWidget::setUpStrings()
     connect(ui->showRawStringsCheckBox, &QCheckBox::toggled, Config(),
             &Configuration::setShowRawStrings);
     connect(Config(), &Configuration::showRawStringsChanged, this, [this](bool enabled) {
-        const QSignalBlocker blocker(ui->showRawStringsCheckBox);
-        ui->showRawStringsCheckBox->setChecked(enabled);
+        qhelpers::setCheckedWithoutSignals(ui->showRawStringsCheckBox, enabled);
     });
 }
 
@@ -59,8 +57,8 @@ void InterfaceOptionsWidget::setUpFunctions()
 {
     ui->functionsLayoutComboBox->addItem(tr("Horizontal"), "horizontal");
     ui->functionsLayoutComboBox->addItem(tr("Vertical"), "vertical");
-    ui->functionsLayoutComboBox->setCurrentIndex(
-            Config()->getFunctionsWidgetLayout() == "vertical" ? 1 : 0);
+    qhelpers::selectIndexByData(ui->functionsLayoutComboBox, Config()->getFunctionsWidgetLayout(),
+                                ui->functionsLayoutComboBox->findData("horizontal"));
     connect(ui->functionsLayoutComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
             [this](int index) {
                 Config()->setFunctionsWidgetLayout(
@@ -69,7 +67,8 @@ void InterfaceOptionsWidget::setUpFunctions()
     connect(Config(), &Configuration::functionsWidgetLayoutChanged, this,
             [this](const QString &layout) {
                 const QSignalBlocker blocker(ui->functionsLayoutComboBox);
-                ui->functionsLayoutComboBox->setCurrentIndex(layout == "vertical" ? 1 : 0);
+                qhelpers::selectIndexByData(ui->functionsLayoutComboBox, layout,
+                                            ui->functionsLayoutComboBox->findData("horizontal"));
             });
 
     const bool truncate = Config()->getTruncateFunctionNameCol();

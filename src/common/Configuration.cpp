@@ -950,6 +950,9 @@ QString Configuration::getFunctionsWidgetLayout()
 
 void Configuration::setFunctionsWidgetLayout(const QString &layout)
 {
+    if (getFunctionsWidgetLayout() == layout) {
+        return;
+    }
     s.setValue("functionsWidgetLayout", layout);
     emit functionsWidgetLayoutChanged(layout);
 }

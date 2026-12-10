@@ -564,17 +564,17 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     connect(&actionVertical, &QAction::triggered, this,
             []() { Config()->setFunctionsWidgetLayout("vertical"); });
 
-    qhelpers::addGlobalSection(itemContextMenu, tr("Functions widgets"));
+    ui->treeView->addActions(itemContextMenu->actions());
+
+    qhelpers::addGlobalSection(itemContextMenu);
     itemContextMenu->addAction(&actionHorizontal);
     itemContextMenu->addAction(&actionVertical);
-    qhelpers::addGlobalSection(titleContextMenu, tr("Functions widgets"));
+    qhelpers::addGlobalSection(titleContextMenu);
     titleContextMenu->addAction(&actionHorizontal);
     titleContextMenu->addAction(&actionVertical);
     setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this,
             &FunctionsWidget::showTitleContextMenu);
-
-    ui->treeView->addActions(itemContextMenu->actions());
 
     Session()->connect(&RizinWrapper::functionsChanged, this, &FunctionsWidget::refreshTree);
     Session()->connect(&DebugController::codeRebased, this, &FunctionsWidget::refreshTree);

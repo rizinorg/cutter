@@ -352,7 +352,7 @@ void ConsoleWidget::showCustomContextMenu(const QPoint &pt)
 {
     auto *menu = new QMenu(ui->outputTextEdit);
     menu->addActions(actions);
-    qhelpers::addGlobalSection(menu, tr("consoles"));
+    qhelpers::addGlobalSection(menu);
     qhelpers::addGlobalToggle(menu, tr("Wrap Lines"), Config()->getConsoleWrapEnabled(),
                               &Configuration::setConsoleWrapEnabled,
                               &Configuration::consoleWrapChanged);

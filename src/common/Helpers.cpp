@@ -279,10 +279,10 @@ void setThemeIcons(const QList<QPair<void *, QString>> &supportedIconsNames,
     }
 }
 
-void addGlobalSection(QMenu *menu, const QString &scope)
+void addGlobalSection(QMenu *menu)
 {
     menu->addSeparator();
-    auto *label = new QLabel(QObject::tr("Applies to all %1").arg(scope), menu);
+    auto *label = new QLabel(QObject::tr("Global settings"), menu);
     label->setEnabled(false);
     label->setContentsMargins(12, 4, 8, 2);
     auto *heading = new QWidgetAction(menu);

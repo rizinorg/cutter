@@ -100,7 +100,7 @@ VisualNavbar::VisualNavbar(MainWindow *main, QWidget *parent)
 void VisualNavbar::showLegendContextMenu(const QPoint &pos)
 {
     QMenu menu(this);
-    qhelpers::addGlobalSection(&menu, tr("navigation bars"));
+    qhelpers::addGlobalSection(&menu);
     qhelpers::addGlobalToggle(&menu, tr("Show Legend"), Config()->getNavBarLegendEnabled(),
                               &Configuration::setNavBarLegendEnabled,
                               &Configuration::navBarLegendChanged);

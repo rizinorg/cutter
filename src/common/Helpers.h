@@ -101,7 +101,7 @@ CUTTER_EXPORT void setThemeIcons(const QList<QPair<void *, QString>> &supportedI
                                  const std::function<void(void *, const QIcon &)> &setter);
 
 CUTTER_EXPORT void prependQAction(QAction *action, QMenu *menu);
-CUTTER_EXPORT void addGlobalSection(QMenu *menu, const QString &scope);
+CUTTER_EXPORT void addGlobalSection(QMenu *menu);
 CUTTER_EXPORT QAction *addGlobalToggle(QMenu *menu, const QString &text, bool checked,
                                        void (Configuration::*setter)(bool),
                                        void (Configuration::*changed)(bool));
