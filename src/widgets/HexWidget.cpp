@@ -739,7 +739,7 @@ void HexWidget::mouseReleaseEvent(QMouseEvent *event)
 
 void HexWidget::wheelEvent(QWheelEvent *event)
 {
-    // Don't let what was left over from the previous gesture move the next one
+    // don't let the left over from the previous gesture carry out to the next one
     if (event->phase() == Qt::ScrollBegin) {
         wheelPixelRemainder = 0;
         wheelAngleRemainder = 0;
@@ -752,7 +752,7 @@ void HexWidget::wheelEvent(QWheelEvent *event)
         lines = static_cast<int>(wheelPixelRemainder / lineHeight);
         wheelPixelRemainder -= lines * lineHeight;
     } else {
-        // A wheel notch is 120 and scrolls the system's number of lines (3 by default)
+        // a wheel notch is 120 and scrolls the system's number of lines (3 by default)
         wheelAngleRemainder += event->angleDelta().y() * QApplication::wheelScrollLines();
         lines = wheelAngleRemainder / 120;
         wheelAngleRemainder -= lines * 120;

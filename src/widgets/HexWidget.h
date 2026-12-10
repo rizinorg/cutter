@@ -507,7 +507,10 @@ private:
 
     inline int bytesPerScreen() const { return itemRowByteLen() * visibleLines; }
     /**
-     * @brief Rows that are drawn: the fully visible ones and the partly visible one below them
+     * @brief Returns the total number of "drawn" lines.
+     *
+     * There is almost always a "partly visible" row drawn at the very end of the view which is not
+     * counted in visibleLines
      */
     inline int drawnLines() const { return visibleLines + 1; }
 
@@ -587,7 +590,7 @@ private:
     qreal charWidth;
     qreal lineHeight;
     /**
-     * @brief What is left over from wheel events after scrolling whole lines. Trackpads send many
+     * @brief What is left over from wheel events after scrolling whole lines. A trackpads sends many
      * small deltas that would otherwise each be rounded down to nothing.
      */
     qreal wheelPixelRemainder = 0;
