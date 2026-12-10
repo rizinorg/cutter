@@ -3,9 +3,6 @@ from _cutter import *
 
 try:
     from CutterBindings import *
-
-    def core():
-        return RizinWrapper.instance()
 except ImportError:
     pass
 

@@ -89,8 +89,6 @@ public:
     explicit RizinWrapper(QObject *parent = nullptr);
     ~RizinWrapper();
 
-    CUTTER_DEPRECATED("Only for the legacy cutter.core() Python API, will be removed")
-    static RizinWrapper *instance();
     CUTTER_DEPRECATED("Only for external plugins, use CutterApplication::registerDecompiler()")
     bool registerDecompiler(Decompiler *decompiler);
     CUTTER_DEPRECATED("Only for external plugins, use Session::lock() and RizinLocked::core()")

@@ -292,7 +292,7 @@ void DecompilerWidget::doRefresh()
                                       ui->textEdit->verticalScrollBar()->sliderPosition() };
     }
 
-    dec->decompileAt(addr);
+    dec->decompileAt(session, addr);
 }
 
 void DecompilerWidget::refreshDecompiler()
