@@ -35,7 +35,6 @@ class RizinCmdTask;
 class RizinFunctionTask;
 
 class Session;
-class RzCoreLocked;
 
 #define LOCK(obj, ...)                                                                             \
     [&]() {                                                                                        \
@@ -84,15 +83,13 @@ public:
     using QObject::connect;
     using QObject::disconnect;
 
-    // To be removed ===========================
-    CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
-    static Session *instance();
-    CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
-    static void setInstance(Session *session);
-    CUTTER_DEPRECATED("Only for legacy compatibility, should not be used for anything other than "
-                      "signal/slot connections")
-    RizinWrapper *getWrapper() const;
-    // =========================================
+    /**
+     * @brief Returns the wrapper only for connecting to its signals. (specifically for Python)
+     *
+     * It's const so its methods can't be called without the lock, use @ref Session::lock() for
+     * that. In C++, prefer @ref Session::connect() which picks the sender itself.
+     */
+    const RizinWrapper *getWrapper() const;
 
     /**
      * @brief Creates a rizin core and sets it up.
@@ -105,9 +102,6 @@ public:
     ~Session() override;
 
     DebugController *debug() const { return debugController; }
-
-    CUTTER_DEPRECATED("Only for external plugins, use lock() and RizinLocked::core() instead")
-    RzCoreLocked core();
 
     /**
      * @brief Connects to a signal of this session, its RizinWrapper or its DebugController,
@@ -238,14 +232,6 @@ signals:
      */
     void showTypeRequested(const QString &typeName);
 
-    /**
-     * @brief Relay of RizinWrapper::flagsChanged, only for external plugins that still connect to
-     * &CutterCore::flagsChanged. Use RizinWrapper::flagsChanged instead.
-     *
-     * TODO: To be removed together with the Core() macro
-     */
-    void flagsChanged();
-
 protected:
     AsyncTaskManager *asyncTaskManager;
     QErrorMessage msgBox;
@@ -300,42 +286,5 @@ private:
     void *coreBed = nullptr;
 };
 
-/**
- * @brief Fix for the legacy Core()->function() syntax, temporarily locks the wrapper and provides
- * access
- *
- * TODO: To be removed
- */
-struct LegacyLock
-{
-    Session *session;
-    RizinLocked activeLock;
-
-    LegacyLock(Session *session) : session(session), activeLock(session->lock()) {}
-
-    RizinLocked &operator->() { return activeLock; }
-
-    // Lets external plugins pass Core() where a CutterCore * or QObject * is expected
-    operator Session *() const { return session; }
-};
-
-// Legacy API kept so external plugins (jsdec, rz-ghidra, ...) keep compiling.
-// TODO: To be removed together with the Core() macro
-
-using CutterCore CUTTER_DEPRECATED("Use Session instead") = Session;
-
-/**
- * @brief Locks the session for as long as it lives and converts to the raw RzCore
- */
-class CUTTER_EXPORT RzCoreLocked
-{
-    RizinLocked lock;
-
-public:
-    explicit RzCoreLocked(Session *session) : lock(session->lock()) {}
-
-    operator RzCore *() { return lock.core(); }
-    RzCore *operator->() { return lock.core(); }
-};
 
 #endif // SESSION_H

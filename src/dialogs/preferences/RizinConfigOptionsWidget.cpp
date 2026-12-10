@@ -1,6 +1,6 @@
 #include "RizinConfigOptionsWidget.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "dialogs/IntervalDialog.h"
 #include "dialogs/StringListDialog.h"
 #include "ui_RizinConfigOptionsWidget.h"

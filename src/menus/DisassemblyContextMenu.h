@@ -74,7 +74,7 @@ private slots:
 
     /**
      * @brief Executed on selecting an offset from the structureOffsetMenu
-     * Uses the applyStructureOffset() function of CutterCore to apply the
+     * Uses the applyStructureOffset() function of @ref RizinWrapper to apply the
      * structure offset
      * @param action The action which trigered the event
      */

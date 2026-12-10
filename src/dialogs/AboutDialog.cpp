@@ -4,7 +4,7 @@
 #include "RizinPluginsDialog.h"
 #include "common/BugReporting.h"
 #include "common/Configuration.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_AboutDialog.h"
 
 #include <QEventLoop>

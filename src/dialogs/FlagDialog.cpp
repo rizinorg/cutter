@@ -1,6 +1,6 @@
 #include "FlagDialog.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_FlagDialog.h"
 
 #include <QIntValidator>

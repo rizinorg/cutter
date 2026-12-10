@@ -2,7 +2,7 @@
 
 #include "common/ColorThemeWorker.h"
 #include "common/Configuration.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 ColorThemeComboBox::ColorThemeComboBox(QWidget *parent) : QComboBox(parent), showOnlyCustom(false)
 {

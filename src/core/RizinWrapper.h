@@ -25,8 +25,6 @@
 #include <tuple>
 #include <vector>
 
-class Decompiler;
-class RzCoreLocked;
 class Session;
 
 struct CUTTER_EXPORT AddrRefs
@@ -88,17 +86,6 @@ class CUTTER_EXPORT RizinWrapper : public QObject
 public:
     explicit RizinWrapper(QObject *parent = nullptr);
     ~RizinWrapper();
-
-    CUTTER_DEPRECATED("Only for external plugins, use CutterApplication::registerDecompiler()")
-    bool registerDecompiler(Decompiler *decompiler);
-    CUTTER_DEPRECATED("Only for external plugins, use Session::lock() and RizinLocked::core()")
-    RzCoreLocked lock();
-    /**
-     * @brief Only for external plugins. Unlike Session::triggerRefreshAll() the refresh is queued,
-     * so it doesn't run while the caller holds the lock through Core().
-     */
-    CUTTER_DEPRECATED("Only for external plugins, use Session::triggerRefreshAll()")
-    void triggerRefreshAll();
 
     void initialize(bool loadPlugins = true);
     void setDebugStateProvider(std::function<bool()> currentlyDebuggingCb,

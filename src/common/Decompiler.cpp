@@ -1,6 +1,6 @@
 #include "Decompiler.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QJsonArray>
 #include <QJsonObject>

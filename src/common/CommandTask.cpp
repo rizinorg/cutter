@@ -1,6 +1,6 @@
 #include "CommandTask.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 
 CommandTask::CommandTask(Session *session, const QString &cmd, ColorMode colorMode)
     : session(session), cmd(cmd), colorMode(colorMode)

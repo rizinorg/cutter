@@ -3,7 +3,7 @@
 
 #include "AddressableItemModel.h"
 #include "CutterDockWidget.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QAbstractListModel>
 #include <QSortFilterProxyModel>

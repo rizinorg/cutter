@@ -23,30 +23,9 @@
 #include <sdb.h>
 #include <utility>
 
-// Session() is the legacy accessor macro from Cutter.h, it would expand the constructor name below
-// will be removed once Session() macro is removed
-#undef Session
-
-static Session *currentSession = nullptr;
-
-Session *Session::instance()
-{
-    return currentSession;
-}
-
-void Session::setInstance(Session *session)
-{
-    currentSession = session;
-}
-
-RizinWrapper *Session::getWrapper() const
+const RizinWrapper *Session::getWrapper() const
 {
     return wrapper;
-}
-
-RzCoreLocked Session::core()
-{
-    return RzCoreLocked(this);
 }
 
 /**
@@ -80,9 +59,6 @@ Session::Session(bool loadRizinPlugins, QObject *parent)
 {
     wrapper = new RizinWrapper(this);
     debugController = new DebugController(this);
-
-    // Legacy relay for external plugins, see Session::flagsChanged
-    QObject::connect(wrapper, &RizinWrapper::flagsChanged, this, &Session::flagsChanged);
 
     // Initialize graph node highlighter
     bbHighlighter = std::make_unique<BasicBlockHighlighter>();

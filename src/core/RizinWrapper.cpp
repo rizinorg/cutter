@@ -1,6 +1,5 @@
 #include "RizinWrapper.h"
 
-#include "CutterApplication.h"
 #include "CutterDescriptions.h"
 #include "common/Configuration.h"
 #include "common/Json.h"
@@ -185,27 +184,6 @@ void RizinWrapper::setDebugStateProvider(std::function<bool()> currentlyDebuggin
 {
     this->currentlyDebuggingCb = std::move(currentlyDebuggingCb);
     this->currentlyEmulatingCb = std::move(currentlyEmulatingCb);
-}
-
-bool RizinWrapper::registerDecompiler(Decompiler *decompiler)
-{
-    return static_cast<CutterApplication *>(qApp)->registerDecompiler(decompiler);
-}
-
-RzCoreLocked RizinWrapper::lock()
-{
-    return RzCoreLocked(qobject_cast<Session *>(parent()));
-}
-
-void RizinWrapper::triggerRefreshAll()
-{
-#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
-    QMetaObject::invokeMethod(qobject_cast<Session *>(parent()), "triggerRefreshAll",
-                              Qt::QueuedConnection);
-#else
-    QMetaObject::invokeMethod(qobject_cast<Session *>(parent()), &Session::triggerRefreshAll,
-                              Qt::QueuedConnection);
-#endif
 }
 
 void *RizinWrapper::handleSleepBegin()

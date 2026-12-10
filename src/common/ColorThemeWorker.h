@@ -1,7 +1,7 @@
 #ifndef COLORTHEMEWORKER_H
 #define COLORTHEMEWORKER_H
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QColor>
 #include <QFile>

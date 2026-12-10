@@ -1,13 +1,8 @@
 #include "TempConfig.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <cassert>
-
-TempConfig::TempConfig()
-    : ownLock(std::make_unique<RizinLocked>(Session())), rizin(ownLock->operator->())
-{
-}
 
 TempConfig::TempConfig(RizinLocked &rizin) : rizin(rizin.operator->()) {}
 

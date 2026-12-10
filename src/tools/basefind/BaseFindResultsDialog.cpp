@@ -6,7 +6,7 @@
 #include <QMessageBox>
 
 #include <CutterApplication.h>
-#include <core/Cutter.h>
+#include "core/sessions/Session.h"
 #include <utility>
 
 BaseFindResultsModel::BaseFindResultsModel(QList<BasefindResultDescription> list, QObject *parent)

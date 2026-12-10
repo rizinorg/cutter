@@ -1,6 +1,6 @@
 #include "AddressRangeScrollBar.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QWheelEvent>
 

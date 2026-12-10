@@ -1,6 +1,6 @@
 #include "EditInstructionDialog.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_EditInstructionDialog.h"
 
 #include <QCheckBox>

@@ -2,7 +2,7 @@
 #define REGISTERREFSWIDGET_H
 
 #include "CutterDockWidget.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "menus/AddressableItemContextMenu.h"
 
 #include <QAbstractListModel>

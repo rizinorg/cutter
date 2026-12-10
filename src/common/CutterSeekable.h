@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 class Session;
 

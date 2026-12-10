@@ -129,13 +129,12 @@ using namespace Cutter;
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
-      session(new Session { static_cast<CutterApplication *>(qApp)->rizinPluginsEnabled() }),
+      session(new Session(static_cast<CutterApplication *>(qApp)->rizinPluginsEnabled())),
       tabsOnTop(false),
       ui(new Ui::MainWindow),
       ioModesController(session, this),
       configuration(Config())
 {
-    Session::setInstance(session);
     ThemeWorker().setSession(session);
 }
 

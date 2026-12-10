@@ -3,7 +3,7 @@
 #include "BaseFindSearchDialog.h"
 #include "ui_BaseFindDialog.h"
 
-#include <core/Cutter.h>
+#include "core/sessions/Session.h"
 #include <rz_th.h>
 
 BaseFindDialog::BaseFindDialog(Session *session, QWidget *parent)

@@ -1,6 +1,6 @@
 #include "EditVariablesDialog.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_EditVariablesDialog.h"
 
 #include <QComboBox>

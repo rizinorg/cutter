@@ -2,7 +2,7 @@
 
 #include "common/Configuration.h"
 #include "common/Helpers.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "core/MainWindow.h"
 
 #include <QComboBox>

@@ -8,7 +8,7 @@
 #include "common/DisassemblyPreview.h"
 #include "common/Helpers.h"
 #include "common/TempConfig.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "core/MainWindow.h"
 #include "shortcuts/ShortcutManager.h"
 

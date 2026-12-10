@@ -1,6 +1,6 @@
 #include "common/RunScriptTask.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "core/MainWindow.h"
 
 RunScriptTask::RunScriptTask(Session *session) : AsyncTask(), session(session) {}

@@ -18,12 +18,6 @@ class CUTTER_EXPORT CutterDockWidget : public QDockWidget
     Q_OBJECT
 
 public:
-    CUTTER_DEPRECATED(
-            "Action will be ignored. Use CutterDockWidget(Session *, MainWindow *) instead.")
-    CutterDockWidget(MainWindow *parent, QAction *action);
-
-    CUTTER_DEPRECATED("Use CutterDockWidget(Session *, MainWindow *) instead.")
-    explicit CutterDockWidget(MainWindow *parent);
     CutterDockWidget(Session *session, MainWindow *parent);
     ~CutterDockWidget() override;
     bool eventFilter(QObject *object, QEvent *event) override;

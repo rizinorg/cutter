@@ -1,6 +1,6 @@
 #include "BugReporting.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "CutterConfig.h"
 
 #include <QDesktopServices>

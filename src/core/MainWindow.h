@@ -1,7 +1,6 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-// #include "core/Cutter.h" // only needed for ut64
 #include "dialogs/NewFileDialog.h"
 // #include "dialogs/WelcomeDialog.h"
 #include "MemoryDockWidget.h"
@@ -120,11 +119,6 @@ public:
     MemoryDockWidget *addNewMemoryWidget(MemoryWidgetType type, RVA address,
                                          bool synchronized = true);
 
-    CUTTER_DEPRECATED("Action will be ignored. Use addPluginDockWidget(CutterDockWidget*) instead.")
-    void addPluginDockWidget(CutterDockWidget *dockWidget, QAction *)
-    {
-        addPluginDockWidget(dockWidget);
-    }
     void addPluginDockWidget(CutterDockWidget *dockWidget);
     enum class MenuType : ut8 { File, Edit, View, Windows, Debug, Help, Plugins };
     /**

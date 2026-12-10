@@ -1,6 +1,6 @@
 #include "HexdumpRangeDialog.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_HexdumpRangeDialog.h"
 
 #include <QPushButton>

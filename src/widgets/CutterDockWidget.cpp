@@ -7,16 +7,6 @@
 #include <QEvent>
 #include <QShortcut>
 
-CutterDockWidget::CutterDockWidget(MainWindow *parent, QAction *)
-    : CutterDockWidget(parent->getSession(), parent)
-{
-}
-
-CutterDockWidget::CutterDockWidget(MainWindow *parent)
-    : CutterDockWidget(parent->getSession(), parent)
-{
-}
-
 CutterDockWidget::CutterDockWidget(Session *session, MainWindow *parent)
     : QDockWidget(parent), mainWindow(parent), session(session)
 {

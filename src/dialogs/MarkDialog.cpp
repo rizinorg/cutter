@@ -1,6 +1,6 @@
 #include "MarkDialog.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "CutterCommon.h"
 #include "ui_MarkDialog.h"
 

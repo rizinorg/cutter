@@ -3,7 +3,7 @@
 
 #include <QSettings>
 
-#include <core/Cutter.h>
+#include "core/sessions/Session.h"
 
 /**
  * @file SettingsUpgrade.h

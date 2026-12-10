@@ -3,7 +3,7 @@
 
 #include "Decompiler.h"
 #include "MemoryDockWidget.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QTextEdit>
 
