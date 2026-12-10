@@ -259,15 +259,13 @@ void HexdumpWidget::updateParseWindow(RVA start_address, int size)
         const QString commandResult = "";
         const bool bigEndian = ui->parseEndianComboBox->currentIndex() == 1;
 
-        TempConfig tempConfig(session);
-        tempConfig.set("asm.arch", arch).set("asm.bits", bits).set("cfg.bigendian", bigEndian);
-
-        ui->hexDisasTextEdit->setPlainText(
-                selectedCommand != "" ? LOCK(session, {
-                    return rizin->cmdRawAt(QString("%1 @! %2").arg(selectedCommand).arg(size),
-                                           start_address);
-                })
-                                      : "");
+        const QString disas = selectedCommand.isEmpty() ? QString() : LOCK(session, {
+            TempConfig tempConfig(rizin);
+            tempConfig.set("asm.arch", arch).set("asm.bits", bits).set("cfg.bigendian", bigEndian);
+            return rizin->cmdRawAt(QString("%1 @! %2").arg(selectedCommand).arg(size),
+                                   start_address);
+        });
+        ui->hexDisasTextEdit->setPlainText(disas);
     } else {
         // Fill the information tab hashes and entropy
         RzHashSize digestSize = 0;

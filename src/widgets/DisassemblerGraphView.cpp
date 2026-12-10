@@ -180,12 +180,6 @@ void DisassemblerGraphView::refreshView()
 
 void DisassemblerGraphView::loadCurrentGraph()
 {
-    TempConfig tempConfig(session);
-    tempConfig.set("scr.color", COLOR_MODE_16M)
-            .set("asm.bb.line", false)
-            .set("asm.lines", false)
-            .set("asm.lines.fcn", false);
-
     disassemblyBlocks.clear();
     blocks.clear();
 
@@ -228,6 +222,14 @@ void DisassemblerGraphView::loadCurrentGraph()
         return;
     }
 
+    auto rizin = session->lock();
+    RzCore *core = rizin.core();
+    TempConfig tempConfig(rizin);
+    tempConfig.set("scr.color", COLOR_MODE_16M)
+            .set("asm.bb.line", false)
+            .set("asm.lines", false)
+            .set("asm.lines.fcn", false);
+
     for (const auto &bbi : CutterPVector<RzAnalysisBlock>(fcn->bbs)) {
         const RVA bbiFail = bbi->fail;
         const RVA bbiJump = bbi->jump;
@@ -264,8 +266,6 @@ void DisassemblerGraphView::loadCurrentGraph()
             }
         }
 
-        auto rizin = session->lock();
-        RzCore *core = rizin.core();
         const std::unique_ptr<ut8[]> buf { new ut8[bbi->size] };
         if (!buf) {
             break;

@@ -1911,23 +1911,25 @@ void MainWindow::onActionExportAsCodeTriggered()
         return;
     }
 
-    TempConfig tempConfig(session);
-    tempConfig.set("io.va", false);
-    QTextStream fileOut(&file);
-
-    auto rizin = session->lock();
-    auto ps = rizin->seekTemp(0);
-    auto rc = rizin.core();
-    const auto size = static_cast<int>(rz_io_fd_size(rc->io, rc->file->fd));
-    auto buffer = std::vector<ut8>(size);
-    if (!rz_io_read_at_mapped(rc->io, 0, buffer.data(), size)) {
+    const auto string = LOCK(session, {
+        TempConfig tempConfig(rizin);
+        tempConfig.set("io.va", false);
+        auto ps = rizin->seekTemp(0);
+        auto rc = rizin.core();
+        const auto size = static_cast<int>(rz_io_fd_size(rc->io, rc->file->fd));
+        auto buffer = std::vector<ut8>(size);
+        if (!rz_io_read_at_mapped(rc->io, 0, buffer.data(), size)) {
+            return fromOwned(static_cast<char *>(nullptr));
+        }
+        return fromOwned(dialog.selectedNameFilter() != instructionsInComments
+                                 ? rz_lang_byte_array(buffer.data(), size,
+                                                      typMap[dialog.selectedNameFilter()])
+                                 : rz_core_print_bytes_with_inst(rc, buffer.data(), 0, size));
+    });
+    if (!string) {
         return;
     }
-
-    auto string = fromOwned(
-            dialog.selectedNameFilter() != instructionsInComments
-                    ? rz_lang_byte_array(buffer.data(), size, typMap[dialog.selectedNameFilter()])
-                    : rz_core_print_bytes_with_inst(rc, buffer.data(), 0, size));
+    QTextStream fileOut(&file);
     fileOut << string.get();
 }
 
