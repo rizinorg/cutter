@@ -32,7 +32,7 @@ protected:
     void runTask() override;
 
 signals:
-    void openFileFailed();
+    void openFileFailed(const QString &message);
 
 private:
     Session *const session;

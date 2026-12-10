@@ -533,12 +533,15 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     const QFont defaultFont = QFont(fontInfo.family(), fontInfo.pointSize());
     const QFont highlightFont = QFont(fontInfo.family(), fontInfo.pointSize(), QFont::Bold);
 
-    functionModel = new FunctionModel(false, defaultFont, highlightFont, this);
+    // Restore the layout type (horizontal/vertical) saved in the settings
+    const bool nested = Config()->getFunctionsWidgetLayout() == QStringLiteral("vertical");
+    functionModel = new FunctionModel(nested, defaultFont, highlightFont, this);
     functionProxyModel = new FunctionSortFilterProxyModel(functionModel, this);
 
     setModels(functionProxyModel);
     ui->treeView->sortByColumn(FunctionModel::NameColumn, Qt::AscendingOrder);
     ui->treeView->setExpandsOnDoubleClick(false);
+    maxFunctionNameWidth = Config()->getFunctionNameColWidth();
 
     Shortcuts()->setupAction(actionRename, "Functions.rename");
     actionRename.setShortcutContext(Qt::ShortcutContext::WidgetWithChildrenShortcut);
@@ -572,6 +575,7 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     qhelpers::addGlobalSection(titleContextMenu);
     titleContextMenu->addAction(&actionHorizontal);
     titleContextMenu->addAction(&actionVertical);
+    // Use a custom context menu on the dock title bar
     setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this,
             &FunctionsWidget::showTitleContextMenu);
@@ -602,7 +606,6 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
                                truncate ? maxFunctionNameWidth : -1);
     };
     connect(Config(), &Configuration::functionsOptionsChanged, this, updateNameColumnWidth);
-    maxFunctionNameWidth = Config()->getFunctionNameColWidth();
     connect(Config(), &Configuration::functionsWidgetLayoutChanged, this,
             &FunctionsWidget::applyFunctionsLayout);
     applyFunctionsLayout(Config()->getFunctionsWidgetLayout());

@@ -52,7 +52,22 @@ void AnalysisTask::runTask()
         if (!fileLoaded) {
             // Something wrong happened, fallback to open dialog
             openFailed = true;
-            emit openFileFailed();
+            emit openFileFailed(tr("Could not open the file! Make sure the file exists and that "
+                                   "you have the correct permissions."));
+            interrupt();
+            return;
+        }
+
+        // The file holds several binaries (e.g. fat Mach-O) and the user picked one in
+        // SubBinarySelectorDialog. Switch to it by index: arch/bits alone can't tell apart
+        // sub-binaries that differ only by machine.
+        if (options.subBinIndex >= 0 && !rizin->selectSubBinary(options.subBinIndex)) {
+            if (RzCoreFile *cf = rz_core_file_cur(core)) {
+                rz_core_file_close(cf);
+            }
+            openFailed = true;
+            emit openFileFailed(
+                    tr("Could not load the selected binary from %1.").arg(options.filename));
             interrupt();
             return;
         }

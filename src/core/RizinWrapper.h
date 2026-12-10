@@ -262,6 +262,12 @@ public:
      */
     RVA getFunctionStart(RVA addr);
     /**
+     * @brief Get plain text disassembly of the function containing an address.
+     * @param addr An address within the function.
+     * @returns The function disassembly, or an empty string if it cannot be generated.
+     */
+    QString getFunctionDisassembly(RVA addr);
+    /**
      * @brief finds the end address of a function in a given address
      * @param addr - an address which belongs to a function
      * @returns if function exists, return its end address. Otherwise return RVA_INVALID
@@ -424,6 +430,22 @@ public:
     bool loadFile(const QString &path, ut64 baddr = 0LL, ut64 mapaddr = 0LL, int perms = RZ_PERM_R,
                   int va = 0, bool loadbin = false, const QString &forceBinPlugin = QString());
     bool tryFile(const QString &path, bool rw);
+    /**
+     * @brief List the binaries inside a container file (e.g. fat Mach-O).
+     *
+     * Uses a temporary RzBin, so the currently loaded file is not affected.
+     *
+     * @return one entry per sub-binary, empty if the file is not a container
+     */
+    QList<SubBinaryDescription> getSubBinaries(const QString &path);
+    /**
+     * @brief Select the sub-binary at @a index of the loaded container file,
+     *
+     * similar to `obs` command. @a index is @ref SubBinaryDescription::index.
+     *
+     * @return false if there is no such sub-binary or it could not be loaded
+     */
+    bool selectSubBinary(int index);
     /**
      * @brief Maps a file using Rizin API
      * @param path Path to file

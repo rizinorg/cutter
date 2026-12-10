@@ -141,6 +141,13 @@ public:
     void setNewFileLastClicked(int lastClicked);
     int getNewFileLastClicked();
 
+    /**
+     * @brief Binary last picked in SubBinarySelectorDialog, preselected the next time. In the
+     * format of @ref SubBinarySelectorDialog::subBinaryKey().
+     */
+    QString getLastSubBinary() const;
+    void setLastSubBinary(const QString &key);
+
     // Images
     QString getLogoFile();
 

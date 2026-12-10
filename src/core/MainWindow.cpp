@@ -26,6 +26,7 @@
 #include "dialogs/LayoutManager.h"
 #include "dialogs/MapFileDialog.h"
 #include "dialogs/NewFileDialog.h"
+#include "dialogs/SubBinarySelectorDialog.h"
 #include "dialogs/WelcomeDialog.h"
 #include "dialogs/preferences/PreferencesDialog.h"
 
@@ -84,6 +85,7 @@
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFont>
 #include <QFontDialog>
 #include <QInputDialog>
@@ -573,6 +575,11 @@ void MainWindow::addMenuFileAction(QAction *action)
 
 void MainWindow::openNewFile(InitialOptions &options, bool skipOptionsDialog)
 {
+    if (!askForSubBinary(options)) {
+        displayNewFileDialog();
+        return;
+    }
+
     setFilename(options.filename);
 
     /* Prompt to load filename.rz script */
@@ -593,15 +600,49 @@ void MainWindow::openNewFile(InitialOptions &options, bool skipOptionsDialog)
     displayInitialOptionsDialog(options, skipOptionsDialog);
 }
 
-void MainWindow::openNewFileFailed()
+bool MainWindow::askForSubBinary(InitialOptions &options)
+{
+    const QString filePrefix = QStringLiteral("file://");
+    QString path = options.filename;
+    if (path.startsWith(filePrefix)) {
+        path.remove(0, filePrefix.size());
+    }
+    if (!QFileInfo(path).isFile() || !options.loadBinInfo || options.subBinIndex >= 0) {
+        return true;
+    }
+
+    QList<SubBinaryDescription> subBins;
+    {
+        auto rizin = session->lock();
+        subBins = rizin->getSubBinaries(path);
+    }
+    if (subBins.size() < 2) {
+        return true;
+    }
+    // no parent, similar to NewFileDialog, main window is still hidden here
+    SubBinarySelectorDialog selector(path, subBins, nullptr);
+    if (selector.exec() != QDialog::Accepted) {
+        return false;
+    }
+    if (selector.isEntireFileSelected()) {
+        // raw bytes of the whole container, see `rizin -n`.
+        // analysis of those is meaningless until the user sets the arch, so it's off by default
+        options.loadBinInfo = false;
+        options.analysisCmd = {};
+    } else {
+        options.subBinIndex = selector.getSelectedSubBinary().index;
+    }
+    return true;
+}
+
+void MainWindow::openNewFileFailed(const QString &message)
 {
     displayNewFileDialog();
     QMessageBox mb(this);
     mb.setIcon(QMessageBox::Critical);
     mb.setStandardButtons(QMessageBox::Ok);
     mb.setWindowTitle(tr("Cannot open file!"));
-    mb.setText(tr("Could not open the file! Make sure the file exists and that you have the "
-                  "correct permissions."));
+    mb.setText(message);
     mb.exec();
 }
 
