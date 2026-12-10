@@ -77,7 +77,7 @@ private:
 
 private:
     bool fileAlreadyDropped;
-    MainWindow *mainWindow;
+    MainWindow *mainWindow = nullptr;
     CutterCommandLineOptions clOptions;
 
     QList<Decompiler *> decompilers;

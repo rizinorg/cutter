@@ -187,11 +187,6 @@ void RizinWrapper::setDebugStateProvider(std::function<bool()> currentlyDebuggin
     this->currentlyEmulatingCb = std::move(currentlyEmulatingCb);
 }
 
-RizinWrapper *RizinWrapper::instance()
-{
-    return Session::instance()->getWrapper();
-}
-
 bool RizinWrapper::registerDecompiler(Decompiler *decompiler)
 {
     return static_cast<CutterApplication *>(qApp)->registerDecompiler(decompiler);

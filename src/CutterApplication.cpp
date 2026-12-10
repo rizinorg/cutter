@@ -157,6 +157,7 @@ CutterApplication::~CutterApplication()
 {
     Plugins()->destroyPlugins();
     delete mainWindow;
+    mainWindow = nullptr;
 #ifdef CUTTER_ENABLE_PYTHON
     Python()->shutdown();
 #endif

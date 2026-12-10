@@ -8,6 +8,8 @@
 
 #include <rz_util/rz_annotated_code.h>
 
+class Session;
+
 /**
  * @brief Implements a decompiler that can be registered using
  * CutterApplication::registerDecompiler()
@@ -31,7 +33,11 @@ public:
     virtual bool isRunning() { return false; }
     virtual bool isCancelable() { return false; }
 
-    virtual void decompileAt(RVA addr) = 0;
+    /**
+     * @brief Decompile the function at @p addr and emit finished() with the result
+     * @param session The session to decompile in
+     */
+    virtual void decompileAt(Session *session, RVA addr) = 0;
     virtual void cancel() {}
 
 signals:
