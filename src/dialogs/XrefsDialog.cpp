@@ -142,25 +142,25 @@ void XrefsDialog::onToTreeWidgetItemSelectionChanged()
 
 void XrefsDialog::updatePreview(RVA addr)
 {
-    TempConfig tempConfig(session);
-    tempConfig.set("scr.html", true);
-    tempConfig.set("scr.color", COLOR_MODE_16M);
-    tempConfig.set("asm.lines", false);
-    tempConfig.set("asm.bytes", false);
-
     const QString disas = LOCK(session, {
+        TempConfig tempConfig(rizin);
+        tempConfig.set("scr.html", true);
+        tempConfig.set("scr.color", COLOR_MODE_16M);
+        tempConfig.set("asm.lines", false);
+        tempConfig.set("asm.bytes", false);
+
         return rizin->getFunctionExecOut(
-            [](RzCore *core) {
-                ut64 offset = core->offset;
-                if (!rz_core_prevop_addr(core, core->offset, 20, &offset)) {
-                    offset = rz_core_prevop_addr_force(core, core->offset, 20);
-                }
-                rz_core_seek(core, offset, true);
-                rz_core_print_disasm(core, core->offset, core->block, (int)core->blocksize, 40,
-                                     nullptr, nullptr);
-                return true;
-            },
-            addr);
+                [](RzCore *core) {
+                    ut64 offset = core->offset;
+                    if (!rz_core_prevop_addr(core, core->offset, 20, &offset)) {
+                        offset = rz_core_prevop_addr_force(core, core->offset, 20);
+                    }
+                    rz_core_seek(core, offset, true);
+                    rz_core_print_disasm(core, core->offset, core->block, (int)core->blocksize,
+                                         40, nullptr, nullptr);
+                    return true;
+                },
+                addr);
     });
     ui->previewTextEdit->document()->setHtml(disas);
 

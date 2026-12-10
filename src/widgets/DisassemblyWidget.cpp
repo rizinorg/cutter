@@ -281,43 +281,49 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
     mDisasTextEdit->setLockScroll(true);
 
     // Retrieve disassembly lines
-    {
-        TempConfig tempConfig(session);
+    const bool reset = mode == RefreshMode::Reset || lines.isEmpty();
+    auto newLines = LOCK(session, {
+        TempConfig tempConfig(rizin);
         tempConfig.set("scr.color", COLOR_MODE_16M).set("asm.lines", false);
 
-        if (mode == RefreshMode::Reset || lines.isEmpty()) {
-            lines = LOCK(session, { return rizin->disassembleLines(topOffset, maxLines); });
-            startIndex = 0;
+        if (reset) {
+            return rizin->disassembleLines(topOffset, maxLines);
         } else if (mode == RefreshMode::Append) {
-            const RVA newOffset = LOCK(session, { return rizin->nextOpAddr(lines.last().offset, 1); });
-            lines.append(LOCK(session, { return rizin->disassembleLines(newOffset, maxLines); }));
-
+            return rizin->disassembleLines(rizin->nextOpAddr(lines.last().offset, 1), maxLines);
         } else if (mode == RefreshMode::Prepend) {
-            const RVA newOffset = LOCK(session, { return rizin->prevOpAddr(lines.first().offset, maxLines); });
-            auto newLines = LOCK(session, { return rizin->disassembleLines(newOffset, maxLines); });
+            return rizin->disassembleLines(rizin->prevOpAddr(lines.first().offset, maxLines),
+                                           maxLines);
+        }
+        return QList<DisassemblyLine>();
+    });
 
-            // remove duplicates if any
-            if (!newLines.isEmpty() && !lines.isEmpty()) {
-                int keepSize = newLines.size();
-                const RVA firstOffset = lines.first().offset;
-                for (int i = newLines.size() - 1; i >= 0; --i) {
-                    if (newLines[i].offset >= firstOffset) {
-                        keepSize = i;
-                    } else {
-                        break;
-                    }
-                }
-                if (keepSize < newLines.size()) {
-                    newLines.erase(newLines.begin() + keepSize, newLines.end());
+    if (reset) {
+        lines = std::move(newLines);
+        startIndex = 0;
+    } else if (mode == RefreshMode::Append) {
+        lines.append(newLines);
+    } else if (mode == RefreshMode::Prepend) {
+        // remove duplicates if any
+        if (!newLines.isEmpty() && !lines.isEmpty()) {
+            int keepSize = newLines.size();
+            const RVA firstOffset = lines.first().offset;
+            for (int i = newLines.size() - 1; i >= 0; --i) {
+                if (newLines[i].offset >= firstOffset) {
+                    keepSize = i;
+                } else {
+                    break;
                 }
             }
-
-            const int prependCount = newLines.size();
-            newLines.append(lines);
-            lines = std::move(newLines);
-
-            startIndex += prependCount;
+            if (keepSize < newLines.size()) {
+                newLines.erase(newLines.begin() + keepSize, newLines.end());
+            }
         }
+
+        const int prependCount = newLines.size();
+        newLines.append(lines);
+        lines = std::move(newLines);
+
+        startIndex += prependCount;
     }
 
     startIndex = qMax(0, qMin(startIndex, static_cast<int>(lines.size()) - 1));
@@ -847,7 +853,8 @@ void DisassemblyWidget::copySelection()
         }
     } else {
         // selection exceeds buffer
-        TempConfig tempConfig(session);
+        auto rizin = session->lock();
+        TempConfig tempConfig(rizin);
         tempConfig.set("scr.color", COLOR_MODE_DISABLED).set("asm.lines", false);
 
         RVA currentRVA = startRVA;
@@ -855,7 +862,7 @@ void DisassemblyWidget::copySelection()
         int currentEndHit = 0;
 
         while (currentRVA <= endRVA && currentRVA != RVA_INVALID) {
-            const auto fetchedLines = LOCK(session, { return rizin->disassembleLines(currentRVA, maxLines); });
+            const auto fetchedLines = rizin->disassembleLines(currentRVA, maxLines);
             if (fetchedLines.isEmpty()) {
                 break;
             }
@@ -884,7 +891,7 @@ void DisassemblyWidget::copySelection()
             }
 
             if (currentRVA != RVA_INVALID) {
-                currentRVA = LOCK(session, { return rizin->nextOpAddr(fetchedLines.last().offset, 1); });
+                currentRVA = rizin->nextOpAddr(fetchedLines.last().offset, 1);
             }
         }
     }
