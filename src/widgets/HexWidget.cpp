@@ -465,7 +465,8 @@ void HexWidget::seek(uint64_t address)
 
 void HexWidget::refresh()
 {
-    fetchData();
+    // Read through Rizin so refresh sees pending I/O cache writes.
+    fetchData(false);
     updateViewport();
 }
 
@@ -2626,10 +2627,10 @@ void HexWidget::startEditWord()
     updateViewport();
 }
 
-void HexWidget::fetchData()
+void HexWidget::fetchData(bool reuseBlocks)
 {
     data.swap(oldData);
-    data->fetch(startAddress, bytesPerScreen());
+    data->fetch(startAddress, bytesPerScreen(), reuseBlocks ? oldData.get() : nullptr);
 }
 
 BasicCursor HexWidget::screenPosToAddr(const QPoint &point, bool middle, int *wordOffset) const
