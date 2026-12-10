@@ -62,21 +62,15 @@ public:
     RzCore *operator->() && = delete;
 
     /**
-     * @brief Manually releases the lock before current scope ends, nothing happens if the mutex is
-     * already unlocked
-     */
-    void unlock();
-
-    /**
-     * @brief Manually acquires the core lock, nothing happens if the mutex is already locked
-     */
-    void lock();
-
-    /**
      * @brief Returns a pointer to the underlying Rizin core instance
      */
     // TODO: change name
     RzCore *core();
+
+private:
+    // The lock is held for the whole lifetime of the object, release it by ending the scope
+    void unlock();
+    void lock();
 };
 
 class CUTTER_EXPORT Session : public QObject

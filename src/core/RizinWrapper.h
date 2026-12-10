@@ -86,7 +86,7 @@ class CUTTER_EXPORT RizinWrapper : public QObject
     friend class RizinTask;
 
 public:
-    explicit RizinWrapper(Session *session);
+    explicit RizinWrapper(QObject *parent = nullptr);
     ~RizinWrapper();
 
     CUTTER_DEPRECATED("Only for the legacy cutter.core() Python API, will be removed")
@@ -985,8 +985,6 @@ signals:
     void log(LogLevel level, const QString &title, const QString &text);
 
 private:
-    Session *session;
-
     /**
      * Internal reference to the RzCore
      */
