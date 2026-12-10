@@ -1,7 +1,7 @@
 #ifndef HEXWIDGET_H
 #define HEXWIDGET_H
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "common/IOModesController.h"
 #include "dialogs/HexdumpRangeDialog.h"
 

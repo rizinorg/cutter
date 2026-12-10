@@ -1,6 +1,6 @@
 #include "Basefind.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 
 bool Basefind::threadCallback(const RzBaseFindThreadInfo *info, void *user)
 {

@@ -4,7 +4,7 @@
 #include "common/AnalysisTask.h"
 #include "common/AsyncTask.h"
 #include "common/Helpers.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "core/MainWindow.h"
 #include "dialogs/AsyncTaskDialog.h"
 #include "dialogs/NewFileDialog.h"

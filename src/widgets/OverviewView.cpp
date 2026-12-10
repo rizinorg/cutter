@@ -1,7 +1,7 @@
 #include "OverviewView.h"
 
 #include "common/Configuration.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QMouseEvent>
 #include <QPainter>

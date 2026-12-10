@@ -4,7 +4,7 @@
 #include "CutterDockWidget.h"
 #include "CutterTreeView.h"
 #include "common/AddressableItemModel.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "menus/AddressableItemContextMenu.h"
 
 #include <QAbstractItemModel>

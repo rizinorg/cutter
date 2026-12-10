@@ -1,6 +1,6 @@
 #include "GlibcHeapInfoDialog.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_GlibcHeapInfoDialog.h"
 
 #include <utility>

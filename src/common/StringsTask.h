@@ -2,7 +2,7 @@
 #define STRINGSTASK_H
 
 #include "common/AsyncTask.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 /**
  * @brief AsyncTask for querying all strings in binary

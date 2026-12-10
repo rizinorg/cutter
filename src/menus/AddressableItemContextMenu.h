@@ -17,8 +17,6 @@ class CUTTER_EXPORT AddressableItemContextMenu : public QMenu
     Q_OBJECT
 
 public:
-    CUTTER_DEPRECATED("Use AddressableItemContextMenu(Session *, QWidget *, MainWindow *) instead.")
-    AddressableItemContextMenu(QWidget *parent, MainWindow *mainWindow);
     AddressableItemContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow);
     ~AddressableItemContextMenu();
 

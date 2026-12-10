@@ -1,7 +1,7 @@
 #ifndef GRAPHVIEW_H
 #define GRAPHVIEW_H
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "widgets/GraphLayout.h"
 
 #include <QAbstractScrollArea>

@@ -1,6 +1,6 @@
 #include "CommentsDialog.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_CommentsDialog.h"
 
 #include <QErrorMessage>

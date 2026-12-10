@@ -2,7 +2,7 @@
 #define COLORS_H
 
 #include "common/RichTextPainter.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 /**
  * @brief Utilities for handling color logic and syntax highlighting for assembly

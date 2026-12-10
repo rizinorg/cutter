@@ -5,7 +5,7 @@
 #include <QDialog>
 #include <QSortFilterProxyModel>
 
-#include <core/Cutter.h>
+#include "core/sessions/Session.h"
 #include <memory>
 
 class BaseFindResultsDialog;

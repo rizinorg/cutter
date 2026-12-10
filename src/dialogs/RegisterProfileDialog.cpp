@@ -1,7 +1,7 @@
 #include "RegisterProfileDialog.h"
 
 #include "Configuration.h"
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "EditRegProfileDialog.h"
 #include "ui_RegisterProfileDialog.h"
 

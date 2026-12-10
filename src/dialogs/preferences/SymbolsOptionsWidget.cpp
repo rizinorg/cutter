@@ -1,7 +1,7 @@
 #include "SymbolsOptionsWidget.h"
 
 #include "PreferencesDialog.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "core/MainWindow.h"
 #include "ui_SymbolsOptionsWidget.h"
 

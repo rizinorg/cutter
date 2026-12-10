@@ -1,6 +1,6 @@
 #include "VersionInfoDialog.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "common/Helpers.h"
 #include "ui_VersionInfoDialog.h"
 

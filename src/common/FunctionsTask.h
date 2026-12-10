@@ -2,7 +2,7 @@
 #define FUNCTIONSTASK_H
 
 #include "common/AsyncTask.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 /**
  * @brief Async task for fetching functions through rizin

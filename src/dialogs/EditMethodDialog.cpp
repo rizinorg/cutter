@@ -1,6 +1,6 @@
 #include "EditMethodDialog.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "RizinCpp.h"
 #include "ui_EditMethodDialog.h"
 

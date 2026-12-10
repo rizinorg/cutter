@@ -5,7 +5,7 @@
 #include "MemoryDockWidget.h"
 #include "common/CutterSeekable.h"
 #include "common/RefreshDeferrer.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QAction>
 #include <QPlainTextEdit>

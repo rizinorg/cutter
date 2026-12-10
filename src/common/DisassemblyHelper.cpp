@@ -1,6 +1,6 @@
 #include "DisassemblyHelper.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "rz_types_base.h"
 
 typedef struct MmioLookupContext

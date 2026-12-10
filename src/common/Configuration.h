@@ -4,7 +4,7 @@
 #include <QFont>
 #include <QSettings>
 
-#include <core/Cutter.h>
+#include "core/sessions/Session.h"
 
 #define Config() (Configuration::instance())
 #define ConfigColor(x) Config()->getColor(x)

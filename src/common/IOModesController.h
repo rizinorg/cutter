@@ -1,7 +1,7 @@
 #ifndef IOMODESCONTROLLER_H
 #define IOMODESCONTROLLER_H
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <qwidget.h>
 

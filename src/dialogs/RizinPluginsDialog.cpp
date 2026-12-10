@@ -3,7 +3,7 @@
 #include "Configuration.h"
 #include "common/DisassemblyPreview.h"
 #include "common/Helpers.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_RizinPluginsDialog.h"
 
 #include <QString>

@@ -1,6 +1,6 @@
 #include "GraphOptionsWidget.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "PreferencesDialog.h"
 #include "common/Configuration.h"
 #include "ui_GraphOptionsWidget.h"

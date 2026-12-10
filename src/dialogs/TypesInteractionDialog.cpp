@@ -1,7 +1,7 @@
 #include "dialogs/TypesInteractionDialog.h"
 
 #include "common/Configuration.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_TypesInteractionDialog.h"
 
 #include <QFileDialog>

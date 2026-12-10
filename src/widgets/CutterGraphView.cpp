@@ -1,7 +1,7 @@
 #include "CutterGraphView.h"
 
 #include "common/Configuration.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "dialogs/MultitypeFileSaveDialog.h"
 #include "shortcuts/ShortcutManager.h"
 

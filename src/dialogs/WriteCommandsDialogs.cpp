@@ -1,6 +1,6 @@
 #include "WriteCommandsDialogs.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_Base64EnDecodedWriteDialog.h"
 #include "ui_DuplicateFromOffsetDialog.h"
 #include "ui_IncrementDecrementDialog.h"
@@ -83,8 +83,6 @@ size_t DuplicateFromOffsetDialog::getNBytes() const
 
 void DuplicateFromOffsetDialog::refresh()
 {
-    const QSignalBlocker sbS(session);
-    const QSignalBlocker sbR(session->getWrapper());
     auto buf = LOCK(session, { return rizin->ioRead(getOffset(), (int)getNBytes()); });
 
     // Add space every two characters for word wrap in hex sequence

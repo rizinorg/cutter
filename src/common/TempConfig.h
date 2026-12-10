@@ -7,8 +7,6 @@
 #include <QString>
 #include <QVariant>
 
-#include <memory>
-
 class RizinLocked;
 class RizinWrapper;
 
@@ -35,8 +33,6 @@ class CUTTER_EXPORT TempConfig
     friend class RizinWrapper;
 
 public:
-    CUTTER_DEPRECATED("Only for external plugins, use TempConfig(RizinLocked &) instead")
-    TempConfig();
     explicit TempConfig(RizinLocked &rizin);
     ~TempConfig();
 
@@ -50,7 +46,6 @@ private:
     TempConfig(const TempConfig &) = delete;
     TempConfig &operator=(const TempConfig &) = delete;
 
-    std::unique_ptr<RizinLocked> ownLock;
     RizinWrapper *const rizin;
     QMap<QString, QVariant> resetValues;
 };

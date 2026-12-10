@@ -4,7 +4,7 @@
 #include <QDialog>
 #include <QListWidgetItem>
 
-#include <core/Cutter.h>
+#include "core/sessions/Session.h"
 #include <memory>
 
 class Session;
