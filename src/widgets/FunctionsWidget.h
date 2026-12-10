@@ -63,7 +63,7 @@ public:
         ColumnCount
     };
 
-    FunctionModel(bool nested, const QFont &defaultFont, const QFont &highlightFont,
+    FunctionModel(Session *session, bool nested, const QFont &defaultFont, const QFont &highlightFont,
                   QObject *parent = nullptr);
 
     QModelIndex index(int row, int column,
@@ -93,6 +93,9 @@ public:
 private slots:
     void seekChanged(RVA addr);
     void functionRenamed(const RVA offset, const QString &new_name);
+
+private:
+    Session *session;
 };
 
 /**
@@ -103,11 +106,14 @@ class FunctionSortFilterProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    FunctionSortFilterProxyModel(FunctionModel *sourceModel, QObject *parent = nullptr);
+    FunctionSortFilterProxyModel(Session *session, FunctionModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**

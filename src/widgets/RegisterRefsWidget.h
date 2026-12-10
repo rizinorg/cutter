@@ -45,13 +45,16 @@ public:
     enum Column : ut8 { RegColumn = 0, ValueColumn, RefColumn, CommentColumn, ColumnCount };
     enum Role : ut16 { RegisterRefDescriptionRole = Qt::UserRole };
 
-    RegisterRefModel(QObject *parent = nullptr);
+    RegisterRefModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const;
     int columnCount(const QModelIndex &parent = QModelIndex()) const;
 
     QVariant data(const QModelIndex &index, int role) const;
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const;
+
+private:
+    Session *session;
 };
 
 /**
@@ -62,11 +65,14 @@ class RegisterRefProxyModel : public QSortFilterProxyModel
     Q_OBJECT
 
 public:
-    RegisterRefProxyModel(RegisterRefModel *sourceModel, QObject *parent = nullptr);
+    RegisterRefProxyModel(Session *session, RegisterRefModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**

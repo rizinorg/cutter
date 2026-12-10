@@ -21,8 +21,8 @@ RegistersWidget::RegistersWidget(Session *session, MainWindow *main)
     registerLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     ui->verticalLayout->addLayout(registerLayout);
 
-    Session()->connect(&Session::refreshAll, this, &RegistersWidget::updateContents);
-    Session()->connect(&RizinWrapper::registersChanged, this, &RegistersWidget::updateContents);
+    session->connect(&Session::refreshAll, this, &RegistersWidget::updateContents);
+    session->connect(&RizinWrapper::registersChanged, this, &RegistersWidget::updateContents);
     connect(ui->configureProfileBtn, &QPushButton::clicked, this,
             &RegistersWidget::configureRegProfileClicked);
 
@@ -50,7 +50,7 @@ void RegistersWidget::setRegisterGrid()
     QString regValue;
     QLabel *registerLabel;
     QLineEdit *registerEditValue;
-    const auto registerRefs = Core()->getRegisterRefValues();
+    const auto registerRefs = LOCK(session, { return rizin->getRegisterRefValues(); });
 
     registerLen = registerRefs.size();
     for (auto &reg : registerRefs) {
@@ -82,7 +82,7 @@ void RegistersWidget::setRegisterGrid()
             connect(registerEditValue, &QLineEdit::editingFinished, [=]() {
                 const QString regNameString = registerLabel->text();
                 const QString regValueString = registerEditValue->text();
-                Core()->setRegister(regNameString, regValueString);
+                LOCK(session, { rizin->setRegister(regNameString, regValueString); });
             });
         } else {
             QWidget *regNameWidget = registerLayout->itemAtPosition(i, col)->widget();
@@ -123,7 +123,7 @@ void RegistersWidget::openContextMenu(QPoint point, const QString &address)
 void RegistersWidget::configureRegProfileClicked()
 {
     RegisterProfileDialog dialog(session, this);
-    dialog.setProfileData(Core()->getRegisterProfile());
+    dialog.setProfileData(LOCK(session, { return rizin->getRegisterProfile(); }));
     dialog.setProfilePath(currProfilePath);
     dialog.fillProfilePaths(Config()->getRecentRegProfiles());
 
@@ -131,7 +131,7 @@ void RegistersWidget::configureRegProfileClicked()
         return;
     }
 
-    Core()->setRegisterProfile(dialog.getProfileData());
+    LOCK(session, { rizin->setRegisterProfile(dialog.getProfileData()); });
     currProfilePath = dialog.getProfilePath();
 
     if (dialog.getLoadedProfile() != RegisterProfile::Default) {

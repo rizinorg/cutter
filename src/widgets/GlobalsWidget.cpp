@@ -9,7 +9,7 @@
 #include <QMenu>
 #include <QShortcut>
 
-GlobalsModel::GlobalsModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+GlobalsModel::GlobalsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
 
 int GlobalsModel::rowCount(const QModelIndex &) const
 {
@@ -39,7 +39,7 @@ QVariant GlobalsModel::data(const QModelIndex &index, int role) const
         case GlobalsModel::NameColumn:
             return global.name;
         case GlobalsModel::CommentColumn:
-            return Core()->getCommentAt(global.addr);
+            return LOCK(session, { return rizin->getCommentAt(global.addr); });
         default:
             return QVariant();
         }
@@ -83,8 +83,8 @@ QString GlobalsModel::name(const QModelIndex &index) const
     return global.name;
 }
 
-GlobalsProxyModel::GlobalsProxyModel(GlobalsModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+GlobalsProxyModel::GlobalsProxyModel(Session *session, GlobalsModel *sourceModel, QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -111,7 +111,7 @@ bool GlobalsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case GlobalsModel::NameColumn:
         return leftGlobal.name < rightGlobal.name;
     case GlobalsModel::CommentColumn:
-        return Core()->getCommentAt(leftGlobal.addr) < Core()->getCommentAt(rightGlobal.addr);
+        return LOCK(session, { return rizin->getCommentAt(leftGlobal.addr) < rizin->getCommentAt(rightGlobal.addr); });
     default:
         break;
     }
@@ -142,14 +142,14 @@ void GlobalsWidget::deleteGlobal()
     }
 
     const RVA globalVariableAddress = globalsProxyModel->address(index);
-    Core()->delGlobalVariable(globalVariableAddress);
+    LOCK(session, { rizin->delGlobalVariable(globalVariableAddress); });
 }
 
 GlobalsWidget::GlobalsWidget(Session *session, MainWindow *main)
     : CutterDockWidget(session, main),
       ui(new Ui::GlobalsWidget),
-      globalsModel(new GlobalsModel(this)),
-      globalsProxyModel(new GlobalsProxyModel(globalsModel, this))
+      globalsModel(new GlobalsModel(session, this)),
+      globalsProxyModel(new GlobalsProxyModel(session, globalsModel, this))
 {
     ui->setupUi(this);
     ui->quickFilterView->setLabelText(tr("Category"));
@@ -188,10 +188,10 @@ GlobalsWidget::GlobalsWidget(Session *session, MainWindow *main)
     connect(actionEditGlobal, &QAction::triggered, this, [this]() { editGlobal(); });
     connect(actionDeleteGlobal, &QAction::triggered, this, [this]() { deleteGlobal(); });
 
-    Session()->connect(&RizinWrapper::globalVarsChanged, this, &GlobalsWidget::refreshGlobals);
-    Session()->connect(&DebugController::codeRebased, this, &GlobalsWidget::refreshGlobals);
-    Session()->connect(&Session::refreshAll, this, &GlobalsWidget::refreshGlobals);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&RizinWrapper::globalVarsChanged, this, &GlobalsWidget::refreshGlobals);
+    session->connect(&DebugController::codeRebased, this, &GlobalsWidget::refreshGlobals);
+    session->connect(&Session::refreshAll, this, &GlobalsWidget::refreshGlobals);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(globalsModel, GlobalsModel::CommentColumn);
     });
 }
@@ -201,7 +201,7 @@ GlobalsWidget::~GlobalsWidget() {}
 void GlobalsWidget::refreshGlobals()
 {
     globalsModel->beginResetModel();
-    globalsModel->globals = Core()->getAllGlobals();
+    globalsModel->globals = LOCK(session, { return rizin->getAllGlobals(); });
     globalsModel->endResetModel();
 
     // set the initial item count

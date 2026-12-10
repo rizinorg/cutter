@@ -49,7 +49,7 @@ public:
     };
     enum Role : ut16 { SectionDescriptionRole = Qt::UserRole };
 
-    SectionsModel(QObject *parent = nullptr);
+    SectionsModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -60,6 +60,9 @@ public:
 
     RVA address(const QModelIndex &index) const override;
     QString name(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -70,10 +73,13 @@ class SectionsProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    SectionsProxyModel(SectionsModel *sourceModel, QObject *parent = nullptr);
+    SectionsProxyModel(Session *session, SectionsModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -134,7 +140,7 @@ class AbstractAddrDock : public QDockWidget
     friend SectionsWidget;
 
 public:
-    explicit AbstractAddrDock(SectionsModel *model, QWidget *parent = nullptr);
+    explicit AbstractAddrDock(Session *session, SectionsModel *model, QWidget *parent = nullptr);
     ~AbstractAddrDock();
 
     virtual void updateDock();
@@ -164,6 +170,8 @@ protected:
 
 private:
     void drawIndicator(const QString &name, float ratio);
+
+    Session *session;
 };
 
 /**
@@ -175,7 +183,7 @@ class AddrDockScene : public QGraphicsScene
     Q_OBJECT
 
 public:
-    explicit AddrDockScene(QWidget *parent = nullptr);
+    explicit AddrDockScene(Session *session, QWidget *parent = nullptr);
     ~AddrDockScene();
 
     bool disableCenterOn;
@@ -193,6 +201,8 @@ protected:
 
 private:
     RVA getAddrFromPos(int posY, bool seek);
+
+    Session *session;
 };
 
 /**
@@ -203,7 +213,7 @@ class RawAddrDock : public AbstractAddrDock
     Q_OBJECT
 
 public:
-    explicit RawAddrDock(SectionsModel *model, QWidget *parent = nullptr);
+    explicit RawAddrDock(Session *session, SectionsModel *model, QWidget *parent = nullptr);
     ~RawAddrDock() = default;
 
     void updateDock() override;
@@ -221,7 +231,7 @@ class VirtualAddrDock : public AbstractAddrDock
     Q_OBJECT
 
 public:
-    explicit VirtualAddrDock(SectionsModel *model, QWidget *parent = nullptr);
+    explicit VirtualAddrDock(Session *session, SectionsModel *model, QWidget *parent = nullptr);
     ~VirtualAddrDock() = default;
 
     void updateDock() override;

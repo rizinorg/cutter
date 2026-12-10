@@ -221,20 +221,21 @@ QVariant BinClassesModel::data(const QModelIndex &index, int role) const
     }
 }
 
-AnalysisClassesModel::AnalysisClassesModel(CutterDockWidget *parent)
+AnalysisClassesModel::AnalysisClassesModel(Session *session, CutterDockWidget *parent)
     : ClassesModel(parent),
       refreshDeferrer(parent->createRefreshDeferrer([this]() { this->refreshAll(); })),
-      attrs(new QMap<QString, QVector<Attribute>>)
+      attrs(new QMap<QString, QVector<Attribute>>),
+      session(session)
 {
     // Just use a simple refresh deferrer. If an event was triggered in the background, simply
     // refresh everything later.
 
-    Session()->connect(&Session::refreshAll, this, &AnalysisClassesModel::refreshAll);
-    Session()->connect(&DebugController::codeRebased, this, &AnalysisClassesModel::refreshAll);
-    Session()->connect(&RizinWrapper::classNew, this, &AnalysisClassesModel::classNew);
-    Session()->connect(&RizinWrapper::classDeleted, this, &AnalysisClassesModel::classDeleted);
-    Session()->connect(&RizinWrapper::classRenamed, this, &AnalysisClassesModel::classRenamed);
-    Session()->connect(&RizinWrapper::classAttrsChanged, this,
+    session->connect(&Session::refreshAll, this, &AnalysisClassesModel::refreshAll);
+    session->connect(&DebugController::codeRebased, this, &AnalysisClassesModel::refreshAll);
+    session->connect(&RizinWrapper::classNew, this, &AnalysisClassesModel::classNew);
+    session->connect(&RizinWrapper::classDeleted, this, &AnalysisClassesModel::classDeleted);
+    session->connect(&RizinWrapper::classRenamed, this, &AnalysisClassesModel::classRenamed);
+    session->connect(&RizinWrapper::classAttrsChanged, this,
                        &AnalysisClassesModel::classAttrsChanged);
 
     refreshAll();
@@ -248,7 +249,7 @@ void AnalysisClassesModel::refreshAll()
 
     beginResetModel();
     attrs->clear();
-    classes = Core()->getAllAnalysisClasses(true); // must be sorted
+    classes = LOCK(session, { return rizin->getAllAnalysisClasses(true); }); // must be sorted
     endResetModel();
 }
 
@@ -341,9 +342,9 @@ AnalysisClassesModel::getAttrs(const QString &cls) const
     }
 
     QVector<AnalysisClassesModel::Attribute> clsAttrs;
-    const QList<AnalysisBaseClassDescription> bases = Core()->getAnalysisClassBaseClasses(cls);
-    const QList<AnalysisMethodDescription> meths = Core()->getAnalysisClassMethods(cls);
-    const QList<AnalysisVTableDescription> vtables = Core()->getAnalysisClassVTables(cls);
+    const QList<AnalysisBaseClassDescription> bases = LOCK(session, { return rizin->getAnalysisClassBaseClasses(cls); });
+    const QList<AnalysisMethodDescription> meths = LOCK(session, { return rizin->getAnalysisClassMethods(cls); });
+    const QList<AnalysisVTableDescription> vtables = LOCK(session, { return rizin->getAnalysisClassVTables(cls); });
     clsAttrs.reserve(bases.size() + meths.size() + vtables.size());
 
     for (const AnalysisBaseClassDescription &base : bases) {
@@ -683,14 +684,14 @@ void ClassesWidget::refreshClasses()
             binModel = new BinClassesModel(this);
             proxyModel->setSourceModel(static_cast<AddressableItemModelI *>(binModel));
         }
-        binModel->setClasses(Core()->getAllClassesFromBin());
+        binModel->setClasses(LOCK(session, { return rizin->getAllClassesFromBin(); }));
         break;
     case Source::ANALYSIS:
         if (!analysisModel) {
             proxyModel->setSourceModel(static_cast<AddressableItemModelI *>(nullptr));
             delete binModel;
             binModel = nullptr;
-            analysisModel = new AnalysisClassesModel(this);
+            analysisModel = new AnalysisClassesModel(session, this);
             proxyModel->setSourceModel(static_cast<AddressableItemModelI *>(analysisModel));
         }
         break;
@@ -730,7 +731,7 @@ void ClassesWidget::updateActions()
         const QString className = index.parent().data(ClassesModel::nameRole).toString();
         const QString methodName = index.data(ClassesModel::nameRole).toString();
         AnalysisMethodDescription desc;
-        if (Core()->getAnalysisMethod(className, methodName, &desc)) {
+        if (LOCK(session, { return rizin->getAnalysisMethod(className, methodName, &desc); })) {
             if (desc.vtableOffset >= 0) {
                 rowHasVTable = true;
             }
@@ -744,7 +745,7 @@ void ClassesWidget::seekToVTableActionTriggered()
     const QModelIndex index = ui->treeView->selectionModel()->currentIndex();
     const QString className = index.parent().data(ClassesModel::nameRole).toString();
 
-    QList<AnalysisVTableDescription> vtables = Core()->getAnalysisClassVTables(className);
+    QList<AnalysisVTableDescription> vtables = LOCK(session, { return rizin->getAnalysisClassVTables(className); });
     if (vtables.isEmpty()) {
         QMessageBox::warning(this, tr("Missing VTable in class"),
                              tr("The class %1 does not have any VTable!").arg(className));
@@ -753,11 +754,11 @@ void ClassesWidget::seekToVTableActionTriggered()
 
     const QString methodName = index.data(ClassesModel::nameRole).toString();
     AnalysisMethodDescription desc;
-    if (!Core()->getAnalysisMethod(className, methodName, &desc) || desc.vtableOffset < 0) {
+    if (!LOCK(session, { return rizin->getAnalysisMethod(className, methodName, &desc); }) || desc.vtableOffset < 0) {
         return;
     }
 
-    Session()->seekAndShow(vtables[0].addr + desc.vtableOffset);
+    session->seekAndShow(vtables[0].addr + desc.vtableOffset);
 }
 
 void ClassesWidget::addMethodActionTriggered()
@@ -797,7 +798,7 @@ void ClassesWidget::newClassActionTriggered()
     const QString name = QInputDialog::getText(this, tr("Create new Class"), tr("Class Name:"),
                                                QLineEdit::Normal, QString(), &ok);
     if (ok && !name.isEmpty()) {
-        Core()->createNewClass(name);
+        LOCK(session, { rizin->createNewClass(name); });
     }
 }
 
@@ -815,7 +816,7 @@ void ClassesWidget::deleteClassActionTriggered()
         != QMessageBox::StandardButton::Yes) {
         return;
     }
-    Core()->deleteClass(className);
+    LOCK(session, { rizin->deleteClass(className); });
 }
 
 void ClassesWidget::renameClassActionTriggered()
@@ -832,6 +833,6 @@ void ClassesWidget::renameClassActionTriggered()
             QInputDialog::getText(this, tr("Rename Class %1").arg(oldName), tr("Class name:"),
                                   QLineEdit::Normal, oldName, &ok);
     if (ok && !newName.isEmpty()) {
-        Core()->renameClass(oldName, newName);
+        LOCK(session, { rizin->renameClass(oldName, newName); });
     }
 }

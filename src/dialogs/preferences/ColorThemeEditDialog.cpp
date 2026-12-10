@@ -21,6 +21,7 @@ ColorThemeEditDialog::ColorThemeEditDialog(Session *session, QWidget *parent)
     showAlphaOptions = { "gui.overview.border", "gui.overview.fill", "wordHighlight",
                          "lineHighlight",       "searchCurrent",     "searchHighlight" };
     ui->setupUi(this);
+    ui->colorThemeListView->setSession(session);
     ui->colorComboBox->setShowOnlyCustom(true);
 
     previewDisasmWidget->setObjectName("Preview Disasm");

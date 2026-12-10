@@ -23,7 +23,7 @@ private:
 
 public:
     enum Columns : ut8 { INDEX = 0, NAME, VADDR, TYPE, SIZE, LANG, COMMENT, COUNT };
-    explicit ResourcesModel(QObject *parent = nullptr);
+    explicit ResourcesModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -33,6 +33,9 @@ public:
                         int role = Qt::DisplayRole) const override;
 
     RVA address(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 /**

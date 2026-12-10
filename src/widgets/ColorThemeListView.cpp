@@ -245,7 +245,7 @@ void ColorThemeListView::currentChanged(const QModelIndex &current, const QModel
     Config()->setColor(prev.optionName, prev.color);
     const bool isRizinOption = ThemeWorker().getRizinSpecificOptions().contains(prev.optionName);
     if (isRizinOption) {
-        Core()->setColor(prev.optionName, prev.color.name());
+        LOCK(session, { rizin->setColor(prev.optionName, prev.color.name()); });
     }
 
     QListView::currentChanged(current, previous);
@@ -300,6 +300,11 @@ void ColorThemeListView::mouseMoveEvent(QMouseEvent *e)
     }
 }
 
+void ColorThemeListView::setSession(Session *session)
+{
+    this->session = session;
+}
+
 ColorSettingsModel *ColorThemeListView::colorSettingsModel() const
 {
     return static_cast<ColorSettingsModel *>(
@@ -312,10 +317,10 @@ void ColorThemeListView::blinkTimeout()
     state = state == Normal ? Invisible : Normal;
     backgroundColor.setAlphaF(1);
 
-    auto updateColor = [](const QString &name, const QColor &color) {
+    auto updateColor = [this](const QString &name, const QColor &color) {
         Config()->setColor(name, color);
         if (ThemeWorker().getRizinSpecificOptions().contains(name)) {
-            Core()->setColor(name, color.name());
+            LOCK(session, { rizin->setColor(name, color.name()); });
         }
     };
 

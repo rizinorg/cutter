@@ -142,7 +142,7 @@ void XrefsDialog::onToTreeWidgetItemSelectionChanged()
 
 void XrefsDialog::updatePreview(RVA addr)
 {
-    TempConfig tempConfig;
+    TempConfig tempConfig(session);
     tempConfig.set("scr.html", true);
     tempConfig.set("scr.color", COLOR_MODE_16M);
     tempConfig.set("asm.lines", false);

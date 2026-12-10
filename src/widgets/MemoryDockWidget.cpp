@@ -22,7 +22,7 @@ bool MemoryDockWidget::tryRaiseMemoryWidget()
         return false;
     }
 
-    if (type == MemoryWidgetType::Graph && Session()->isGraphEmpty()) {
+    if (type == MemoryWidgetType::Graph && session->isGraphEmpty()) {
         return false;
     }
     raiseMemoryWidget();

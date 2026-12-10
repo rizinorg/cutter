@@ -41,12 +41,12 @@ ProcessesWidget::ProcessesWidget(Session *session, MainWindow *main)
 
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, modelFilter,
             &ProcessesFilterModel::setFilterWildcard);
-    Session()->connect(&Session::refreshAll, this, &ProcessesWidget::updateContents);
-    Session()->connect(&RizinWrapper::registersChanged, this, &ProcessesWidget::updateContents);
-    Session()->connect(&DebugController::debugTaskStateChanged, this,
+    session->connect(&Session::refreshAll, this, &ProcessesWidget::updateContents);
+    session->connect(&RizinWrapper::registersChanged, this, &ProcessesWidget::updateContents);
+    session->connect(&DebugController::debugTaskStateChanged, this,
                        &ProcessesWidget::updateContents);
     // Seek doesn't necessarily change when switching processes
-    Session()->connect(&DebugController::switchedProcess, this, &ProcessesWidget::updateContents);
+    session->connect(&DebugController::switchedProcess, this, &ProcessesWidget::updateContents);
     connect(Config(), &Configuration::fontsUpdated, this, &ProcessesWidget::fontsUpdatedSlot);
     connect(ui->viewProcesses, &QTableView::activated, this, &ProcessesWidget::onActivated);
 }
@@ -59,13 +59,13 @@ void ProcessesWidget::updateContents()
         return;
     }
 
-    if (!Session()->debug()->isCurrentlyDebugging()) {
+    if (!session->debug()->isCurrentlyDebugging()) {
         // Remove rows from the previous debugging session
         modelProcesses->removeRows(0, modelProcesses->rowCount());
         return;
     }
 
-    if (Session()->debug()->isDebugTaskInProgress()) {
+    if (session->debug()->isDebugTaskInProgress()) {
         ui->viewProcesses->setDisabled(true);
     } else {
         setProcessesGrid();
@@ -98,7 +98,7 @@ void ProcessesWidget::setProcessesGrid()
     int i = 0;
     QFont font;
 
-    for (const auto &processesItem : Core()->getProcesses(DEBUGGED_PID)) {
+    for (const auto &processesItem : LOCK(session, { return rizin->getProcesses(DEBUGGED_PID); })) {
         const st64 pid = processesItem.pid;
         const st64 uid = processesItem.uid;
         const QString status = translateStatus(processesItem.status);
@@ -149,7 +149,7 @@ void ProcessesWidget::onActivated(const QModelIndex &index)
             modelFilter->data(index.sibling(index.row(), ProcessesWidget::COLUMN_PID)).toInt();
     // Verify that the selected pid is still in the processes list since dp= will
     // attach to any given id. If it isn't found simply update the UI.
-    for (const auto &value : Core()->getProcesses(DEBUGGED_PID)) {
+    for (const auto &value : LOCK(session, { return rizin->getProcesses(DEBUGGED_PID); })) {
         if (pid == value.pid) {
             QMessageBox msgBox(this);
             switch (value.status) {
@@ -159,7 +159,7 @@ void ProcessesWidget::onActivated(const QModelIndex &index)
                 msgBox.exec();
                 break;
             default:
-                Session()->debug()->setCurrentDebugProcess(pid);
+                session->debug()->setCurrentDebugProcess(pid);
                 break;
             }
         }

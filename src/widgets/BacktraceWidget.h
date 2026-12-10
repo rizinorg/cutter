@@ -20,7 +20,7 @@ class BacktraceWidget;
 class BacktraceModel : public QAbstractListModel
 {
 public:
-    explicit BacktraceModel(QObject *parent = nullptr);
+    explicit BacktraceModel(Session *session, QObject *parent = nullptr);
 
     enum Column : ut8 { Function = 0, PC, SP, FrameSize, Description, Count };
 
@@ -33,6 +33,8 @@ public:
 
 private:
     QList<BacktraceDescription> backtraces;
+
+    Session *session;
 };
 
 class BacktraceWidget : public CutterDockWidget

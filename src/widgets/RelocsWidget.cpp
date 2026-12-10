@@ -7,7 +7,7 @@
 #include <QShortcut>
 #include <QTreeWidget>
 
-RelocsModel::RelocsModel(QObject *parent) : AddressableItemModel<QAbstractTableModel>(parent) {}
+RelocsModel::RelocsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractTableModel>(parent), session(session) {}
 
 int RelocsModel::rowCount(const QModelIndex &parent) const
 {
@@ -32,7 +32,7 @@ QVariant RelocsModel::data(const QModelIndex &index, int role) const
         case RelocsModel::NameColumn:
             return reloc.name;
         case RelocsModel::CommentColumn:
-            return Core()->getCommentAt(reloc.vaddr);
+            return LOCK(session, { return rizin->getCommentAt(reloc.vaddr); });
         default:
             break;
         }
@@ -79,12 +79,12 @@ QString RelocsModel::name(const QModelIndex &index) const
 void RelocsModel::reload()
 {
     beginResetModel();
-    relocs = Core()->getAllRelocs();
+    relocs = LOCK(session, { return rizin->getAllRelocs(); });
     endResetModel();
 }
 
-RelocsProxyModel::RelocsProxyModel(RelocsModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+RelocsProxyModel::RelocsProxyModel(Session *session, RelocsModel *sourceModel, QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -119,7 +119,7 @@ bool RelocsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &righ
     case RelocsModel::NameColumn:
         return leftReloc.name < rightReloc.name;
     case RelocsModel::CommentColumn:
-        return Core()->getCommentAt(leftReloc.vaddr) < Core()->getCommentAt(rightReloc.vaddr);
+        return LOCK(session, { return rizin->getCommentAt(leftReloc.vaddr) < rizin->getCommentAt(rightReloc.vaddr); });
     default:
         break;
     }
@@ -129,8 +129,8 @@ bool RelocsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &righ
 
 RelocsWidget::RelocsWidget(Session *session, MainWindow *main)
     : ListDockWidget(session, main),
-      relocsModel(new RelocsModel(this)),
-      relocsProxyModel(new RelocsProxyModel(relocsModel, this))
+      relocsModel(new RelocsModel(session, this)),
+      relocsProxyModel(new RelocsProxyModel(session, relocsModel, this))
 {
     setWindowTitle(tr("Relocs"));
     setObjectName("RelocsWidget");
@@ -138,9 +138,9 @@ RelocsWidget::RelocsWidget(Session *session, MainWindow *main)
     setModels(relocsProxyModel);
     ui->treeView->sortByColumn(RelocsModel::NameColumn, Qt::AscendingOrder);
 
-    Session()->connect(&DebugController::codeRebased, this, &RelocsWidget::refreshRelocs);
-    Session()->connect(&Session::refreshAll, this, &RelocsWidget::refreshRelocs);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&DebugController::codeRebased, this, &RelocsWidget::refreshRelocs);
+    session->connect(&Session::refreshAll, this, &RelocsWidget::refreshRelocs);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(relocsModel, RelocsModel::CommentColumn);
     });
 }

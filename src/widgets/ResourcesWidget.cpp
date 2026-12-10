@@ -6,7 +6,7 @@
 
 #include <QVBoxLayout>
 
-ResourcesModel::ResourcesModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent)
+ResourcesModel::ResourcesModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session)
 {
 }
 
@@ -40,7 +40,7 @@ QVariant ResourcesModel::data(const QModelIndex &index, int role) const
         case LANG:
             return res.lang;
         case COMMENT:
-            return Core()->getCommentAt(res.vaddr);
+            return LOCK(session, { return rizin->getCommentAt(res.vaddr); });
         default:
             return QVariant();
         }
@@ -103,7 +103,7 @@ RVA ResourcesModel::address(const QModelIndex &index) const
 
 ResourcesWidget::ResourcesWidget(Session *session, MainWindow *main)
     : ListDockWidget(session, main),
-      model(new ResourcesModel(this)),
+      model(new ResourcesModel(session, this)),
       filterModel(new AddressableFilterProxyModel(model, this))
 {
     setObjectName("ResourcesWidget");
@@ -116,8 +116,8 @@ ResourcesWidget::ResourcesWidget(Session *session, MainWindow *main)
     // Configure widget
     this->setWindowTitle(tr("Resources"));
 
-    Session()->connect(&Session::refreshAll, this, &ResourcesWidget::refreshResources);
-    Session()->connect(&RizinWrapper::commentsChanged, this,
+    session->connect(&Session::refreshAll, this, &ResourcesWidget::refreshResources);
+    session->connect(&RizinWrapper::commentsChanged, this,
                        [this]() { qhelpers::emitColumnChanged(model, ResourcesModel::COMMENT); });
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,
             [this] { ui->quickFilterView->setItemCount(filterModel->rowCount()); });
@@ -126,7 +126,7 @@ ResourcesWidget::ResourcesWidget(Session *session, MainWindow *main)
 void ResourcesWidget::refreshResources()
 {
     model->beginResetModel();
-    model->resources = Core()->getAllResources();
+    model->resources = LOCK(session, { return rizin->getAllResources(); });
     model->endResetModel();
 
     // set the initial item count

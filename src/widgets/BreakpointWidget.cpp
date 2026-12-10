@@ -11,14 +11,14 @@
 #include <QMenu>
 #include <QStyledItemDelegate>
 
-BreakpointModel::BreakpointModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent)
+BreakpointModel::BreakpointModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session)
 {
 }
 
 void BreakpointModel::refresh()
 {
     beginResetModel();
-    breakpoints = Core()->getBreakpoints();
+    breakpoints = LOCK(session, { return rizin->getBreakpoints(); });
     endResetModel();
 }
 
@@ -74,7 +74,7 @@ QVariant BreakpointModel::data(const QModelIndex &index, int role) const
         case EnabledColumn:
             return breakpoint.enabled;
         case CommentColumn:
-            return Core()->getCommentAt(breakpoint.addr);
+            return LOCK(session, { return rizin->getCommentAt(breakpoint.addr); });
         default:
             return QVariant();
         }
@@ -134,15 +134,15 @@ bool BreakpointModel::setData(const QModelIndex &index, const QVariant &value, i
         switch (index.column()) {
         case TraceColumn:
             breakpoint.trace = value.toBool();
-            Core()->setBreakpointTrace(breakpoint.index, breakpoint.trace);
+            LOCK(session, { rizin->setBreakpointTrace(breakpoint.index, breakpoint.trace); });
             emit dataChanged(index, index, { role, Qt::DisplayRole });
             return true;
         case EnabledColumn:
             breakpoint.enabled = value.toBool();
             if (breakpoint.enabled) {
-                Core()->enableBreakpoint(breakpoint.addr);
+                LOCK(session, { rizin->enableBreakpoint(breakpoint.addr); });
             } else {
-                Core()->disableBreakpoint(breakpoint.addr);
+                LOCK(session, { rizin->disableBreakpoint(breakpoint.addr); });
             }
             emit dataChanged(index, index, { role, Qt::DisplayRole });
             return true;
@@ -185,7 +185,7 @@ BreakpointProxyModel::BreakpointProxyModel(BreakpointModel *sourceModel, QObject
 BreakpointWidget::BreakpointWidget(Session *session, MainWindow *main)
     : CutterDockWidget(session, main),
       ui(new Ui::BreakpointWidget),
-      breakpointModel(new BreakpointModel(this)),
+      breakpointModel(new BreakpointModel(session, this)),
       breakpointProxyModel(new BreakpointProxyModel(breakpointModel, this)),
       refreshDeferrer(createRefreshDeferrer([this]() { refreshBreakpoint(); }))
 {
@@ -217,19 +217,19 @@ BreakpointWidget::BreakpointWidget(Session *session, MainWindow *main)
     contextMenu->addAction(actionToggleBreakpoint);
     contextMenu->addAction(actionDelBreakpoint);
 
-    Session()->connect(&Session::refreshAll, this, &BreakpointWidget::refreshBreakpoint);
-    Session()->connect(&RizinWrapper::breakpointsChanged, this,
+    session->connect(&Session::refreshAll, this, &BreakpointWidget::refreshBreakpoint);
+    session->connect(&RizinWrapper::breakpointsChanged, this,
                        &BreakpointWidget::refreshBreakpoint);
-    Session()->connect(&DebugController::codeRebased, this, &BreakpointWidget::refreshBreakpoint);
-    Session()->connect(&Session::refreshCodeViews, this, &BreakpointWidget::refreshBreakpoint);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&DebugController::codeRebased, this, &BreakpointWidget::refreshBreakpoint);
+    session->connect(&Session::refreshCodeViews, this, &BreakpointWidget::refreshBreakpoint);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(breakpointModel, BreakpointModel::CommentColumn);
     });
     connect(ui->addBreakpoint, &QAbstractButton::clicked, this,
             &BreakpointWidget::addBreakpointDialog);
     connect(ui->delBreakpoint, &QAbstractButton::clicked, this, &BreakpointWidget::delBreakpoint);
     connect(ui->delAllBreakpoints, &QAbstractButton::clicked, this,
-            [] { Core()->delAllBreakpoints(); });
+            [this] { LOCK(session, { rizin->delAllBreakpoints(); }); });
 }
 
 BreakpointWidget::~BreakpointWidget() = default;
@@ -272,7 +272,7 @@ void BreakpointWidget::delBreakpoint()
 {
     auto breakpointsToRemove = getSelectedAddresses();
     for (auto address : breakpointsToRemove) {
-        Core()->delBreakpoint(address);
+        LOCK(session, { rizin->delBreakpoint(address); });
     }
 }
 

@@ -180,7 +180,7 @@ void DisassemblerGraphView::refreshView()
 
 void DisassemblerGraphView::loadCurrentGraph()
 {
-    TempConfig tempConfig;
+    TempConfig tempConfig(session);
     tempConfig.set("scr.color", COLOR_MODE_16M)
             .set("asm.bb.line", false)
             .set("asm.lines", false)

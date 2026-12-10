@@ -131,8 +131,8 @@ ConsoleWidget::ConsoleWidget(Session *session, MainWindow *main)
     connect(ui->inputCombo, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
             this, &ConsoleWidget::onIndexChange);
 
-    Session()->connect(&DebugController::debugTaskStateChanged, this, [=, this]() {
-        if (Session()->debug()->isRedirectableDebugee()) {
+    session->connect(&DebugController::debugTaskStateChanged, this, [=, this]() {
+        if (session->debug()->isRedirectableDebugee()) {
             ui->inputCombo->setVisible(true);
         } else {
             ui->inputCombo->setVisible(false);
@@ -168,8 +168,8 @@ ConsoleWidget::ConsoleWidget(Session *session, MainWindow *main)
             &ConsoleWidget::onDebugeeInputLineEditReturnPressed);
     connect(ui->execButton, &QToolButton::clicked, this, &ConsoleWidget::onExecButtonClicked);
 
-    connect(Session(), &Session::newMessage, this, &ConsoleWidget::addOutput);
-    connect(Session(), &Session::newDebugMessage, this, &ConsoleWidget::addDebugOutput);
+    connect(session, &Session::newMessage, this, &ConsoleWidget::addOutput);
+    connect(session, &Session::newDebugMessage, this, &ConsoleWidget::addDebugOutput);
 }
 
 ConsoleWidget::~ConsoleWidget()
@@ -262,28 +262,28 @@ void ConsoleWidget::executeCommand(const QString &command)
     }
     ui->rzInputLineEdit->setEnabled(false);
 
-    const QString cmdLine = "[" + rzAddressString(Core()->getOffset()) + "]> " + command;
+    const QString cmdLine = "[" + rzAddressString(LOCK(session, { return rizin->getOffset(); })) + "]> " + command;
     addOutput(cmdLine);
 
-    const RVA oldOffset = Core()->getOffset();
+    const RVA oldOffset = LOCK(session, { return rizin->getOffset(); });
     commandTask =
-            std::make_shared<CommandTask>(Session(), command, CommandTask::ColorMode::MODE_16M);
+            std::make_shared<CommandTask>(session, command, CommandTask::ColorMode::MODE_16M);
     connect(commandTask.get(), &CommandTask::finished, this,
             [this, cmdLine, command, oldOffset](const QString &result) {
-                ui->outputTextEdit->appendHtml(Core()->ansiEscapeToHtml(result));
+                ui->outputTextEdit->appendHtml(LOCK(session, { return rizin->ansiEscapeToHtml(result); }));
                 scrollOutputToEnd();
                 historyAdd(command);
                 commandTask.reset();
                 ui->rzInputLineEdit->setEnabled(true);
                 ui->rzInputLineEdit->setFocus();
 
-                if (oldOffset != Core()->getOffset()) {
-                    Core()->updateSeek();
+                if (oldOffset != LOCK(session, { return rizin->getOffset(); })) {
+                    LOCK(session, { rizin->updateSeek(); });
                 }
             });
 
     // When we run this, rizin runs its own async call?
-    Session()->getAsyncTaskManager()->start(commandTask);
+    session->getAsyncTaskManager()->start(commandTask);
 }
 
 void ConsoleWidget::sendToStdin(const QString &input)
@@ -418,7 +418,7 @@ void ConsoleWidget::updateCompletion()
     }
 
     auto current = ui->rzInputLineEdit->text();
-    auto completions = Core()->autocomplete(current, RZ_LINE_PROMPT_DEFAULT);
+    auto completions = LOCK(session, { return rizin->autocomplete(current, RZ_LINE_PROMPT_DEFAULT); });
     const int lastSpace = current.lastIndexOf(' ');
     if (lastSpace >= 0) {
         current = current.left(lastSpace + 1);
@@ -476,7 +476,7 @@ void ConsoleWidget::processQueuedOutput()
         // Get the last segment that wasn't overwritten by carriage return
         output = output.trimmed();
         output = output.remove(0, output.lastIndexOf('\r')).trimmed();
-        ui->outputTextEdit->appendHtml(Core()->ansiEscapeToHtml(output));
+        ui->outputTextEdit->appendHtml(LOCK(session, { return rizin->ansiEscapeToHtml(output); }));
         scrollOutputToEnd();
     }
 }

@@ -4,7 +4,7 @@
 #include "core/MainWindow.h"
 #include "ui_ListDockWidget.h"
 
-HeadersModel::HeadersModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+HeadersModel::HeadersModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
 
 int HeadersModel::rowCount(const QModelIndex &) const
 {
@@ -34,7 +34,7 @@ QVariant HeadersModel::data(const QModelIndex &index, int role) const
         case ValueColumn:
             return header.value;
         case CommentColumn:
-            return Core()->getCommentAt(header.vaddr);
+            return LOCK(session, { return rizin->getCommentAt(header.vaddr); });
         default:
             return QVariant();
         }
@@ -78,8 +78,8 @@ QString HeadersModel::name(const QModelIndex &index) const
     return header.name;
 }
 
-HeadersProxyModel::HeadersProxyModel(HeadersModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+HeadersProxyModel::HeadersProxyModel(Session *session, HeadersModel *sourceModel, QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
 }
 
@@ -105,7 +105,7 @@ bool HeadersProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case HeadersModel::ValueColumn:
         return leftHeader.value < rightHeader.value;
     case HeadersModel::CommentColumn:
-        return Core()->getCommentAt(leftHeader.vaddr) < Core()->getCommentAt(rightHeader.vaddr);
+        return LOCK(session, { return rizin->getCommentAt(leftHeader.vaddr) < rizin->getCommentAt(rightHeader.vaddr); });
     default:
         break;
     }
@@ -115,8 +115,8 @@ bool HeadersProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
 
 HeadersWidget::HeadersWidget(Session *session, MainWindow *main)
     : ListDockWidget(session, main),
-      headersModel(new HeadersModel(this)),
-      headersProxyModel(new HeadersProxyModel(headersModel, this))
+      headersModel(new HeadersModel(session, this)),
+      headersProxyModel(new HeadersProxyModel(session, headersModel, this))
 {
     setWindowTitle(tr("Headers"));
     setObjectName("HeadersWidget");
@@ -124,9 +124,9 @@ HeadersWidget::HeadersWidget(Session *session, MainWindow *main)
     setModels(headersProxyModel);
     ui->treeView->sortByColumn(HeadersModel::OffsetColumn, Qt::AscendingOrder);
 
-    Session()->connect(&DebugController::codeRebased, this, &HeadersWidget::refreshHeaders);
-    Session()->connect(&Session::refreshAll, this, &HeadersWidget::refreshHeaders);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&DebugController::codeRebased, this, &HeadersWidget::refreshHeaders);
+    session->connect(&Session::refreshAll, this, &HeadersWidget::refreshHeaders);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(headersModel, HeadersModel::CommentColumn);
     });
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,
@@ -138,7 +138,7 @@ HeadersWidget::~HeadersWidget() {}
 void HeadersWidget::refreshHeaders()
 {
     headersModel->beginResetModel();
-    headersModel->headers = Core()->getAllHeaders();
+    headersModel->headers = LOCK(session, { return rizin->getAllHeaders(); });
     headersModel->endResetModel();
 
     ui->treeView->resizeColumnToContents(0);

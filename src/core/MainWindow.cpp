@@ -161,9 +161,9 @@ void MainWindow::initUI()
             &MainWindow::addExtraDisassembly);
     connect(ui->actionExtraHexdump, &QAction::triggered, this, &MainWindow::addExtraHexdump);
     connect(ui->actionCommitChanges, &QAction::triggered, this,
-            []() { Core()->commitWriteCache(); });
+            [this]() { LOCK(session, { rizin->commitWriteCache(); }); });
     ui->actionCommitChanges->setEnabled(false);
-    Session()->connect(&RizinWrapper::ioCacheChanged, ui->actionCommitChanges,
+    session->connect(&RizinWrapper::ioCacheChanged, ui->actionCommitChanges,
                        &QAction::setEnabled);
 
     widgetTypeToConstructorMap.insert(GraphWidget::getWidgetType(), getNewInstance<GraphWidget>);
@@ -699,7 +699,7 @@ bool MainWindow::openProject(const QString &file)
     RzProjectErr err;
     RzList *res = rz_list_new();
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         err = rz_project_load_file(core, file.toUtf8().constData(), true, res);
     }
@@ -953,7 +953,7 @@ void MainWindow::setTabLocation()
 
 void MainWindow::refreshAll()
 {
-    Session()->triggerRefreshAll();
+    session->triggerRefreshAll();
 }
 
 void MainWindow::lockDocks(bool lock)
@@ -1099,7 +1099,7 @@ void MainWindow::showMemoryWidget(MemoryWidgetType type)
             }
         }
     }
-    auto memoryDockWidget = addNewMemoryWidget(type, Core()->getOffset());
+    auto memoryDockWidget = addNewMemoryWidget(type, LOCK(session, { return rizin->getOffset(); }));
     memoryDockWidget->raiseMemoryWidget();
 }
 
@@ -1107,7 +1107,7 @@ MemoryDockWidget *MainWindow::getOrCreateMemoryWidget(MemoryWidgetType type, RVA
                                                       bool synchronized)
 {
     if (address == RVA_INVALID) {
-        address = Core()->getOffset();
+        address = LOCK(session, { return rizin->getOffset(); });
     }
 
     for (auto &dock : dockWidgets) {
@@ -1208,7 +1208,7 @@ void MainWindow::showAddress(RVA addr)
         memoryWidget->tryRaiseMemoryWidget();
         setCurrentMemoryWidget(memoryWidget);
     } else {
-        Session()->showMemoryWidget();
+        session->showMemoryWidget();
     }
 }
 
@@ -1284,7 +1284,7 @@ void MainWindow::updateHistoryMenu(QMenu *menu, bool redo)
 
     RzListIter *it;
     RzCoreSeekItem *undo;
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     const RzList *list = rz_core_seek_list(core);
 
@@ -1336,15 +1336,17 @@ void MainWindow::updateHistoryMenu(QMenu *menu, bool redo)
     int steps = 0;
     for (const QAction *item : menu->actions()) {
         if (redo) {
-            connect(item, &QAction::triggered, item, [steps]() {
+            connect(item, &QAction::triggered, item, [this, steps]() {
+                auto rizin = session->lock();
                 for (int i = 0; i < steps; i++) {
-                    Core()->seekNext();
+                    rizin->seekNext();
                 }
             });
         } else {
-            connect(item, &QAction::triggered, item, [steps]() {
+            connect(item, &QAction::triggered, item, [this, steps]() {
+                auto rizin = session->lock();
                 for (int i = 0; i < steps; i++) {
-                    Core()->seekPrev();
+                    rizin->seekPrev();
                 }
             });
         }
@@ -1691,7 +1693,7 @@ void MainWindow::onActionRunScriptTriggered()
         return;
     }
 
-    auto *runScriptTask = new RunScriptTask(Session());
+    auto *runScriptTask = new RunScriptTask(session);
     runScriptTask->setFileName(fileName);
 
     const AsyncTask::Ptr runScriptTaskPtr(runScriptTask);
@@ -1701,7 +1703,7 @@ void MainWindow::onActionRunScriptTriggered()
     taskDialog->setAttribute(Qt::WA_DeleteOnClose);
     taskDialog->show();
 
-    Session()->getAsyncTaskManager()->start(runScriptTaskPtr);
+    session->getAsyncTaskManager()->start(runScriptTaskPtr);
 }
 
 void MainWindow::onActionMapTriggered()
@@ -1806,7 +1808,7 @@ void MainWindow::onActionRefreshPanelsTriggered()
 
 void MainWindow::onActionAnalyzeTriggered() const
 {
-    auto *analysisTask = new AnalysisTask(Session());
+    auto *analysisTask = new AnalysisTask(session);
     InitialOptions options;
     options.analysisCmd = { { "aaa", QT_TRANSLATE_NOOP("InitialOptionsDialog", "Auto analysis") } };
     analysisTask->setOptions(options);
@@ -1818,7 +1820,7 @@ void MainWindow::onActionAnalyzeTriggered() const
     taskDialog->show();
     connect(analysisTask, &AnalysisTask::finished, this, &MainWindow::refreshAll);
 
-    Session()->getAsyncTaskManager()->start(analysisTaskPtr);
+    session->getAsyncTaskManager()->start(analysisTaskPtr);
 }
 
 void MainWindow::onActionImportPdbTriggered()
@@ -1844,7 +1846,7 @@ void MainWindow::onActionExportAsCodeTriggered()
 {
     QStringList filters;
     QMap<QString, RzLangByteArrayType> typMap;
-    const bool bigEndian = Core()->getConfigb("big_endian");
+    const bool bigEndian = LOCK(session, { return rizin->getConfigb("big_endian"); });
 
     filters << tr("C uin8_t array (*.c)");
     typMap[filters.last()] = RZ_LANG_BYTE_ARRAY_C_CPP_BYTES;
@@ -1909,7 +1911,7 @@ void MainWindow::onActionExportAsCodeTriggered()
         return;
     }
 
-    TempConfig tempConfig;
+    TempConfig tempConfig(session);
     tempConfig.set("io.va", false);
     QTextStream fileOut(&file);
 
@@ -1987,12 +1989,12 @@ void MainWindow::onActionGroupedDockDraggingTriggered(bool checked)
 
 void MainWindow::seekToFunctionLastInstruction()
 {
-    Core()->seek(Core()->getLastFunctionInstruction(Core()->getOffset()));
+    LOCK(session, { rizin->seek(rizin->getLastFunctionInstruction(rizin->getOffset())); });
 }
 
 void MainWindow::seekToFunctionStart()
 {
-    Core()->seek(Core()->getFunctionStart(Core()->getOffset()));
+    LOCK(session, { rizin->seek(rizin->getFunctionStart(rizin->getOffset())); });
 }
 
 void MainWindow::toggleDebugView()
