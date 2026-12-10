@@ -1,5 +1,6 @@
 #include "StringsWidget.h"
 
+#include "common/Configuration.h"
 #include "common/Helpers.h"
 #include "core/MainWindow.h"
 #include "shortcuts/ShortcutManager.h"
@@ -201,6 +202,8 @@ StringsWidget::StringsWidget(MainWindow *main)
                                           "    padding-top: 5px;"
                                           "    padding-bottom: 0px;"
                                           "}");
+    connect(ui->rawStringsCheckBox, &QCheckBox::toggled, Config(),
+            &Configuration::setShowRawStrings);
 
     auto menu = ui->stringsTreeView->getItemContextMenu();
     menu->addAction(ui->actionCopyString);
@@ -215,6 +218,10 @@ StringsWidget::StringsWidget(MainWindow *main)
 
     Session()->connect(&Session::refreshAll, this, &StringsWidget::refreshStrings);
     Session()->connect(&DebugController::codeRebased, this, &StringsWidget::refreshStrings);
+    connect(Config(), &Configuration::showRawStringsChanged, this, [this](bool enabled) {
+        qhelpers::setCheckedWithoutSignals(ui->rawStringsCheckBox, enabled);
+        refreshStrings();
+    });
     Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(model, StringsModel::CommentColumn);
     });
@@ -223,23 +230,13 @@ StringsWidget::StringsWidget(MainWindow *main)
         proxyModel->setSelectedSection(ui->quickFilterView->comboBox()->currentData().toString());
         ui->quickFilterView->setItemCount(proxyModel->rowCount());
     });
-
-    auto showRawStringsChecked = [this](bool checked) {
-        Config()->setShowRawStrings(checked);
-        refreshStrings();
-    };
-#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
-    connect(ui->rawStringsCheckBox, &QCheckBox::checkStateChanged, this, showRawStringsChecked);
-#else
-    connect(ui->rawStringsCheckBox, &QCheckBox::stateChanged, this, showRawStringsChecked);
-#endif
 }
 
 StringsWidget::~StringsWidget() {}
 
 void StringsWidget::refreshStrings()
 {
-    task = std::shared_ptr<StringsTask>(new StringsTask(ui->rawStringsCheckBox->isChecked()));
+    task = std::shared_ptr<StringsTask>(new StringsTask(Config()->getShowRawStrings()));
     const StringsTask *current = task.get();
     connect(task.get(), &StringsTask::stringSearchFinished, this,
             [this, current](const QList<StringDescription> &strings) {

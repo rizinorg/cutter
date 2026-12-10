@@ -543,16 +543,6 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     ui->treeView->setExpandsOnDoubleClick(false);
     maxFunctionNameWidth = Config()->getFunctionNameColWidth();
 
-    auto viewTypeGroup = new QActionGroup(titleContextMenu);
-    actionHorizontal.setCheckable(true);
-    actionHorizontal.setActionGroup(viewTypeGroup);
-    connect(&actionHorizontal, &QAction::toggled, this,
-            &FunctionsWidget::onActionHorizontalToggled);
-    actionVertical.setCheckable(true);
-    actionVertical.setActionGroup(viewTypeGroup);
-    connect(&actionVertical, &QAction::toggled, this, &FunctionsWidget::onActionVerticalToggled);
-    titleContextMenu->addActions(viewTypeGroup->actions());
-
     Shortcuts()->setupAction(actionRename, "Functions.rename");
     actionRename.setShortcutContext(Qt::ShortcutContext::WidgetWithChildrenShortcut);
     connect(&actionRename, &QAction::triggered, this,
@@ -567,15 +557,26 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     itemContextMenu->addAction(&actionUndefine);
     itemContextMenu->setWholeFunction(true);
 
+    auto *layoutGroup = new QActionGroup(this);
+    actionHorizontal.setCheckable(true);
+    actionVertical.setCheckable(true);
+    layoutGroup->addAction(&actionHorizontal);
+    layoutGroup->addAction(&actionVertical);
+    connect(&actionHorizontal, &QAction::triggered, this,
+            []() { Config()->setFunctionsWidgetLayout("horizontal"); });
+    connect(&actionVertical, &QAction::triggered, this,
+            []() { Config()->setFunctionsWidgetLayout("vertical"); });
+
     ui->treeView->addActions(itemContextMenu->actions());
 
+    qhelpers::addGlobalSection(itemContextMenu);
+    itemContextMenu->addAction(&actionHorizontal);
+    itemContextMenu->addAction(&actionVertical);
+    qhelpers::addGlobalSection(titleContextMenu);
+    titleContextMenu->addAction(&actionHorizontal);
+    titleContextMenu->addAction(&actionVertical);
     // Use a custom context menu on the dock title bar
-    if (nested) {
-        actionVertical.setChecked(true);
-    } else {
-        actionHorizontal.setChecked(true);
-    }
-    this->setContextMenuPolicy(Qt::CustomContextMenu);
+    setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this,
             &FunctionsWidget::showTitleContextMenu);
 
@@ -605,6 +606,9 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
                                truncate ? maxFunctionNameWidth : -1);
     };
     connect(Config(), &Configuration::functionsOptionsChanged, this, updateNameColumnWidth);
+    connect(Config(), &Configuration::functionsWidgetLayoutChanged, this,
+            &FunctionsWidget::applyFunctionsLayout);
+    applyFunctionsLayout(Config()->getFunctionsWidgetLayout());
 }
 
 FunctionsWidget::~FunctionsWidget() {}
@@ -703,32 +707,26 @@ void FunctionsWidget::onActionFunctionsUndefineTriggered()
     }
 }
 
-void FunctionsWidget::showTitleContextMenu(const QPoint &pt)
+void FunctionsWidget::applyFunctionsLayout(const QString &layout)
 {
-    titleContextMenu->exec(this->mapToGlobal(pt));
-}
-
-void FunctionsWidget::onActionHorizontalToggled(bool enable)
-{
-    if (enable) {
-        Config()->setFunctionsWidgetLayout("horizontal");
-        functionModel->setNested(false);
+    const bool vertical = layout == "vertical";
+    (vertical ? actionVertical : actionHorizontal).setChecked(true);
+    if (functionModel->isNested() != vertical) {
+        functionModel->setNested(vertical);
+    }
+    if (vertical) {
+        ui->treeView->setIndentation(20);
+        qhelpers::adjustColumn(ui->treeView, FunctionModel::NameColumn);
+    } else {
         ui->treeView->setIndentation(8);
-
         qhelpers::adjustColumn(ui->treeView, FunctionModel::NameColumn,
                                Config()->getTruncateFunctionNameCol() ? maxFunctionNameWidth : -1);
     }
 }
 
-void FunctionsWidget::onActionVerticalToggled(bool enable)
+void FunctionsWidget::showTitleContextMenu(const QPoint &pt)
 {
-    if (enable) {
-        Config()->setFunctionsWidgetLayout("vertical");
-        functionModel->setNested(true);
-        ui->treeView->setIndentation(20);
-
-        qhelpers::adjustColumn(ui->treeView, FunctionModel::NameColumn);
-    }
+    titleContextMenu->exec(mapToGlobal(pt));
 }
 
 void FunctionsWidget::setTooltipStylesheet()

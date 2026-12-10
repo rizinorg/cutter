@@ -10,12 +10,14 @@
 #include <QDockWidget>
 #include <QFileInfo>
 #include <QFontMetricsF>
+#include <QLabel>
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QString>
 #include <QTextBlock>
 #include <QTextEdit>
 #include <QTreeWidget>
+#include <QWidgetAction>
 #include <QtCore>
 
 #include <cmath>
@@ -275,6 +277,29 @@ void setThemeIcons(const QList<QPair<void *, QString>> &supportedIconsNames,
         }
         setter(p.first, QIcon(iconPath + p.second));
     }
+}
+
+void addGlobalSection(QMenu *menu)
+{
+    menu->addSeparator();
+    auto *label = new QLabel(QObject::tr("Global settings"), menu);
+    label->setEnabled(false);
+    label->setContentsMargins(12, 4, 8, 2);
+    auto *heading = new QWidgetAction(menu);
+    heading->setDefaultWidget(label);
+    heading->setEnabled(false);
+    menu->addAction(heading);
+}
+
+QAction *addGlobalToggle(QMenu *menu, const QString &text, bool checked,
+                         void (Configuration::*setter)(bool), void (Configuration::*changed)(bool))
+{
+    auto *action = menu->addAction(text);
+    action->setCheckable(true);
+    action->setChecked(checked);
+    QObject::connect(action, &QAction::triggered, Config(), setter);
+    QObject::connect(Config(), changed, action, &QAction::setChecked);
+    return action;
 }
 
 void prependQAction(QAction *action, QMenu *menu)

@@ -26,6 +26,7 @@ class QPaintDevice;
 class QComboBox;
 class QSortFilterProxyModel;
 class QMouseEvent;
+class Configuration;
 
 #if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)
 #    define CUTTER_QT_SKIP_EMPTY_PARTS QString::SkipEmptyParts
@@ -100,6 +101,10 @@ CUTTER_EXPORT void setThemeIcons(const QList<QPair<void *, QString>> &supportedI
                                  const std::function<void(void *, const QIcon &)> &setter);
 
 CUTTER_EXPORT void prependQAction(QAction *action, QMenu *menu);
+CUTTER_EXPORT void addGlobalSection(QMenu *menu);
+CUTTER_EXPORT QAction *addGlobalToggle(QMenu *menu, const QString &text, bool checked,
+                                       void (Configuration::*setter)(bool),
+                                       void (Configuration::*changed)(bool));
 CUTTER_EXPORT qreal devicePixelRatio(const QPaintDevice *p);
 /**
  * @brief Select comboBox item by value in Qt::UserRole.
