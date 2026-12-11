@@ -70,7 +70,8 @@ void RizinGraphWidget::typeChanged()
     }
 }
 
-GenericRizinGraphView::GenericRizinGraphView(Session *session, RizinGraphWidget *parent, MainWindow *main)
+GenericRizinGraphView::GenericRizinGraphView(Session *session, RizinGraphWidget *parent,
+                                             MainWindow *main)
     : SimpleTextGraphView(session, parent, main), refreshDeferrer(nullptr, this)
 {
     refreshDeferrer.registerFor(parent);
@@ -100,7 +101,8 @@ void GenericRizinGraphView::loadCurrentGraph()
         return;
     }
 
-    const CutterJson functionsDoc = LOCK(session, { return rizin->cmdj(QString("%1 json").arg(graphCommand)); });
+    const CutterJson functionsDoc =
+            LOCK(session, { return rizin->cmdj(QString("%1 json").arg(graphCommand)); });
     auto nodes = functionsDoc["nodes"];
 
     for (const CutterJson block : nodes) {

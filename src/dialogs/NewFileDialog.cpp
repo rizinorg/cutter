@@ -55,7 +55,8 @@ static QIcon getIconFor(const QString &str, int pos)
 NewFileDialog::NewFileDialog(Session *session, MainWindow *main)
     : QDialog(nullptr), // no parent on purpose, using main causes weird positioning
       ui(new Ui::NewFileDialog),
-      main(main), session(session)
+      main(main),
+      session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
@@ -343,7 +344,8 @@ void NewFileDialog::fillIOPluginsList()
                               Qt::ToolTipRole);
 
     int index = 1;
-    const QList<RzIOPluginDescription> ioPlugins = LOCK(session, { return rizin->getRIOPluginDescriptions(); });
+    const QList<RzIOPluginDescription> ioPlugins =
+            LOCK(session, { return rizin->getRIOPluginDescriptions(); });
     for (const RzIOPluginDescription &plugin : ioPlugins) {
         // Hide debug plugins
         if (plugin.permissions.contains('d')) {
@@ -372,7 +374,8 @@ void NewFileDialog::loadFile(const QString &filename)
     QString ioFile;
     if (!isFileless) {
         const QString &nativeFn = QDir::toNativeSeparators(filename);
-        if (ui->ioPlugin->currentIndex() == 0 && !LOCK(session, { return rizin->tryFile(nativeFn, false); })) {
+        if (ui->ioPlugin->currentIndex() == 0
+            && !LOCK(session, { return rizin->tryFile(nativeFn, false); })) {
             QMessageBox msgBox(this);
             msgBox.setText(tr("Select a new program or a previous one before continuing."));
             msgBox.exec();

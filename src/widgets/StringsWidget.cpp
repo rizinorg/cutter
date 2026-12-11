@@ -13,7 +13,10 @@
 
 #include <utility>
 
-StringsModel::StringsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+StringsModel::StringsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 void StringsModel::setStrings(const QList<StringDescription> &strings)
 {
@@ -161,7 +164,9 @@ bool StringsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case StringsModel::SectionColumn:
         return leftStr->section < rightStr->section;
     case StringsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftStr->vaddr) < rizin->getCommentAt(rightStr->vaddr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftStr->vaddr) < rizin->getCommentAt(rightStr->vaddr);
+        });
     default:
         break;
     }
@@ -222,9 +227,8 @@ StringsWidget::StringsWidget(Session *session, MainWindow *main)
         qhelpers::setCheckedWithoutSignals(ui->rawStringsCheckBox, enabled);
         refreshStrings();
     });
-    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
-        qhelpers::emitColumnChanged(model, StringsModel::CommentColumn);
-    });
+    session->connect(&RizinWrapper::commentsChanged, this,
+                     [this]() { qhelpers::emitColumnChanged(model, StringsModel::CommentColumn); });
 
     connect(ui->quickFilterView->comboBox(), &QComboBox::currentTextChanged, this, [this]() {
         proxyModel->setSelectedSection(ui->quickFilterView->comboBox()->currentData().toString());

@@ -155,7 +155,7 @@ HexWidget::HexWidget(Session *session, QWidget *parent)
     actionAddFlag->setText(tr("Add flag at %1").arg(rzAddressString(getLocationAddress())));
     actionAddFlag->setShortcutContext(Qt::ShortcutContext::WidgetWithChildrenShortcut);
     connect(actionAddFlag, &QAction::triggered, this, &HexWidget::onActionAddFlagTriggered);
-    connect(this, &HexWidget::positionChanged, this, [this](RVA pos) {
+    connect(this, &HexWidget::positionChanged, this, [this, session](RVA pos) {
         const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionAt(pos); });
         if (fcn) {
             actionAddFlag->setVisible(false);
@@ -1307,9 +1307,14 @@ void HexWidget::copy()
         return;
     }
 
-    auto x = cursorOnAscii
-            ? LOCK(session, { return rizin->getString(selection.start(), selection.size(), RZ_STRING_ENC_8BIT, true); })
-            : LOCK(session, { return rizin->ioRead(selection.start(), (int)selection.size()); }).toHex();
+    auto x = cursorOnAscii ? LOCK(session,
+                                  {
+                                      return rizin->getString(selection.start(), selection.size(),
+                                                              RZ_STRING_ENC_8BIT, true);
+                                  })
+                           : LOCK(session, {
+                                 return rizin->ioRead(selection.start(), (int)selection.size());
+                             }).toHex();
     QApplication::clipboard()->setText(x);
 }
 
@@ -1770,7 +1775,8 @@ void HexWidget::drawCursor(QPainter &painter, bool shadow)
     QRectF charRect(cursor.screenPos);
     charRect.setWidth(charWidth);
     painter.fillRect(charRect, backgroundColor);
-    const QColor markColor = LOCK(session, { return rizin->getBlendedMarksColorAt(cursor.address); });
+    const QColor markColor =
+            LOCK(session, { return rizin->getBlendedMarksColorAt(cursor.address); });
     if (markColor.isValid()) {
         painter.fillRect(charRect, markColor);
     }

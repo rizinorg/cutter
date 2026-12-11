@@ -140,6 +140,10 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    // like ~QWidget does, so no focus handler runs on a half destroyed dock below
+    if (QWidget *focused = QApplication::focusWidget(); focused && isAncestorOf(focused)) {
+        focused->clearFocus();
+    }
     // docks use the session until they are destroyed, so destroy them first
     qDeleteAll(findChildren<QDockWidget *>(QString(), Qt::FindDirectChildrenOnly));
     delete takeCentralWidget();
@@ -162,8 +166,7 @@ void MainWindow::initUI()
     connect(ui->actionCommitChanges, &QAction::triggered, this,
             [this]() { LOCK(session, { rizin->commitWriteCache(); }); });
     ui->actionCommitChanges->setEnabled(false);
-    session->connect(&RizinWrapper::ioCacheChanged, ui->actionCommitChanges,
-                       &QAction::setEnabled);
+    session->connect(&RizinWrapper::ioCacheChanged, ui->actionCommitChanges, &QAction::setEnabled);
 
     widgetTypeToConstructorMap.insert(GraphWidget::getWidgetType(), getNewInstance<GraphWidget>);
     widgetTypeToConstructorMap.insert(DisassemblyWidget::getWidgetType(),
@@ -428,15 +431,17 @@ void MainWindow::initDocks()
     commentsDock = new CommentsWidget(session, this);
     stringsDock = new StringsWidget(session, this);
 
-    const QList<CutterDockWidget *> debugDocks = { stackDock = new StackWidget(session, this),
-                                                   threadsDock = new ThreadsWidget(session, this),
-                                                   processesDock = new ProcessesWidget(session, this),
-                                                   backtraceDock = new BacktraceWidget(session, this),
-                                                   registersDock = new RegistersWidget(session, this),
-                                                   memoryMapDock = new MemoryMapWidget(session, this),
-                                                   breakpointDock = new BreakpointWidget(session, this),
-                                                   registerRefsDock = new RegisterRefsWidget(session, this),
-                                                   heapDock = new HeapDockWidget(session, this) };
+    const QList<CutterDockWidget *> debugDocks = {
+        stackDock = new StackWidget(session, this),
+        threadsDock = new ThreadsWidget(session, this),
+        processesDock = new ProcessesWidget(session, this),
+        backtraceDock = new BacktraceWidget(session, this),
+        registersDock = new RegistersWidget(session, this),
+        memoryMapDock = new MemoryMapWidget(session, this),
+        breakpointDock = new BreakpointWidget(session, this),
+        registerRefsDock = new RegisterRefsWidget(session, this),
+        heapDock = new HeapDockWidget(session, this)
+    };
 
     const QList<CutterDockWidget *> infoDocks = {
         classesDock = new ClassesWidget(session, this),

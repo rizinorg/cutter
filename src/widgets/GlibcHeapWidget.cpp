@@ -11,8 +11,10 @@
 GlibcHeapWidget::GlibcHeapWidget(Session *session, MainWindow *main, QWidget *parent)
     : QWidget(parent),
       ui(new Ui::GlibcHeapWidget),
+      modelHeap(new GlibcHeapModel(session, this)),
       addressableItemContextMenu(session, this, main),
-      main(main), session(session)
+      main(main),
+      session(session)
 {
     ui->setupUi(this);
     viewHeap = ui->tableView;
@@ -31,7 +33,7 @@ GlibcHeapWidget::GlibcHeapWidget(Session *session, MainWindow *main, QWidget *pa
 
     session->connect(&Session::refreshAll, this, &GlibcHeapWidget::updateContents);
     session->connect(&DebugController::debugTaskStateChanged, this,
-                       &GlibcHeapWidget::updateContents);
+                     &GlibcHeapWidget::updateContents);
     connect(viewHeap, &QAbstractItemView::doubleClicked, this, &GlibcHeapWidget::onDoubleClicked);
     connect<void (QComboBox::*)(int)>(arenaSelectorView, &QComboBox::currentIndexChanged, this,
                                       &GlibcHeapWidget::onArenaSelected);
@@ -54,7 +56,10 @@ GlibcHeapWidget::GlibcHeapWidget(Session *session, MainWindow *main, QWidget *pa
 
 GlibcHeapWidget::~GlibcHeapWidget() {}
 
-GlibcHeapModel::GlibcHeapModel(QObject *parent) : QAbstractTableModel(parent) {}
+GlibcHeapModel::GlibcHeapModel(Session *session, QObject *parent)
+    : QAbstractTableModel(parent), session(session)
+{
+}
 
 void GlibcHeapWidget::updateArenas()
 {
@@ -210,7 +215,8 @@ void GlibcHeapWidget::viewChunkInfo()
                                    .data()
                                    .toString();
 
-    GlibcHeapInfoDialog heapInfoDialog(session, LOCK(session, { return rizin->math(offsetString); }), status, this);
+    GlibcHeapInfoDialog heapInfoDialog(
+            session, LOCK(session, { return rizin->math(offsetString); }), status, this);
     heapInfoDialog.exec();
 }
 

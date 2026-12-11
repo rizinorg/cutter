@@ -59,7 +59,8 @@ void AddressRangeScrollBar::refreshRange()
     endOffset = 0;
     if (!session->debug()->isCurrentlyEmulating() && session->debug()->isCurrentlyDebugging()) {
         const QString currentlyOpenFile = LOCK(session, { return rizin->getConfig("file.path"); });
-        const QList<MemoryMapDescription> memoryMaps = LOCK(session, { return rizin->getMemoryMap(); });
+        const QList<MemoryMapDescription> memoryMaps =
+                LOCK(session, { return rizin->getMemoryMap(); });
         for (const MemoryMapDescription &map : memoryMaps) {
             if (map.fileName == currentlyOpenFile) {
                 if (map.addrStart < beginOffset) {

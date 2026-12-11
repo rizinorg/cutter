@@ -277,7 +277,9 @@ bool ColorThemeWorker::isFileTheme(const QString &filePath, bool *ok) const
 
     const QString colors = "black|red|white|green|magenta|yellow|cyan|blue|gray|none";
     const QString options =
-            (LOCK(session, { return rizin->getThemeKeys(); }) << cutterSpecificOptions).join('|').replace(".", "\\.");
+            (LOCK(session, { return rizin->getThemeKeys(); }) << cutterSpecificOptions)
+                    .join('|')
+                    .replace(".", "\\.");
 
     const QString pattern =
             QString("((ec\\s+(%1)\\s+(((rgb:|#)[0-9a-fA-F]{3,8})|(%2))))\\s*").arg(options, colors);

@@ -1,9 +1,9 @@
 #include "BaseFindDialog.h"
 
 #include "BaseFindSearchDialog.h"
+#include "core/sessions/Session.h"
 #include "ui_BaseFindDialog.h"
 
-#include "core/sessions/Session.h"
 #include <rz_th.h>
 
 BaseFindDialog::BaseFindDialog(Session *session, QWidget *parent)
@@ -23,13 +23,17 @@ BaseFindDialog::BaseFindDialog(Session *session, QWidget *parent)
         ui->nCoresCombo->addItem(QString::number(i));
     }
 
-    ui->startAddressEdit->setText(LOCK(session, { return rizin->getConfig("basefind.search.start"); }));
+    ui->startAddressEdit->setText(
+            LOCK(session, { return rizin->getConfig("basefind.search.start"); }));
     ui->endAddressEdit->setText(LOCK(session, { return rizin->getConfig("basefind.search.end"); }));
     ui->alignmentEdit->setText(LOCK(session, { return rizin->getConfig("basefind.alignment"); }));
-    ui->minStrLenEdit->setValue(LOCK(session, { return rizin->getConfigut64("basefind.min.string"); }));
-    ui->minScoreEdit->setValue(LOCK(session, { return rizin->getConfigut64("basefind.min.score"); }));
+    ui->minStrLenEdit->setValue(
+            LOCK(session, { return rizin->getConfigut64("basefind.min.string"); }));
+    ui->minScoreEdit->setValue(
+            LOCK(session, { return rizin->getConfigut64("basefind.min.score"); }));
 
-    const size_t selectedNCores = LOCK(session, { return rizin->getConfigut64("basefind.max.threads"); });
+    const size_t selectedNCores =
+            LOCK(session, { return rizin->getConfigut64("basefind.max.threads"); });
     if (selectedNCores < nCores && selectedNCores > 0) {
         ui->nCoresCombo->setCurrentIndex(nCores - selectedNCores);
     }

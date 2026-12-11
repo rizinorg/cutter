@@ -5,7 +5,8 @@
 
 #include <QCheckBox>
 
-EditInstructionDialog::EditInstructionDialog(Session *session, InstructionEditMode editMode, QWidget *parent)
+EditInstructionDialog::EditInstructionDialog(Session *session, InstructionEditMode editMode,
+                                             QWidget *parent)
     : QDialog(parent), ui(new Ui::EditInstructionDialog), editMode(editMode), session(session)
 {
     ui->setupUi(this);

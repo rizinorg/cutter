@@ -23,11 +23,13 @@
 #include <QShortcut>
 #include <QtCore>
 
-DisassemblyContextMenu::DisassemblyContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow)
+DisassemblyContextMenu::DisassemblyContextMenu(Session *session, QWidget *parent,
+                                               MainWindow *mainWindow)
     : QMenu(parent),
       offset(0),
       canCopy(false),
-      mainWindow(mainWindow), session(session),
+      mainWindow(mainWindow),
+      session(session),
       ioModesController(session, this),
       actionEditInstruction(this),
       actionNopInstruction(this),
@@ -527,8 +529,9 @@ void DisassemblyContextMenu::aboutToShowSlot()
     st64 memDisp = 0; // Displacement
 
     if (cdb) {
-        const CutterJson operands =
-                LOCK(session, { return rizin->parseJson("opex", rz_structured_data_to_json(cdb->an_op.opex), nullptr); });
+        const CutterJson operands = LOCK(session, {
+            return rizin->parseJson("opex", rz_structured_data_to_json(cdb->an_op.opex), nullptr);
+        });
 
         // Loop through both the operands of the instruction
         for (const auto &operand : operands) {
@@ -624,7 +627,8 @@ void DisassemblyContextMenu::aboutToShowSlot()
     actionAddBreakpoint.setText(hasBreakpoint ? tr("Remove breakpoint") : tr("Add breakpoint"));
     actionAdvancedBreakpoint.setText(hasBreakpoint ? tr("Edit breakpoint")
                                                    : tr("Advanced breakpoint"));
-    const QString progCounterName = LOCK(session, { return rizin->getRegisterName("PC"); }).toUpper();
+    const QString progCounterName =
+            LOCK(session, { return rizin->getRegisterName("PC"); }).toUpper();
     actionSetPC.setText("Set " + progCounterName + " here");
 
     if (pluginMenu) {
@@ -656,8 +660,10 @@ void DisassemblyContextMenu::editInstructionTriggered()
     EditInstructionDialog e(session, EDIT_TEXT, parentForDialog());
     e.setWindowTitle(tr("Edit Instruction at %1").arg(rzAddressString(offset)));
 
-    const QString oldInstructionOpcode = LOCK(session, { return rizin->getInstructionOpcode(offset); });
-    const QString oldInstructionBytes = LOCK(session, { return rizin->getInstructionBytes(offset); });
+    const QString oldInstructionOpcode =
+            LOCK(session, { return rizin->getInstructionOpcode(offset); });
+    const QString oldInstructionBytes =
+            LOCK(session, { return rizin->getInstructionBytes(offset); });
 
     e.setInstruction(oldInstructionOpcode);
 
@@ -745,7 +751,7 @@ void DisassemblyContextMenu::exportDisassemblyTriggered()
         return;
     }
 
-    const QString disassembly = Core()->getFunctionDisassembly(offset);
+    const QString disassembly = LOCK(session, { return rizin->getFunctionDisassembly(offset); });
     if (disassembly.isEmpty()) {
         QMessageBox::warning(this, tr("Export Disassembly"),
                              tr("Failed to generate function disassembly."));
@@ -770,7 +776,9 @@ void DisassemblyContextMenu::advancedBreakpointTriggered()
 {
     const int index = LOCK(session, { return rizin->breakpointIndexAt(offset); });
     if (index >= 0) {
-        BreakpointsDialog::editBreakpoint(session, LOCK(session, { return rizin->getBreakpointAt(offset); }), parentForDialog());
+        BreakpointsDialog::editBreakpoint(session,
+                                          LOCK(session, { return rizin->getBreakpointAt(offset); }),
+                                          parentForDialog());
     } else {
         BreakpointsDialog::createNewBreakpoint(session, offset, parentForDialog());
     }
@@ -1111,7 +1119,8 @@ void DisassemblyContextMenu::initShortcutAction(QAction *action, const QString &
 
 bool DisassemblyContextMenu::isHighlightedWordLocalVar()
 {
-    const QList<VariableDescription> variables = LOCK(session, { return rizin->getVariables(offset); });
+    const QList<VariableDescription> variables =
+            LOCK(session, { return rizin->getVariables(offset); });
     for (const VariableDescription &var : variables) {
         if (var.name == curHighlightedWord) {
             return true;

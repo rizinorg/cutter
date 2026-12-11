@@ -77,8 +77,7 @@ DecompilerWidget::DecompilerWidget(Session *session, MainWindow *main)
     connect(ui->textEdit, &QWidget::customContextMenuRequested, this,
             &DecompilerWidget::showDecompilerContextMenu);
 
-    session->connect(&RizinWrapper::breakpointsChanged, this,
-                       &DecompilerWidget::updateBreakpoints);
+    session->connect(&RizinWrapper::breakpointsChanged, this, &DecompilerWidget::updateBreakpoints);
     mCtxMenu->addSeparator();
     mCtxMenu->addAction(&syncAction);
     addActions(mCtxMenu->actions());
@@ -93,8 +92,7 @@ DecompilerWidget::DecompilerWidget(Session *session, MainWindow *main)
     session->connect(&RizinWrapper::flagsChanged, this, &DecompilerWidget::doRefresh);
     session->connect(&RizinWrapper::globalVarsChanged, this, &DecompilerWidget::doRefresh);
     session->connect(&RizinWrapper::commentsChanged, this, &DecompilerWidget::refreshIfChanged);
-    session->connect(&RizinWrapper::instructionChanged, this,
-                       &DecompilerWidget::refreshIfChanged);
+    session->connect(&RizinWrapper::instructionChanged, this, &DecompilerWidget::refreshIfChanged);
     session->connect(&Session::refreshCodeViews, this, &DecompilerWidget::doRefresh);
 
     // Esc to seek backward
@@ -225,7 +223,8 @@ void DecompilerWidget::gatherBreakpointInfo(RzAnnotatedCode &codeDecompiled, siz
         }
     }
     mCtxMenu->setFirstOffsetInLine(firstOffset);
-    const QList<RVA> functionBreakpoints = LOCK(session, { return rizin->getBreakpointsInFunction(decompiledFunctionAddr); });
+    const QList<RVA> functionBreakpoints =
+            LOCK(session, { return rizin->getBreakpointsInFunction(decompiledFunctionAddr); });
     QVector<RVA> offsetList;
     for (const RVA bpOffset : functionBreakpoints) {
         const size_t pos = positionForOffset(bpOffset);
@@ -487,7 +486,8 @@ void DecompilerWidget::updateSelection()
 
 QString DecompilerWidget::getWindowTitle() const
 {
-    const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionAt(decompiledFunctionAddr); });
+    const RzAnalysisFunction *fcn =
+            LOCK(session, { return rizin->functionAt(decompiledFunctionAddr); });
     QString windowTitle;
     if (fcn != nullptr) {
         windowTitle = tr("Decompiler (%1)").arg(fcn->name);
@@ -549,7 +549,8 @@ void DecompilerWidget::highlightPC()
 {
     const RVA pcAddress = LOCK(session, { return rizin->getProgramCounterValue(); });
     if (pcAddress == RVA_INVALID
-        || (LOCK(session, { return rizin->getFunctionStart(pcAddress); }) != decompiledFunctionAddr)) {
+        || (LOCK(session, { return rizin->getFunctionStart(pcAddress); })
+            != decompiledFunctionAddr)) {
         return;
     }
 
@@ -562,7 +563,8 @@ void DecompilerWidget::highlightPC()
 void DecompilerWidget::highlightBreakpoints()
 {
 
-    const QList<RVA> functionBreakpoints = LOCK(session, { return rizin->getBreakpointsInFunction(decompiledFunctionAddr); });
+    const QList<RVA> functionBreakpoints =
+            LOCK(session, { return rizin->getBreakpointsInFunction(decompiledFunctionAddr); });
     QTextCursor cursor;
     for (const RVA &bp : functionBreakpoints) {
         if (bp == RVA_INVALID) {

@@ -140,11 +140,13 @@ bool TypesVariablesProxyModel::lessThan(const QModelIndex &left, const QModelInd
     return QSortFilterProxyModel::lessThan(left, right);
 }
 
-TypesVariablesDialog::TypesVariablesDialog(Session *session, QWidget *parent, const QString &typeName)
+TypesVariablesDialog::TypesVariablesDialog(Session *session, QWidget *parent,
+                                           const QString &typeName)
     : QDialog(parent),
       ui(new Ui::TypesVariablesDialog),
       sourceModel(new TypesVariablesModel(this)),
-      proxyModel(new TypesVariablesProxyModel(this)), session(session)
+      proxyModel(new TypesVariablesProxyModel(this)),
+      session(session)
 {
     ui->setupUi(this);
     setWindowTitle(tr("Variables: %1").arg(typeName));

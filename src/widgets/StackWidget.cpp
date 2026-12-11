@@ -141,7 +141,10 @@ void StackWidget::onCurrentChanged(const QModelIndex &current, const QModelIndex
     }
 }
 
-StackModel::StackModel(Session *session, QObject *parent) : QAbstractTableModel(parent), session(session) {}
+StackModel::StackModel(Session *session, QObject *parent)
+    : QAbstractTableModel(parent), session(session)
+{
+}
 
 void StackModel::reload()
 {

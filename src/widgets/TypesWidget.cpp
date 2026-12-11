@@ -15,7 +15,10 @@
 
 #include <utility>
 
-TypesModel::TypesModel(Session *session, QObject *parent) : QAbstractListModel(parent), session(session) {}
+TypesModel::TypesModel(Session *session, QObject *parent)
+    : QAbstractListModel(parent), session(session)
+{
+}
 
 QVariant TypesModel::toolTipValue(const QModelIndex &index) const
 {

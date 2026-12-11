@@ -17,9 +17,11 @@
 
 #include <utility>
 
-DecompilerContextMenu::DecompilerContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow)
+DecompilerContextMenu::DecompilerContextMenu(Session *session, QWidget *parent,
+                                             MainWindow *mainWindow)
     : QMenu(parent),
-      mainWindow(mainWindow), session(session),
+      mainWindow(mainWindow),
+      session(session),
       curHighlightedWord(QString()),
       offset(0),
       decompiledFunctionAddress(RVA_INVALID),
@@ -117,7 +119,8 @@ void DecompilerContextMenu::setupBreakpointsInLineMenu()
     for (auto curOffset : std::as_const(this->availableBreakpoints)) {
         const QAction *action = breakpointsInLineMenu->addAction(rzAddressString(curOffset));
         connect(action, &QAction::triggered, this, [this, curOffset] {
-            BreakpointsDialog::editBreakpoint(session, LOCK(session, { return rizin->getBreakpointAt(curOffset); }), this);
+            BreakpointsDialog::editBreakpoint(
+                    session, LOCK(session, { return rizin->getBreakpointAt(curOffset); }), this);
         });
     }
 }
@@ -198,7 +201,8 @@ void DecompilerContextMenu::aboutToShowSlot()
     actionAdvancedBreakpoint.setText(hasBreakpoint ? tr("Edit breakpoint")
                                                    : tr("Advanced breakpoint"));
 
-    const QString progCounterName = LOCK(session, { return rizin->getRegisterName("PC"); }).toUpper();
+    const QString progCounterName =
+            LOCK(session, { return rizin->getRegisterName("PC"); }).toUpper();
     actionSetPC.setText(tr("Set %1 here").arg(progCounterName));
 
     if (!annotationHere
@@ -483,8 +487,8 @@ void DecompilerContextMenu::actionEditFunctionVariablesTriggered()
                    "Only local variables defined in disassembly can be edited."));
         return;
     }
-    EditVariablesDialog dialog(session, decompiledFunctionAddress, QString(annotationHere->variable.name),
-                               parentForDialog());
+    EditVariablesDialog dialog(session, decompiledFunctionAddress,
+                               QString(annotationHere->variable.name), parentForDialog());
     dialog.exec();
 }
 
@@ -523,8 +527,11 @@ void DecompilerContextMenu::actionAdvancedBreakpointTriggered()
 {
     if (!availableBreakpoints.empty()) {
         // Edit the earliest breakpoint in the line
-        BreakpointsDialog::editBreakpoint(session, 
-                LOCK(session, { return rizin->getBreakpointAt(this->availableBreakpoints.first()); }), this);
+        BreakpointsDialog::editBreakpoint(
+                session,
+                LOCK(session,
+                     { return rizin->getBreakpointAt(this->availableBreakpoints.first()); }),
+                this);
     } else {
         // Add a breakpoint to the earliest offset in the line
         BreakpointsDialog::createNewBreakpoint(session, this->firstOffsetInLine, this);
@@ -617,7 +624,8 @@ bool DecompilerContextMenu::isFunctionVariable()
 bool DecompilerContextMenu::variablePresentInRizin()
 {
     const QString variableName(annotationHere->variable.name);
-    const QList<VariableDescription> variables = LOCK(session, { return rizin->getVariables(offset); });
+    const QList<VariableDescription> variables =
+            LOCK(session, { return rizin->getVariables(offset); });
     for (const VariableDescription &var : variables) {
         if (var.name == variableName) {
             return true;

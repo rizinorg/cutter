@@ -31,11 +31,14 @@ PreferencesDialog::PreferencesDialog(Session *session, MainWindow *parent)
           new AsmOptionsWidget(session, this),
           QIcon(":/img/icons/disas.svg"),
           {
-                  { tr("Graph"), new GraphOptionsWidget(session, this), QIcon(":/img/icons/graph.svg") },
+                  { tr("Graph"), new GraphOptionsWidget(session, this),
+                    QIcon(":/img/icons/graph.svg") },
           } },
         { tr("Debug"), new DebugOptionsWidget(session, this), QIcon(":/img/icons/bug.svg") },
-        { tr("Appearance"), new AppearanceOptionsWidget(session, this), QIcon(":/img/icons/polar.svg") },
-        { tr("Plugins"), new PluginsOptionsWidget(session, this), QIcon(":/img/icons/plugins.svg") },
+        { tr("Appearance"), new AppearanceOptionsWidget(session, this),
+          QIcon(":/img/icons/polar.svg") },
+        { tr("Plugins"), new PluginsOptionsWidget(session, this),
+          QIcon(":/img/icons/plugins.svg") },
         { tr("Initialization Script"), new InitializationFileEditor(session, this),
           QIcon(":/img/icons/initialization.svg") },
         { tr("Analysis"),
@@ -47,7 +50,8 @@ PreferencesDialog::PreferencesDialog(Session *session, MainWindow *parent)
           } },
         { tr("Shortcuts"), new ShortcutOptionsWidget(this), QIcon(":/img/icons/edit.svg") },
         { tr("Interface"), new InterfaceOptionsWidget(this), QIcon(":/img/icons/layout.svg") },
-        { tr("Rizin Config"), new RizinConfigOptionsWidget(session, this), QIcon(":/img/icons/rizin.svg") }
+        { tr("Rizin Config"), new RizinConfigOptionsWidget(session, this),
+          QIcon(":/img/icons/rizin.svg") }
     };
 
     for (auto &c : prefs) {

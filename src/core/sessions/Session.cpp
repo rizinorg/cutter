@@ -122,9 +122,6 @@ Session::~Session()
         wrapper->handleSleepEnd(coreBed);
         coreBed = nullptr;
     }
-    if (currentSession == this) {
-        currentSession = nullptr;
-    }
 }
 
 RizinLocked Session::lock()

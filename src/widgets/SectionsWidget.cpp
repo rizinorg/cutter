@@ -14,7 +14,10 @@
 #include <QToolTip>
 #include <QVBoxLayout>
 
-SectionsModel::SectionsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+SectionsModel::SectionsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int SectionsModel::rowCount(const QModelIndex &) const
 {
@@ -124,7 +127,8 @@ QString SectionsModel::name(const QModelIndex &index) const
     return section.name;
 }
 
-SectionsProxyModel::SectionsProxyModel(Session *session, SectionsModel *sourceModel, QObject *parent)
+SectionsProxyModel::SectionsProxyModel(Session *session, SectionsModel *sourceModel,
+                                       QObject *parent)
     : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
@@ -156,7 +160,9 @@ bool SectionsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     case SectionsModel::EntropyColumn:
         return leftSection.entropy < rightSection.entropy;
     case SectionsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftSection.vaddr) < rizin->getCommentAt(rightSection.vaddr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftSection.vaddr) < rizin->getCommentAt(rightSection.vaddr);
+        });
     }
 }
 
@@ -321,7 +327,8 @@ AbstractAddrDock::AbstractAddrDock(Session *session, SectionsModel *model, QWidg
       rectWidthMax(400),
       addrDockScene(new AddrDockScene(session, this)),
       graphicsView(new QGraphicsView(this)),
-      proxyModel(new SectionsProxyModel(session, model, this)), session(session)
+      proxyModel(new SectionsProxyModel(session, model, this)),
+      session(session)
 {
     graphicsView->setScene(addrDockScene);
     setWidget(graphicsView);
@@ -446,7 +453,10 @@ void AbstractAddrDock::drawIndicator(const QString &name, float ratio)
     addTextItem(color, QPoint(0, y - indicatorParamPosY), QString("0x%1").arg(offset, 0, 16));
 }
 
-AddrDockScene::AddrDockScene(Session *session, QWidget *parent) : QGraphicsScene(parent), disableCenterOn(false), session(session) {}
+AddrDockScene::AddrDockScene(Session *session, QWidget *parent)
+    : QGraphicsScene(parent), disableCenterOn(false), session(session)
+{
+}
 
 AddrDockScene::~AddrDockScene() {}
 

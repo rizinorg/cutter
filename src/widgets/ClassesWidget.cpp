@@ -236,7 +236,7 @@ AnalysisClassesModel::AnalysisClassesModel(Session *session, CutterDockWidget *p
     session->connect(&RizinWrapper::classDeleted, this, &AnalysisClassesModel::classDeleted);
     session->connect(&RizinWrapper::classRenamed, this, &AnalysisClassesModel::classRenamed);
     session->connect(&RizinWrapper::classAttrsChanged, this,
-                       &AnalysisClassesModel::classAttrsChanged);
+                     &AnalysisClassesModel::classAttrsChanged);
 
     refreshAll();
 }
@@ -342,9 +342,12 @@ AnalysisClassesModel::getAttrs(const QString &cls) const
     }
 
     QVector<AnalysisClassesModel::Attribute> clsAttrs;
-    const QList<AnalysisBaseClassDescription> bases = LOCK(session, { return rizin->getAnalysisClassBaseClasses(cls); });
-    const QList<AnalysisMethodDescription> meths = LOCK(session, { return rizin->getAnalysisClassMethods(cls); });
-    const QList<AnalysisVTableDescription> vtables = LOCK(session, { return rizin->getAnalysisClassVTables(cls); });
+    const QList<AnalysisBaseClassDescription> bases =
+            LOCK(session, { return rizin->getAnalysisClassBaseClasses(cls); });
+    const QList<AnalysisMethodDescription> meths =
+            LOCK(session, { return rizin->getAnalysisClassMethods(cls); });
+    const QList<AnalysisVTableDescription> vtables =
+            LOCK(session, { return rizin->getAnalysisClassVTables(cls); });
     clsAttrs.reserve(bases.size() + meths.size() + vtables.size());
 
     for (const AnalysisBaseClassDescription &base : bases) {
@@ -745,7 +748,8 @@ void ClassesWidget::seekToVTableActionTriggered()
     const QModelIndex index = ui->treeView->selectionModel()->currentIndex();
     const QString className = index.parent().data(ClassesModel::nameRole).toString();
 
-    QList<AnalysisVTableDescription> vtables = LOCK(session, { return rizin->getAnalysisClassVTables(className); });
+    QList<AnalysisVTableDescription> vtables =
+            LOCK(session, { return rizin->getAnalysisClassVTables(className); });
     if (vtables.isEmpty()) {
         QMessageBox::warning(this, tr("Missing VTable in class"),
                              tr("The class %1 does not have any VTable!").arg(className));
@@ -754,7 +758,8 @@ void ClassesWidget::seekToVTableActionTriggered()
 
     const QString methodName = index.data(ClassesModel::nameRole).toString();
     AnalysisMethodDescription desc;
-    if (!LOCK(session, { return rizin->getAnalysisMethod(className, methodName, &desc); }) || desc.vtableOffset < 0) {
+    if (!LOCK(session, { return rizin->getAnalysisMethod(className, methodName, &desc); })
+        || desc.vtableOffset < 0) {
         return;
     }
 

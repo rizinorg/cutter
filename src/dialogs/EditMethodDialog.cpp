@@ -1,7 +1,7 @@
 #include "EditMethodDialog.h"
 
-#include "core/sessions/Session.h"
 #include "RizinCpp.h"
+#include "core/sessions/Session.h"
 #include "ui_EditMethodDialog.h"
 
 #include <QComboBox>
@@ -182,8 +182,9 @@ AnalysisMethodDescription EditMethodDialog::getMethod() const
     return ret;
 }
 
-bool EditMethodDialog::showDialog(Session *session, const QString &title, bool classFixed, QString *className,
-                                  AnalysisMethodDescription *desc, QWidget *parent)
+bool EditMethodDialog::showDialog(Session *session, const QString &title, bool classFixed,
+                                  QString *className, AnalysisMethodDescription *desc,
+                                  QWidget *parent)
 {
     EditMethodDialog dialog(session, classFixed, parent);
     dialog.setWindowTitle(title);
@@ -195,7 +196,8 @@ bool EditMethodDialog::showDialog(Session *session, const QString &title, bool c
     return result == QDialog::DialogCode::Accepted;
 }
 
-void EditMethodDialog::newMethod(Session *session, QString className, const QString &meth, QWidget *parent)
+void EditMethodDialog::newMethod(Session *session, QString className, const QString &meth,
+                                 QWidget *parent)
 {
     AnalysisMethodDescription desc;
     desc.name = convertRealNameToName(meth);
@@ -210,7 +212,8 @@ void EditMethodDialog::newMethod(Session *session, QString className, const QStr
     LOCK(session, { rizin->setAnalysisMethod(className, desc); });
 }
 
-void EditMethodDialog::editMethod(Session *session, const QString &className, const QString &meth, QWidget *parent)
+void EditMethodDialog::editMethod(Session *session, const QString &className, const QString &meth,
+                                  QWidget *parent)
 {
     AnalysisMethodDescription desc;
     if (!LOCK(session, { return rizin->getAnalysisMethod(className, meth, &desc); })) {

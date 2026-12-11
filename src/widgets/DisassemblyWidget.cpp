@@ -36,7 +36,7 @@ namespace DisHlp = DisassemblyHelper;
 DisassemblyWidget::DisassemblyWidget(Session *session, MainWindow *main)
     : MemoryDockWidget(session, MemoryWidgetType::Disassembly, main),
       mCtxMenu(new DisassemblyContextMenu(session, this, main)),
-      mDisasScrollArea(new DisassemblyScrollArea(this)),
+      mDisasScrollArea(new DisassemblyScrollArea(session, this)),
       mDisasTextEdit(new DisassemblyTextEdit(this)),
       leftPanel(new DisassemblyLeftPanel(this)),
       maxLines(0),
@@ -78,15 +78,17 @@ DisassemblyWidget::DisassemblyWidget(Session *session, MainWindow *main)
     setFocusPolicy(Qt::ClickFocus);
 
     // Behave like all widgets: highlight on focus and hover
-    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
-        const QColor borderColor = this == now ? palette().color(QPalette::Highlight)
-                                               : palette().color(QPalette::WindowText).darker();
-        widget()->setStyleSheet(QString("QSplitter { border: %1px solid %2 } \n"
-                                        "QSplitter:hover { border: %1px solid %3 } \n")
-                                        .arg(devicePixelRatio())
-                                        .arg(borderColor.name())
-                                        .arg(palette().color(QPalette::Highlight).name()));
-    });
+    focusChangedConnection =
+            connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
+                const QColor borderColor = this == now
+                        ? palette().color(QPalette::Highlight)
+                        : palette().color(QPalette::WindowText).darker();
+                widget()->setStyleSheet(QString("QSplitter { border: %1px solid %2 } \n"
+                                                "QSplitter:hover { border: %1px solid %3 } \n")
+                                                .arg(devicePixelRatio())
+                                                .arg(borderColor.name())
+                                                .arg(palette().color(QPalette::Highlight).name()));
+            });
 
     splitter->setFrameShape(QFrame::Box);
     // Set current widget to the splitted layout we just created
@@ -146,7 +148,7 @@ DisassemblyWidget::DisassemblyWidget(Session *session, MainWindow *main)
         refreshDisasm();
     });
     session->connect(&RizinWrapper::instructionChanged, this,
-                       &DisassemblyWidget::instructionChanged);
+                     &DisassemblyWidget::instructionChanged);
     session->connect(&RizinWrapper::breakpointsChanged, this, [this](RVA offset) {
         breakpointsDirty = true;
         refreshIfInRange(offset);
@@ -212,6 +214,12 @@ void DisassemblyWidget::setPreviewMode(bool previewMode)
     if (previewMode) {
         seekable->setSynchronization(false);
     }
+}
+
+DisassemblyWidget::~DisassemblyWidget()
+{
+    // ~QWidget clears the focus and emits focusChanged, by then this widget is partly destroyed
+    disconnect(focusChangedConnection);
 }
 
 QWidget *DisassemblyWidget::getTextWidget()
@@ -947,7 +955,9 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
                 // disassembly from calculated offset may have more than maxLines lines
                 // move some instructions down if necessary.
 
-                auto lines = LOCK(session, { return rizin->disassembleLines(offset, maxLines); }).toVector();
+                auto lines = LOCK(session, {
+                                 return rizin->disassembleLines(offset, maxLines);
+                             }).toVector();
                 int oldTopLine;
                 for (oldTopLine = lines.length(); oldTopLine > 0; oldTopLine--) {
                     if (lines[oldTopLine - 1].offset < topOffset) {
@@ -1230,7 +1240,7 @@ void DisassemblyWidget::setupColors()
     setStyleSheet(DisassemblyPreview::getToolTipStyleSheet());
 }
 
-DisassemblyScrollArea::DisassemblyScrollArea(QWidget *parent)
+DisassemblyScrollArea::DisassemblyScrollArea(Session *session, QWidget *parent)
     : QAbstractScrollArea(parent),
       vScrollBar(new AddressRangeScrollBar(session, this)),
       accumScrollWheelDeltaY(0)

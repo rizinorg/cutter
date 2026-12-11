@@ -419,7 +419,8 @@ RizinConfigOptionsWidget::RizinConfigOptionsWidget(Session *session, Preferences
       ui(new Ui::RizinConfigOptionsWidget),
       sourceModel(new RizinConfigOptionsModel(session, this)),
       proxyModel(new RizinConfigOptionsProxyModel(sourceModel, this)),
-      delegate(new RizinConfigOptionsDelegate(this)), session(session)
+      delegate(new RizinConfigOptionsDelegate(this)),
+      session(session)
 {
     ui->setupUi(this);
     ui->treeView->setModel(proxyModel);
@@ -599,11 +600,14 @@ void RizinConfigOptionsWidget::handleConfigOptionChanged(const QModelIndex &topL
 
     if (!originalValues.contains(evalVar.name)) {
         if (evalVar.type == EvaluableVarDescription::Interval) {
-            originalValues[evalVar.name] = QVariant::fromValue(LOCK(session, { return rizin->getConfigItv(evalVar.name); }));
+            originalValues[evalVar.name] = QVariant::fromValue(
+                    LOCK(session, { return rizin->getConfigItv(evalVar.name); }));
         } else if (evalVar.type == EvaluableVarDescription::Set) {
-            originalValues[evalVar.name] = QVariant::fromValue(LOCK(session, { return rizin->getConfigSet(evalVar.name); }));
+            originalValues[evalVar.name] = QVariant::fromValue(
+                    LOCK(session, { return rizin->getConfigSet(evalVar.name); }));
         } else {
-            originalValues[evalVar.name] = LOCK(session, { return rizin->getConfig(evalVar.name); });
+            originalValues[evalVar.name] =
+                    LOCK(session, { return rizin->getConfig(evalVar.name); });
         }
     }
 
@@ -616,30 +620,28 @@ void RizinConfigOptionsWidget::handleConfigOptionChanged(const QModelIndex &topL
 void RizinConfigOptionsWidget::triggerOptionsChanged(int options) const
 {
     if (options & OptionChanged::Asm) {
-        session->disconnect(&Session::asmOptionsChanged, this,
-                              &RizinConfigOptionsWidget::refresh);
+        session->disconnect(&Session::asmOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
         session->triggerAsmOptionsChanged();
         session->connect(&Session::asmOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
     }
     if (options & OptionChanged::Debug) {
         session->disconnect(&Session::debugOptionsChanged, this,
-                              &RizinConfigOptionsWidget::refresh);
+                            &RizinConfigOptionsWidget::refresh);
         session->triggerDebugOptionsChanged();
         session->connect(&Session::debugOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
     }
     if (options & OptionChanged::Analysis) {
         session->disconnect(&Session::analysisOptionsChanged, this,
-                              &RizinConfigOptionsWidget::refresh);
+                            &RizinConfigOptionsWidget::refresh);
         session->triggerAnalysisOptionsChanged();
         session->connect(&Session::analysisOptionsChanged, this,
-                           &RizinConfigOptionsWidget::refresh);
+                         &RizinConfigOptionsWidget::refresh);
     }
     if (options & OptionChanged::Symbols) {
         session->disconnect(&Session::symbolsOptionsChanged, this,
-                              &RizinConfigOptionsWidget::refresh);
+                            &RizinConfigOptionsWidget::refresh);
         session->triggerSymbolsOptionsChanged();
-        session->connect(&Session::symbolsOptionsChanged, this,
-                           &RizinConfigOptionsWidget::refresh);
+        session->connect(&Session::symbolsOptionsChanged, this, &RizinConfigOptionsWidget::refresh);
     }
 }
 

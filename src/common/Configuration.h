@@ -1,10 +1,10 @@
 #ifndef CONFIGURATION_H
 #define CONFIGURATION_H
 
+#include "core/sessions/Session.h"
+
 #include <QFont>
 #include <QSettings>
-
-#include "core/sessions/Session.h"
 
 #define Config() (Configuration::instance())
 #define ConfigColor(x) Config()->getColor(x)

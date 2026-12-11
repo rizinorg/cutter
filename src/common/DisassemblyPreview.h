@@ -25,13 +25,15 @@ QString getToolTipStyleSheet();
  * It works for GraphWidget and DisassemblyWidget
  * @return True if the tooltip is shown
  */
-bool showDisasPreview(Session *session, QWidget *parent, const QPoint &pointOfEvent, const RVA offsetFromk);
+bool showDisasPreview(Session *session, QWidget *parent, const QPoint &pointOfEvent,
+                      const RVA offsetFromk);
 
 /**
  * @brief Show a QToolTip that previews the disassembly at a specific address
  * @return True if the tooltip is shown
  */
-bool showDisasPreviewAt(Session *session, QWidget *parent, const QPoint &pointOfEvent, const RVA offset);
+bool showDisasPreviewAt(Session *session, QWidget *parent, const QPoint &pointOfEvent,
+                        const RVA offset);
 
 /**
  * @brief Show a QToolTip that shows the value of the highlighted register, variable, or memory

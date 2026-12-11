@@ -65,7 +65,8 @@ class RegisterRefProxyModel : public QSortFilterProxyModel
     Q_OBJECT
 
 public:
-    RegisterRefProxyModel(Session *session, RegisterRefModel *sourceModel, QObject *parent = nullptr);
+    RegisterRefProxyModel(Session *session, RegisterRefModel *sourceModel,
+                          QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;

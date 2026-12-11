@@ -1,7 +1,7 @@
 #include "BreakpointsDialog.h"
 
-#include "core/sessions/Session.h"
 #include "Helpers.h"
+#include "core/sessions/Session.h"
 #include "ui_BreakpointsDialog.h"
 
 #include <QCheckBox>
@@ -63,7 +63,8 @@ BreakpointsDialog::BreakpointsDialog(Session *session, bool editMode, QWidget *p
     configureCheckboxRestrictions();
 }
 
-BreakpointsDialog::BreakpointsDialog(Session *session, const BreakpointDescription &breakpoint, QWidget *parent)
+BreakpointsDialog::BreakpointsDialog(Session *session, const BreakpointDescription &breakpoint,
+                                     QWidget *parent)
     : BreakpointsDialog(session, true, parent)
 {
     switch (breakpoint.type) {
@@ -123,7 +124,8 @@ BreakpointDescription BreakpointsDialog::getDescription()
         breakpoint.positionExpression = ui->breakpointPosition->text().trimmed();
         break;
     case BreakpointDescription::Module:
-        breakpoint.moduleDelta = static_cast<int64_t>(LOCK(session, { return rizin->math(ui->breakpointPosition->text()); }));
+        breakpoint.moduleDelta = static_cast<int64_t>(
+                LOCK(session, { return rizin->math(ui->breakpointPosition->text()); }));
         breakpoint.positionExpression = ui->moduleName->currentText().trimmed();
         break;
     }
@@ -151,7 +153,8 @@ void BreakpointsDialog::createNewBreakpoint(Session *session, RVA address, QWidg
     }
 }
 
-void BreakpointsDialog::editBreakpoint(Session *session, const BreakpointDescription &breakpoint, QWidget *parent)
+void BreakpointsDialog::editBreakpoint(Session *session, const BreakpointDescription &breakpoint,
+                                       QWidget *parent)
 {
     BreakpointsDialog editDialog(session, breakpoint, parent);
     if (editDialog.exec() == QDialog::Accepted) {

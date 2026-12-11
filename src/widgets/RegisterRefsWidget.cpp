@@ -10,7 +10,10 @@
 #include <QMenu>
 #include <QShortcut>
 
-RegisterRefModel::RegisterRefModel(Session *session, QObject *parent) : QAbstractListModel(parent), session(session) {}
+RegisterRefModel::RegisterRefModel(Session *session, QObject *parent)
+    : QAbstractListModel(parent), session(session)
+{
+}
 
 int RegisterRefModel::rowCount(const QModelIndex &) const
 {
@@ -79,7 +82,8 @@ QVariant RegisterRefModel::headerData(int section, Qt::Orientation, int role) co
     }
 }
 
-RegisterRefProxyModel::RegisterRefProxyModel(Session *session, RegisterRefModel *sourceModel, QObject *parent)
+RegisterRefProxyModel::RegisterRefProxyModel(Session *session, RegisterRefModel *sourceModel,
+                                             QObject *parent)
     : QSortFilterProxyModel(parent), session(session)
 {
     setSourceModel(sourceModel);
@@ -150,7 +154,7 @@ RegisterRefsWidget::RegisterRefsWidget(Session *session, MainWindow *main)
     setScrollMode();
     session->connect(&Session::refreshAll, this, &RegisterRefsWidget::refreshRegisterRef);
     session->connect(&RizinWrapper::registersChanged, this,
-                       &RegisterRefsWidget::refreshRegisterRef);
+                     &RegisterRefsWidget::refreshRegisterRef);
     session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(registerRefModel, RegisterRefModel::CommentColumn);
     });
@@ -185,7 +189,8 @@ void RegisterRefsWidget::refreshRegisterRef()
 
         desc.value = rzAddressString(reg.value);
         desc.reg = reg.name;
-        desc.refDesc = LOCK(session, { return rizin->formatRefDesc(std::make_shared<AddrRefs>(reg.ref)); });
+        desc.refDesc = LOCK(session,
+                            { return rizin->formatRefDesc(std::make_shared<AddrRefs>(reg.ref)); });
 
         registerRefModel->registerRefs.push_back(desc);
     }

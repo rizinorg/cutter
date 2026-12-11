@@ -28,8 +28,8 @@ static const int kMaxTooltipHighlightsLines = 5;
 
 }
 
-FunctionModel::FunctionModel(Session *session, bool nested, const QFont &default_font, const QFont &highlight_font,
-                             QObject *parent)
+FunctionModel::FunctionModel(Session *session, bool nested, const QFont &default_font,
+                             const QFont &highlight_font, QObject *parent)
     : AddressableItemModel<>(parent),
       highlightFont(highlight_font),
       defaultFont(default_font),
@@ -155,7 +155,9 @@ QVariant FunctionModel::data(const QModelIndex &index, int role) const
                 case 8:
                     return tr("StackFrame: %1").arg(function.stackframe);
                 case 9:
-                    return tr("Comment: %1").arg(LOCK(session, { return rizin->getCommentAt(function.offset); }));
+                    return tr("Comment: %1").arg(LOCK(session, {
+                        return rizin->getCommentAt(function.offset);
+                    }));
                 default:
                     return QVariant();
                 }
@@ -237,8 +239,9 @@ QVariant FunctionModel::data(const QModelIndex &index, int role) const
 
     case Qt::ToolTipRole: {
 
-        const QStringList disasmPreview =
-                LOCK(session, { return rizin->getDisassemblyPreview(function.offset, kMaxTooltipDisasmPreviewLines); });
+        const QStringList disasmPreview = LOCK(session, {
+            return rizin->getDisassemblyPreview(function.offset, kMaxTooltipDisasmPreviewLines);
+        });
         QStringList summary {};
         {
             auto rizin = session->lock();
@@ -425,7 +428,8 @@ void FunctionModel::functionRenamed(const RVA offset, const QString &new_name)
     }
 }
 
-FunctionSortFilterProxyModel::FunctionSortFilterProxyModel(Session *session, FunctionModel *sourceModel,
+FunctionSortFilterProxyModel::FunctionSortFilterProxyModel(Session *session,
+                                                           FunctionModel *sourceModel,
                                                            QObject *parent)
     : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
@@ -507,8 +511,9 @@ bool FunctionSortFilterProxyModel::lessThan(const QModelIndex &left, const QMode
             break;
         case FunctionModel::CommentColumn:
             return LOCK(session, {
-            return rizin->getCommentAt(leftFunction.offset) < rizin->getCommentAt(rightFunction.offset);
-        });
+                return rizin->getCommentAt(leftFunction.offset)
+                        < rizin->getCommentAt(rightFunction.offset);
+            });
         default:
             return false;
         }
@@ -633,7 +638,8 @@ void FunctionsWidget::refreshTree()
                 functionModel->functions = functions;
 
                 functionModel->importAddresses.clear();
-                for (const ImportDescription &import : LOCK(session, { return rizin->getAllImports(); })) {
+                for (const ImportDescription &import :
+                     LOCK(session, { return rizin->getAllImports(); })) {
                     functionModel->importAddresses.insert(import.plt);
                 }
 

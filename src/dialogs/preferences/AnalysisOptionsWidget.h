@@ -43,7 +43,8 @@ private:
     void createAnalysisInOptionsList();
 
     /**
-     * @brief emits a signal on the session indicating that one or more analysis options were changed
+     * @brief emits a signal on the session indicating that one or more analysis options were
+     * changed
      */
     void analysisOptionsChanged() const;
 

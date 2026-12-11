@@ -185,8 +185,8 @@ void VTablesWidget::onVTableTreeViewDoubleClicked(const QModelIndex &index)
     const QModelIndex parent = index.parent();
     if (parent.isValid()) {
         session->seekAndShow(index.data(VTableModel::vTableDescriptionRole)
-                                       .value<BinClassMethodDescription>()
-                                       .addr);
+                                     .value<BinClassMethodDescription>()
+                                     .addr);
     } else {
         session->seekAndShow(
                 index.data(VTableModel::vTableDescriptionRole).value<VTableDescription>().addr);

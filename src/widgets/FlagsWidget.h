@@ -57,7 +57,8 @@ class FlagsSortFilterProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    FlagsSortFilterProxyModel(Session *session, FlagsModel *source_model, QObject *parent = nullptr);
+    FlagsSortFilterProxyModel(Session *session, FlagsModel *source_model,
+                              QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;

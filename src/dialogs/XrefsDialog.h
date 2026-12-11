@@ -10,6 +10,9 @@
 
 #include <memory>
 
+class MainWindow;
+class Session;
+
 class XrefModel : public AddressableItemModel<QAbstractListModel>
 {
     Q_OBJECT
@@ -55,9 +58,6 @@ protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 };
-
-class Session;
-class MainWindow;
 
 namespace Ui {
 class XrefsDialog;

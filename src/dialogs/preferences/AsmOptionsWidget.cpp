@@ -69,7 +69,7 @@ AsmOptionsWidget::AsmOptionsWidget(Session *session, PreferencesDialog *dialog)
     connect(ui->relOffsetCheckBox, &QCheckBox::toggled, this,
             &AsmOptionsWidget::relOffCheckBoxToggled);
     session->connect(&Session::asmOptionsChanged, this,
-                       &AsmOptionsWidget::updateAsmOptionsFromVars);
+                     &AsmOptionsWidget::updateAsmOptionsFromVars);
 
     connect(ui->varTooltipsCheckBox, &QCheckBox::toggled, [this](bool checked) {
         Config()->setShowVarTooltips(checked);
@@ -115,8 +115,9 @@ void AsmOptionsWidget::updateAsmOptionsFromVars()
     const bool offsetsEnabled = LOCK(session, { return rizin->getConfigb("asm.offset"); });
     ui->relOffsetLabel->setEnabled(offsetsEnabled);
     ui->relOffsetCheckBox->setEnabled(offsetsEnabled);
-    ui->relOffFlagsCheckBox->setEnabled(LOCK(session, { return rizin->getConfigb("asm.offset"); })
-                                        && LOCK(session, { return rizin->getConfigb("asm.reloff"); }));
+    ui->relOffFlagsCheckBox->setEnabled(
+            LOCK(session, { return rizin->getConfigb("asm.offset"); })
+            && LOCK(session, { return rizin->getConfigb("asm.reloff"); }));
 
     const bool bytesEnabled = LOCK(session, { return rizin->getConfigb("asm.bytes"); });
     ui->bytespaceCheckBox->setEnabled(bytesEnabled);
@@ -193,10 +194,10 @@ void AsmOptionsWidget::resetToDefault()
 void AsmOptionsWidget::triggerAsmOptionsChanged() const
 {
     session->disconnect(&Session::asmOptionsChanged, this,
-                          &AsmOptionsWidget::updateAsmOptionsFromVars);
+                        &AsmOptionsWidget::updateAsmOptionsFromVars);
     session->triggerAsmOptionsChanged();
     session->connect(&Session::asmOptionsChanged, this,
-                       &AsmOptionsWidget::updateAsmOptionsFromVars);
+                     &AsmOptionsWidget::updateAsmOptionsFromVars);
 }
 
 void AsmOptionsWidget::onCmtcolSpinBoxValueChanged(int value)
@@ -326,12 +327,14 @@ void AsmOptionsWidget::offsetCheckBoxToggled(bool checked)
 {
     ui->relOffsetLabel->setEnabled(checked);
     ui->relOffsetCheckBox->setEnabled(checked);
-    ui->relOffFlagsCheckBox->setEnabled(checked && LOCK(session, { return rizin->getConfigb("asm.reloff"); }));
+    ui->relOffFlagsCheckBox->setEnabled(
+            checked && LOCK(session, { return rizin->getConfigb("asm.reloff"); }));
 }
 
 void AsmOptionsWidget::relOffCheckBoxToggled(bool checked)
 {
-    ui->relOffFlagsCheckBox->setEnabled(checked && LOCK(session, { return rizin->getConfigb("asm.offset"); }));
+    ui->relOffFlagsCheckBox->setEnabled(
+            checked && LOCK(session, { return rizin->getConfigb("asm.offset"); }));
 }
 
 void AsmOptionsWidget::checkboxEnabler(QCheckBox *checkBox, const QString &config)

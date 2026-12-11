@@ -16,7 +16,8 @@ IOModesController::IOModesController(Session *session, QWidget *parentWindow)
 
 bool IOModesController::canWrite()
 {
-    return LOCK(session, { return rizin->isIOCacheEnabled(); }) || LOCK(session, { return rizin->isWriteModeEnabled(); });
+    return LOCK(session, { return rizin->isIOCacheEnabled(); })
+            || LOCK(session, { return rizin->isWriteModeEnabled(); });
 }
 
 IOModesController::Mode IOModesController::getIOMode()

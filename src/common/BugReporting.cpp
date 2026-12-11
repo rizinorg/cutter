@@ -1,7 +1,7 @@
 #include "BugReporting.h"
 
-#include "core/sessions/Session.h"
 #include "CutterConfig.h"
+#include "core/sessions/Session.h"
 
 #include <QDesktopServices>
 #include <QJsonObject>

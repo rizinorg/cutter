@@ -1,11 +1,12 @@
 #ifndef BASEFIND_RESULTS_DIALOG_H
 #define BASEFIND_RESULTS_DIALOG_H
 
+#include "core/sessions/Session.h"
+
 #include <QAbstractListModel>
 #include <QDialog>
 #include <QSortFilterProxyModel>
 
-#include "core/sessions/Session.h"
 #include <memory>
 
 class BaseFindResultsDialog;

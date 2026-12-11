@@ -185,15 +185,14 @@ DebugActions::DebugActions(Session *session, QToolBar *toolBar, MainWindow *main
     });
 
     connect(actionStep, &QAction::triggered, session->debug(), &DebugController::stepDebug);
-    connect(actionStepBack, &QAction::triggered, session->debug(),
-            &DebugController::stepBackDebug);
+    connect(actionStepBack, &QAction::triggered, session->debug(), &DebugController::stepBackDebug);
 
     connect(actionStart, &QAction::triggered, this, &DebugActions::startDebug);
 
     connect(actionAttach, &QAction::triggered, this, &DebugActions::attachProcessDialog);
     connect(actionStartRemote, &QAction::triggered, this, &DebugActions::attachRemoteDialog);
     session->connect(&DebugController::attachedRemote, this,
-                       &DebugActions::onAttachedRemoteDebugger);
+                     &DebugActions::onAttachedRemoteDebugger);
     connect(actionStartEmul, &QAction::triggered, session->debug(),
             &DebugController::startEmulation);
     connect(actionStartEmul, &QAction::triggered, [=, this]() {
@@ -212,8 +211,7 @@ DebugActions::DebugActions(Session *session, QToolBar *toolBar, MainWindow *main
             a->setVisible(false);
         }
     });
-    connect(actionStepOver, &QAction::triggered, session->debug(),
-            &DebugController::stepOverDebug);
+    connect(actionStepOver, &QAction::triggered, session->debug(), &DebugController::stepOverDebug);
     connect(actionStepOut, &QAction::triggered, session->debug(), &DebugController::stepOutDebug);
     connect(actionContinueUntilMain, &QAction::triggered, this, &DebugActions::continueUntilMain);
     connect(actionContinueUntilCall, &QAction::triggered, session->debug(),
@@ -405,7 +403,9 @@ void DebugActions::startDebug()
     switch (dialog.getSelectedMethod()) {
     case DebugConfigMethod::CommandLine: {
         LOCK(session, { rizin->setConfig("dbg.args", dialog.getArgs()); });
-        LOCK(session, { return rizin->setConfig("dbg.profile", ""); }); // profile overrides args, so remove it
+        LOCK(session, {
+            return rizin->setConfig("dbg.profile", "");
+        }); // profile overrides args, so remove it
         break;
     }
     case DebugConfigMethod::RzRunProfile: {

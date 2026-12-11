@@ -16,7 +16,8 @@ ColorThemeEditDialog::ColorThemeEditDialog(Session *session, QWidget *parent)
       configSignalBlocker(
               Config()), // Blocks signals from Config to avoid updating of widgets during editing
       previewDisasmWidget(new DisassemblyWidget(session, nullptr)),
-      colorTheme(Config()->getColorTheme()), session(session)
+      colorTheme(Config()->getColorTheme()),
+      session(session)
 {
     showAlphaOptions = { "gui.overview.border", "gui.overview.fill", "wordHighlight",
                          "lineHighlight",       "searchCurrent",     "searchHighlight" };
@@ -56,8 +57,7 @@ ColorThemeEditDialog::ColorThemeEditDialog(Session *session, QWidget *parent)
             });
 
     connect(ui->filterLineEdit, &QLineEdit::textChanged, this, [this](const QString &s) {
-        static_cast<QSortFilterProxyModel *>(colorThemeListView->model())
-                ->setFilterFixedString(s);
+        static_cast<QSortFilterProxyModel *>(colorThemeListView->model())->setFilterFixedString(s);
     });
 
     colorThemeListView->setCurrentIndex(colorThemeListView->model()->index(0, 0));

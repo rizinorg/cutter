@@ -6,7 +6,8 @@
 
 #include <QShortcut>
 
-MemoryMapModel::MemoryMapModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session)
+MemoryMapModel::MemoryMapModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
 {
 }
 
@@ -111,7 +112,8 @@ bool MemoryProxyModel::lessThan(const QModelIndex &left, const QModelIndex &righ
         return leftMemMap.permission < rightMemMap.permission;
     case MemoryMapModel::CommentColumn:
         return LOCK(session, {
-            return rizin->getCommentAt(leftMemMap.addrStart) < rizin->getCommentAt(rightMemMap.addrStart);
+            return rizin->getCommentAt(leftMemMap.addrStart)
+                    < rizin->getCommentAt(rightMemMap.addrStart);
         });
     default:
         break;

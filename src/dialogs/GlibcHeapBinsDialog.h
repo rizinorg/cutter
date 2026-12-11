@@ -39,7 +39,6 @@ public:
     QVector<RzHeapBin *> values;
 
 private:
-
 private:
     Session *session;
 };
