@@ -191,6 +191,14 @@ void MainWindow::initUI()
             Shortcuts()->makeQShortcut("General.seekToFunctionStart", this);
     connect(seekToFuncStartShortcut, &QShortcut::activated, this, &MainWindow::seekToFunctionStart);
 
+    // F3 / Shift+F3 step through the results of the Search widget
+    Shortcuts()->setupAction(*ui->actionFindNext, "Search.nextResult");
+    Shortcuts()->setupAction(*ui->actionFindPrevious, "Search.prevResult");
+    connect(ui->actionFindNext, &QAction::triggered, this,
+            [this]() { searchDock->seekToResult(1); });
+    connect(ui->actionFindPrevious, &QAction::triggered, this,
+            [this]() { searchDock->seekToResult(-1); });
+
     Shortcuts()->setupAction(*ui->actionRefreshContents, "General.refreshContents");
 
     connect(ui->actionZoomIn, &QAction::triggered, this, &MainWindow::onZoomIn);
