@@ -739,11 +739,29 @@ void HexWidget::mouseReleaseEvent(QMouseEvent *event)
 
 void HexWidget::wheelEvent(QWheelEvent *event)
 {
+    // don't let the left over from the previous gesture carry out to the next one
+    if (event->phase() == Qt::ScrollBegin) {
+        wheelPixelRemainder = 0;
+        wheelAngleRemainder = 0;
+    }
 
-    // according to Qt doc 1 row per 5 degrees, angle measured in 1/8 of degree
-    const int dy = event->angleDelta().y() / (8 * 5);
-    scrollLines(dy);
+    int lines;
+    const QPoint pixelDelta = event->pixelDelta();
+    if (!pixelDelta.isNull() && lineHeight > 0) {
+        wheelPixelRemainder += pixelDelta.y();
+        lines = static_cast<int>(wheelPixelRemainder / lineHeight);
+        wheelPixelRemainder -= lines * lineHeight;
+    } else {
+        // a wheel notch scrolls the system's number of lines (3 by default)
+        constexpr int deltaPerNotch = QWheelEvent::DefaultDeltasPerStep;
+        wheelAngleRemainder += event->angleDelta().y() * QApplication::wheelScrollLines();
+        lines = wheelAngleRemainder / deltaPerNotch;
+        wheelAngleRemainder -= lines * deltaPerNotch;
+    }
+
+    scrollLines(lines);
     vScrollBar->showTransientScrollBar();
+    event->accept();
 }
 
 bool HexWidget::validCharForEdit(QChar digit)
@@ -1790,7 +1808,7 @@ void HexWidget::drawAddrArea(QPainter &painter)
     QRectF strRect(addrArea.topLeft(), areaSize);
 
     painter.setPen(addrColor);
-    for (int line = 0; line < visibleLines && offset <= data->maxIndex();
+    for (int line = 0; line < drawnLines() && offset <= data->maxIndex();
          ++line, strRect.translate(0, lineHeight), offset += itemRowByteLen()) {
         addrString = QString("%1").arg(offset, addrCharLen, 16, QLatin1Char('0'));
         if (showExAddr) {
@@ -1807,7 +1825,7 @@ void HexWidget::drawAddrArea(QPainter &painter)
 
 void HexWidget::fillMarks(QPainter &painter, bool ascii)
 {
-    uint64_t endAddress = startAddress + visibleLines * itemColumns * itemGroupSize * itemByteLen;
+    uint64_t endAddress = startAddress + drawnLines() * itemColumns * itemGroupSize * itemByteLen;
     endAddress = std::min(endAddress, data->maxIndex());
     const auto marks = Core()->getMarks();
     for (const auto &mark : marks) {
@@ -1849,7 +1867,7 @@ void HexWidget::drawItemArea(QPainter &painter)
     QColor editWordColor;
 
     uint64_t itemAddr = startAddress;
-    for (int line = 0; line < visibleLines; ++line) {
+    for (int line = 0; line < drawnLines(); ++line) {
         itemRect.moveLeft(itemArea.left());
         for (int j = 0; j < itemColumns; ++j) {
             for (int k = 0; k < itemGroupSize && itemAddr <= data->maxIndex();
@@ -1936,7 +1954,7 @@ void HexWidget::drawAsciiArea(QPainter &painter)
     uint64_t address = startAddress;
     QChar ascii;
     QColor color;
-    for (int line = 0; line < visibleLines; ++line, charRect.translate(0, lineHeight)) {
+    for (int line = 0; line < drawnLines(); ++line, charRect.translate(0, lineHeight)) {
         charRect.moveLeft(asciiArea.left());
         for (int j = 0; j < itemRowByteLen() && address <= data->maxIndex(); ++j, ++address) {
             ascii = renderAscii(address - startAddress, &color);
@@ -2629,7 +2647,7 @@ void HexWidget::startEditWord()
 void HexWidget::fetchData()
 {
     data.swap(oldData);
-    data->fetch(startAddress, bytesPerScreen());
+    data->fetch(startAddress, itemRowByteLen() * drawnLines());
 }
 
 BasicCursor HexWidget::screenPosToAddr(const QPoint &point, bool middle, int *wordOffset) const
