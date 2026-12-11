@@ -7,13 +7,12 @@
 #include <QFile>
 
 /**
- * @brief The session the Python API works with, which is the main window's session for now
- *
- * TODO: update this when multiple sessions are involved.
- * (PremadeS)
+ * @brief Python API works with this session. It's the main window's session for now
  */
 static Session *pythonSession()
 {
+    // TODO: update this when multiple sessions are involved
+    // (PremadeS)
     MainWindow *main = static_cast<CutterApplication *>(qApp)->getMainWindow();
     return main ? main->getSession() : nullptr;
 }
@@ -25,36 +24,35 @@ PyObject *api_version(PyObject *self, PyObject *null)
     return PyUnicode_FromString(CUTTER_VERSION_FULL);
 }
 
+/**
+ * @brief Runs a command for cutter.cmd() and cutter.cmdRaw()
+ * @param raw Run the command without parsing special characters
+ */
+static PyObject *runCommand(PyObject *args, bool raw)
+{
+    char *command;
+    if (!PyArg_ParseTuple(args, "s:command", &command)) {
+        return nullptr;
+    }
+    Session *session = pythonSession();
+    if (!session) {
+        return PyUnicode_FromString("");
+    }
+    const QString result =
+            LOCK(session, { return raw ? rizin->cmdRaw(command) : rizin->cmd(command); });
+    return PyUnicode_FromString(result.toUtf8().constData());
+}
+
 PyObject *api_cmd(PyObject *self, PyObject *args)
 {
     Q_UNUSED(self);
-    char *command;
-    char *result = (char *)"";
-    QString cmdRes;
-    QByteArray cmdBytes;
-    Session *session = pythonSession();
-    if (session && PyArg_ParseTuple(args, "s:command", &command)) {
-        cmdRes = LOCK(session, { return rizin->cmd(command); });
-        cmdBytes = cmdRes.toLocal8Bit();
-        result = cmdBytes.data();
-    }
-    return PyUnicode_FromString(result);
+    return runCommand(args, false);
 }
 
 PyObject *api_cmdRaw(PyObject *self, PyObject *args)
 {
     Q_UNUSED(self);
-    char *command;
-    char *result = (char *)"";
-    QString cmdRes;
-    QByteArray cmdBytes;
-    Session *session = pythonSession();
-    if (session && PyArg_ParseTuple(args, "s:command", &command)) {
-        cmdRes = LOCK(session, { return rizin->cmdRaw(command); });
-        cmdBytes = cmdRes.toLocal8Bit();
-        result = cmdBytes.data();
-    }
-    return PyUnicode_FromString(result);
+    return runCommand(args, true);
 }
 
 PyObject *api_refresh(PyObject *self, PyObject *args)

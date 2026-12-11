@@ -8,7 +8,7 @@
 
     <object-type name="RizinWrapper" />
     <object-type name="Session">
-        <!-- RizinLocked is move-only and can't be used from Python -->
+        <!-- "RizinLocked" is move-only and can't be used from python -->
         <modify-function signature="lock()" remove="all" />
     </object-type>
     <object-type name="Configuration" />

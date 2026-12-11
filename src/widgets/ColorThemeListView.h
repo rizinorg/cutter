@@ -18,24 +18,22 @@ Q_DECLARE_METATYPE(ColorOption);
 
 class ColorSettingsModel;
 
+class Session;
+
 /**
  * @brief Manages the custom rendering of color settings
  */
-class Session;
-
 class ColorThemeListView : public QListView
 {
     Q_OBJECT
 public:
-    ColorThemeListView(QWidget *parent = nullptr);
+    /**
+     * @param session The session whose rizin colors are updated while editing
+     */
+    explicit ColorThemeListView(Session *session, QWidget *parent = nullptr);
     virtual ~ColorThemeListView() override {}
 
     ColorSettingsModel *colorSettingsModel() const;
-
-    /**
-     * @brief Set the session whose rizin colors are updated while editing
-     */
-    void setSession(Session *session);
 
 protected slots:
     void currentChanged(const QModelIndex &current, const QModelIndex &previous) override;
@@ -60,7 +58,7 @@ signals:
 private:
     QTimer blinkTimer;
     QColor backgroundColor;
-    Session *session = nullptr;
+    Session *session;
 };
 
 //==============================================

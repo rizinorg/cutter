@@ -71,7 +71,7 @@ public:
     bool responsive;
 
     /**
-     * @brief Creates the window and its session, call @ref initUI() to build the interface
+     * @brief Creates the window and its session, call initUI() to build the interface
      */
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
@@ -82,10 +82,12 @@ public:
     void initUI();
 
     /**
-     * @brief Returns this window's session.
+     * @brief Returns the session this window works with.
      *
-     * Only for plugins creating their docks in @ref CutterPlugin::setupInterface(), so that
-     * its signature doesn't have to change.
+     * Specifically for plugins, which get @ref MainWindow via  CutterPlugin::setupInterface(), and
+     * the Python API. Plugins use this as a getter rather than having a session explicitly passed
+     * to them so that once a window holds several sessions, plugins can ask for the "current
+     * active session" instead of keeping a stale one.
      *
      * Cutter's own code should pass the session explicitly instead.
      */
@@ -253,8 +255,8 @@ private slots:
 
 private:
     // The session of the currently opened binary.
-    // Later a window can hold several sessions, one per opened binary, all shown in the same
-    // window. (might require a better solution like a session manager maybe?)
+    // Later a MainWindow can hold several sessions, one per loaded binary, all shown in the same
+    // window. That might require a better solution - like a "session manager"
     Session *session;
 
     bool tabsOnTop;

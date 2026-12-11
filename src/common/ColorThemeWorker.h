@@ -42,9 +42,11 @@ public:
     virtual ~ColorThemeWorker() {}
 
     /**
-     * @brief Sets the session used for theme operations, the first session set is kept
+     * @brief Sets the session used for theme operations, the first session set is kept and any
+     * subsequent calls are ignored.
      *
-     * Rizin owns the theme files and palette, so reading them needs a rizin core.
+     * Rizin owns the theme files and palette, they are the same for every core so we can read them
+     * using "any" rizin core.
      */
     void setSession(Session *session);
     Session *getSession() const { return session; }

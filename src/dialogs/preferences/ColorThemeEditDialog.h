@@ -5,8 +5,9 @@
 
 #include <memory>
 
-class Session;
+class ColorThemeListView;
 class DisassemblyWidget;
+class Session;
 
 namespace Ui {
 class ColorThemeEditDialog;
@@ -53,6 +54,7 @@ private:
     std::unique_ptr<Ui::ColorThemeEditDialog> ui;
     QSignalBlocker configSignalBlocker;
     DisassemblyWidget *previewDisasmWidget;
+    ColorThemeListView *colorThemeListView;
     QString colorTheme;
 
 private:

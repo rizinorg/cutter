@@ -81,17 +81,15 @@ public:
     static Configuration *instance();
 
     /**
-     * @brief Applies the app-wide settings (interface theme, Cutter colors and syntax highlighting)
+     * @brief Applies the app-wide settings: interface theme, Cutter colors and syntax highlighting
      *
-     * Cutter's colors are read from the rizin palette, so call @ref applyTo() on a session first.
+     * Cutter's colors are read from rizin palette, so call applySessionSettings() first.
      */
-    void loadInitial();
+    void applyAppSettings();
     /**
-     * @brief Applies the rizin side of the settings to a session, color theme and asm options.
-     *
-     * @see loadInitial()
+     * @brief Applies the rizin settings to a session: color theme and asm options
      */
-    void applyTo(Session *session);
+    void applySessionSettings(Session *session);
     /**
      * @brief Applies the saved color theme to @p session
      */
@@ -186,17 +184,6 @@ public:
      */
     void setColor(const QString &name, const QColor &color);
     const QColor getColor(const QString &name) const;
-
-    /**
-     * @brief Get the saved value of an asm option, as applied to every new session
-     *
-     * Cutter's own code reads the live value from a session instead, which also reflects cutterrc.
-     * Kept for plugins.
-     */
-    QVariant getConfigVar(const QString &key);
-    bool getConfigBool(const QString &key);
-    int getConfigInt(const QString &key);
-    QString getConfigString(const QString &key);
 
     /**
      * @brief Set the value of a config var either to Rizin or settings, depending on the key.
@@ -443,7 +430,7 @@ signals:
     void quickFilterOptionsChanged();
     void functionsOptionsChanged();
     /**
-     * @brief The color theme changed, sessions should apply it with @ref applyColorTheme()
+     * @brief The color theme changed, sessions should apply it with applyColorTheme()
      */
     void colorThemeChanged();
     /**
@@ -451,7 +438,8 @@ signals:
      */
     void rizinConfigChanged(const QString &key, const QVariant &value);
     /**
-     * @brief The settings were reset, sessions should apply Cutter's rizin defaults and @ref applyTo()
+     * @brief The settings were reset, sessions should apply Cutter's rizin defaults and
+     * call applySessionSettings()
      */
     void rizinSettingsReset();
     void functionsWidgetLayoutChanged(const QString &layout);
