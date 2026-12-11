@@ -63,11 +63,11 @@ public:
     /**
      * @brief Returns a pointer to the underlying Rizin core instance
      */
-    // TODO: change name
     RzCore *core();
 
 private:
-    // The lock is held for the whole lifetime of the object, release it by ending the scope
+    // lock is held for the entire lifetime of the object, release it by ending the scope
+    // a public unlock() would let code use the wrapper or a TempConfig while unlocked
     void unlock();
     void lock();
 };
@@ -86,17 +86,15 @@ public:
     /**
      * @brief Returns the wrapper only for connecting to its signals. (specifically for Python)
      *
-     * It's const so its methods can't be called without the lock, use @ref Session::lock() for
-     * that. In C++, prefer @ref Session::connect() which picks the sender itself.
+     * It's const so its methods can't be called without the lock, use lock() for that. In C++,
+     * prefer connect() which picks the sender itself.
      */
     const RizinWrapper *getWrapper() const;
 
     /**
      * @brief Creates a rizin core and sets it up.
      *
-     * Setting up includes cutter's rizin defaults, the saved config and cutterrc
-     *
-     * @param loadRizinPlugins load the rizin plugins found in the plugin directories
+     * @param loadRizinPlugins load rizin plugins found in the plugin directories
      */
     explicit Session(bool loadRizinPlugins = true, QObject *parent = nullptr);
     ~Session() override;

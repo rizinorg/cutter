@@ -140,7 +140,7 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-    // the docks use the session until they are destroyed, so destroy them first
+    // docks use the session until they are destroyed, so destroy them first
     qDeleteAll(findChildren<QDockWidget *>(QString(), Qt::FindDirectChildrenOnly));
     delete takeCentralWidget();
     delete session;

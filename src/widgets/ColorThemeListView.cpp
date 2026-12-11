@@ -215,7 +215,8 @@ QPixmap ColorOptionDelegate::getPixmapFromSvg(const QString &fileName, const QCo
     return pix;
 }
 
-ColorThemeListView::ColorThemeListView(QWidget *parent) : QListView(parent)
+ColorThemeListView::ColorThemeListView(Session *session, QWidget *parent)
+    : QListView(parent), session(session)
 {
     auto *proxy = new QSortFilterProxyModel(this);
     auto *model = new ColorSettingsModel(this);
@@ -298,11 +299,6 @@ void ColorThemeListView::mouseMoveEvent(QMouseEvent *e)
         c.setShape(Qt::CursorShape::ArrowCursor);
         setCursor(c);
     }
-}
-
-void ColorThemeListView::setSession(Session *session)
-{
-    this->session = session;
 }
 
 ColorSettingsModel *ColorThemeListView::colorSettingsModel() const

@@ -4,8 +4,10 @@
 
 #include <cassert>
 
+// public
 TempConfig::TempConfig(RizinLocked &rizin) : rizin(rizin.operator->()) {}
 
+// private (only usable by friend classes like RizinWrapper)
 TempConfig::TempConfig(RizinWrapper *wrapper) : rizin(wrapper) {}
 
 TempConfig::~TempConfig()

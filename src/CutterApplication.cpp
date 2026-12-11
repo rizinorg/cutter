@@ -116,7 +116,7 @@ CutterApplication::CutterApplication(int &argc, char **argv) : QApplication(argc
 #endif
 
     mainWindow = new MainWindow();
-    Config()->loadInitial();
+    Config()->applyAppSettings();
 
     Config()->setOutputRedirectionEnabled(clOptions.outputRedirectionEnabled);
 

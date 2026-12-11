@@ -180,7 +180,7 @@ Configuration *Configuration::instance()
     return ptr;
 }
 
-void Configuration::loadInitial()
+void Configuration::applyAppSettings()
 {
     setInterfaceTheme(getInterfaceTheme());
     loadCutterColors(getColorTheme());
@@ -229,16 +229,16 @@ void Configuration::setLastSubBinary(const QString &key)
 
 void Configuration::resetAll()
 {
-    // Don't reset all rizin vars, that currently breaks a bunch of stuff.
-    // settingsFile.remove()+loadInitials() should reset all settings configurable using Cutter GUI.
-
     // Delete the file so no extra configuration is in it.
     QFile settingsFile(s.fileName());
     settingsFile.remove();
     s.clear();
 
+    // Sessions only re-apply Cutter's rizin defaults, resetting all rizin vars breaks a bunch of
+    // stuff. Removing the settings file and applyAppSettings() reset everything configurable in
+    // Cutter.
     emit rizinSettingsReset();
-    loadInitial();
+    applyAppSettings();
     emit fontsUpdated();
 }
 
@@ -601,7 +601,7 @@ void Configuration::resetToDefaultAsmOptions()
     }
 }
 
-void Configuration::applyTo(Session *session)
+void Configuration::applySessionSettings(Session *session)
 {
     applyColorTheme(session);
     auto rizin = session->lock();
@@ -619,50 +619,6 @@ const QList<CutterInterfaceTheme> &Configuration::cutterInterfaceThemesList()
         { "Light", LightFlag }
     };
     return list;
-}
-
-QVariant Configuration::getConfigVar(const QString &key)
-{
-    const QHash<QString, QVariant>::const_iterator it = asmOptions.find(key);
-    if (it == asmOptions.end()) {
-        return QVariant();
-    }
-    // the saved value is what applyTo() sets on every session
-    const QVariant value = s.value(key, it.value());
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    switch (it.value().typeId()) {
-    case QMetaType::Type::Bool:
-        return value.toBool();
-    case QMetaType::Type::Int:
-        return value.toInt();
-    default:
-        return value.toString();
-    }
-#else
-    switch (it.value().type()) {
-    case QVariant::Type::Bool:
-        return value.toBool();
-    case QVariant::Type::Int:
-        return value.toInt();
-    default:
-        return value.toString();
-    }
-#endif
-}
-
-bool Configuration::getConfigBool(const QString &key)
-{
-    return getConfigVar(key).toBool();
-}
-
-int Configuration::getConfigInt(const QString &key)
-{
-    return getConfigVar(key).toInt();
-}
-
-QString Configuration::getConfigString(const QString &key)
-{
-    return getConfigVar(key).toString();
 }
 
 void Configuration::setConfig(const QString &key, const QVariant &value)

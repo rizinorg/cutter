@@ -95,7 +95,7 @@ Session::Session(bool loadRizinPlugins, QObject *parent)
         setBundledSleighHome(rizin);
     }
     // the saved configuration first, so the user's cutterrc can override it
-    Config()->applyTo(this);
+    Config()->applySessionSettings(this);
     loadCutterRC();
 
     QObject::connect(Config(), &Configuration::colorThemeChanged, this,
@@ -110,7 +110,7 @@ Session::Session(bool loadRizinPlugins, QObject *parent)
             auto rizin = lock();
             rizin->setSettings();
         }
-        Config()->applyTo(this);
+        Config()->applySessionSettings(this);
     });
 }
 

@@ -56,22 +56,6 @@
              </property>
             </widget>
            </item>
-           <item>
-            <widget class="ColorThemeListView" name="colorThemeListView" native="true">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="minimumSize">
-              <size>
-               <width>400</width>
-               <height>400</height>
-              </size>
-             </property>
-            </widget>
-           </item>
           </layout>
          </item>
          <item>
@@ -117,12 +101,6 @@
    <class>ColorPicker</class>
    <extends>QWidget</extends>
    <header>widgets/ColorPicker.h</header>
-   <container>1</container>
-  </customwidget>
-  <customwidget>
-   <class>ColorThemeListView</class>
-   <extends>QWidget</extends>
-   <header>widgets/ColorThemeListView.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
