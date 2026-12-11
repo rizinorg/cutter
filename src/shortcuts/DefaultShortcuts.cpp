@@ -316,6 +316,12 @@ const QHash<QString, Shortcut> &getDefaultShortcuts()
             "StringsWidget" } },
 
         // Search
+        { "Search.nextResult",
+          { QKeySequence::keyBindings(QKeySequence::FindNext),
+            QT_TRANSLATE_NOOP("MainWindow", "Seek to Next Search Result"), "MainWindow" } },
+        { "Search.prevResult",
+          { QKeySequence::keyBindings(QKeySequence::FindPrevious),
+            QT_TRANSLATE_NOOP("MainWindow", "Seek to Previous Search Result"), "MainWindow" } },
         { "Search.toggle",
           { { QKeySequence::keyBindings(QKeySequence::Find) },
             QT_TRANSLATE_NOOP("CutterSearchable", "Toggle Search Bar"),
