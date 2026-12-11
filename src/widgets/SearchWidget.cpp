@@ -342,6 +342,28 @@ void SearchWidget::refreshSearch()
     qhelpers::adjustColumns(ui->searchTreeView, 3, 0);
 }
 
+void SearchWidget::seekToResult(int step)
+{
+    auto *view = ui->searchTreeView;
+    const int rows = searchProxyModel->rowCount();
+    if (rows == 0 || step == 0) {
+        return;
+    }
+
+    const QModelIndex current = view->currentIndex();
+    int row;
+    if (!current.isValid()) {
+        row = step > 0 ? 0 : rows - 1;
+    } else {
+        row = ((current.row() + step) % rows + rows) % rows;
+    }
+
+    const QModelIndex index = searchProxyModel->index(row, 0);
+    view->setCurrentIndex(index);
+    view->scrollTo(index);
+    Session()->seekAndShow(searchProxyModel->address(index));
+}
+
 // No Results Found information message when search returns empty
 // Called by &QShortcut::activated and &QAbstractButton::clicked signals
 void SearchWidget::checkSearchResultEmpty()

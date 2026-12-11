@@ -6,15 +6,19 @@ This page regroups the common shortcuts available in Cutter.
 Global Shortcuts
 ----------------
 
-+------------+---------------------+
-| Shortcut   | Function            |
-+============+=====================+
-| .          | Focus console input |
-+------------+---------------------+
-| G/S        | Focus search bar    |
-+------------+---------------------+
-| Ctrl/Cmd+R | Refresh contents    |
-+------------+---------------------+
++------------+--------------------------------+
+| Shortcut   | Function                       |
++============+================================+
+| .          | Focus console input            |
++------------+--------------------------------+
+| G/S        | Focus search bar               |
++------------+--------------------------------+
+| Ctrl/Cmd+R | Refresh contents               |
++------------+--------------------------------+
+| F3         | Seek to next search result     |
++------------+--------------------------------+
+| Shift+F3   | Seek to previous search result |
++------------+--------------------------------+
 
 Widget Shortcuts
 ----------------
