@@ -752,10 +752,11 @@ void HexWidget::wheelEvent(QWheelEvent *event)
         lines = static_cast<int>(wheelPixelRemainder / lineHeight);
         wheelPixelRemainder -= lines * lineHeight;
     } else {
-        // a wheel notch is 120 and scrolls the system's number of lines (3 by default)
+        // a wheel notch scrolls the system's number of lines (3 by default)
+        constexpr int deltaPerNotch = QWheelEvent::DefaultDeltasPerStep;
         wheelAngleRemainder += event->angleDelta().y() * QApplication::wheelScrollLines();
-        lines = wheelAngleRemainder / 120;
-        wheelAngleRemainder -= lines * 120;
+        lines = wheelAngleRemainder / deltaPerNotch;
+        wheelAngleRemainder -= lines * deltaPerNotch;
     }
 
     scrollLines(lines);
