@@ -41,11 +41,12 @@ DebugOptionsWidget::~DebugOptionsWidget() {}
 
 void DebugOptionsWidget::updateDebugPlugin()
 {
-    qhelpers::setCheckedWithoutSignals(ui->traceContinue,
-                                       LOCK(session, { return rizin->getConfigb("dbg.trace_continue"); }));
+    qhelpers::setCheckedWithoutSignals(
+            ui->traceContinue, LOCK(session, { return rizin->getConfigb("dbg.trace_continue"); }));
 
-    qhelpers::setCheckedWithoutSignals(ui->esilBreakOnInvalid,
-                                       LOCK(session, { return rizin->getConfigb("esil.breakoninvalid"); }));
+    qhelpers::setCheckedWithoutSignals(ui->esilBreakOnInvalid, LOCK(session, {
+                                           return rizin->getConfigb("esil.breakoninvalid");
+                                       }));
 
     disconnect(ui->pluginComboBox, &QComboBox::currentTextChanged, this,
                &DebugOptionsWidget::onDebugPluginChanged);
@@ -100,7 +101,7 @@ void DebugOptionsWidget::updateStackAddr()
 void DebugOptionsWidget::debugOptionsChanged() const
 {
     session->disconnect(&Session::debugOptionsChanged, this,
-                          &DebugOptionsWidget::updateDebugPlugin);
+                        &DebugOptionsWidget::updateDebugPlugin);
     session->triggerDebugOptionsChanged();
     session->connect(&Session::debugOptionsChanged, this, &DebugOptionsWidget::updateDebugPlugin);
 }

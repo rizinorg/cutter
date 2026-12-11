@@ -12,7 +12,10 @@
 
 #include <utility>
 
-StringsModel::StringsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+StringsModel::StringsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 void StringsModel::setStrings(const QList<StringDescription> &strings)
 {
@@ -160,7 +163,9 @@ bool StringsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case StringsModel::SectionColumn:
         return leftStr->section < rightStr->section;
     case StringsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftStr->vaddr) < rizin->getCommentAt(rightStr->vaddr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftStr->vaddr) < rizin->getCommentAt(rightStr->vaddr);
+        });
     default:
         break;
     }
@@ -215,9 +220,8 @@ StringsWidget::StringsWidget(Session *session, MainWindow *main)
 
     session->connect(&Session::refreshAll, this, &StringsWidget::refreshStrings);
     session->connect(&DebugController::codeRebased, this, &StringsWidget::refreshStrings);
-    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
-        qhelpers::emitColumnChanged(model, StringsModel::CommentColumn);
-    });
+    session->connect(&RizinWrapper::commentsChanged, this,
+                     [this]() { qhelpers::emitColumnChanged(model, StringsModel::CommentColumn); });
 
     connect(ui->quickFilterView->comboBox(), &QComboBox::currentTextChanged, this, [this]() {
         proxyModel->setSelectedSection(ui->quickFilterView->comboBox()->currentData().toString());
@@ -239,7 +243,8 @@ StringsWidget::~StringsWidget() {}
 
 void StringsWidget::refreshStrings()
 {
-    task = std::shared_ptr<StringsTask>(new StringsTask(session, ui->rawStringsCheckBox->isChecked()));
+    task = std::shared_ptr<StringsTask>(
+            new StringsTask(session, ui->rawStringsCheckBox->isChecked()));
     const StringsTask *current = task.get();
     connect(task.get(), &StringsTask::stringSearchFinished, this,
             [this, current](const QList<StringDescription> &strings) {

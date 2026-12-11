@@ -267,15 +267,16 @@ void ConsoleWidget::executeCommand(const QString &command)
     }
     ui->rzInputLineEdit->setEnabled(false);
 
-    const QString cmdLine = "[" + rzAddressString(LOCK(session, { return rizin->getOffset(); })) + "]> " + command;
+    const QString cmdLine =
+            "[" + rzAddressString(LOCK(session, { return rizin->getOffset(); })) + "]> " + command;
     addOutput(cmdLine);
 
     const RVA oldOffset = LOCK(session, { return rizin->getOffset(); });
-    commandTask =
-            std::make_shared<CommandTask>(session, command, CommandTask::ColorMode::MODE_16M);
+    commandTask = std::make_shared<CommandTask>(session, command, CommandTask::ColorMode::MODE_16M);
     connect(commandTask.get(), &CommandTask::finished, this,
             [this, cmdLine, command, oldOffset](const QString &result) {
-                ui->outputTextEdit->appendHtml(LOCK(session, { return rizin->ansiEscapeToHtml(result); }));
+                ui->outputTextEdit->appendHtml(
+                        LOCK(session, { return rizin->ansiEscapeToHtml(result); }));
                 scrollOutputToEnd();
                 historyAdd(command);
                 commandTask.reset();
@@ -423,7 +424,8 @@ void ConsoleWidget::updateCompletion()
     }
 
     auto current = ui->rzInputLineEdit->text();
-    auto completions = LOCK(session, { return rizin->autocomplete(current, RZ_LINE_PROMPT_DEFAULT); });
+    auto completions =
+            LOCK(session, { return rizin->autocomplete(current, RZ_LINE_PROMPT_DEFAULT); });
     const int lastSpace = current.lastIndexOf(' ');
     if (lastSpace >= 0) {
         current = current.left(lastSpace + 1);

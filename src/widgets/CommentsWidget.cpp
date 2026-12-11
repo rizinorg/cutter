@@ -8,7 +8,10 @@
 #include <QMenu>
 #include <QShortcut>
 
-CommentsModel::CommentsModel(Session *session, QObject *parent) : AddressableItemModel<>(parent), nested(false), session(session) {}
+CommentsModel::CommentsModel(Session *session, QObject *parent)
+    : AddressableItemModel<>(parent), nested(false), session(session)
+{
+}
 
 bool CommentsModel::isNested() const
 {
@@ -173,7 +176,8 @@ QVariant CommentsModel::headerData(int section, Qt::Orientation, int role) const
     return QVariant();
 }
 
-CommentsProxyModel::CommentsProxyModel(Session *session, CommentsModel *sourceModel, QObject *parent)
+CommentsProxyModel::CommentsProxyModel(Session *session, CommentsModel *sourceModel,
+                                       QObject *parent)
     : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
@@ -218,7 +222,9 @@ bool CommentsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     case CommentsModel::OffsetColumn:
         return leftComment.offset < rightComment.offset;
     case CommentsModel::FunctionColumn:
-        return LOCK(session, { return rizin->flagAt(leftComment.offset) < rizin->flagAt(rightComment.offset); });
+        return LOCK(session, {
+            return rizin->flagAt(leftComment.offset) < rizin->flagAt(rightComment.offset);
+        });
     case CommentsModel::CommentColumn:
         return leftComment.name < rightComment.name;
     default:
@@ -293,7 +299,8 @@ void CommentsWidget::refreshTree()
     QMap<QString, size_t> nestedCommentMapping;
     for (const CommentDescription &comment : commentsModel->comments) {
         RVA offset = RVA_INVALID;
-        const QString fcnName = LOCK(session, { return rizin->nearestFlag(comment.offset, &offset); });
+        const QString fcnName =
+                LOCK(session, { return rizin->nearestFlag(comment.offset, &offset); });
         auto nestedCommentIt = nestedCommentMapping.find(fcnName);
         if (nestedCommentIt == nestedCommentMapping.end()) {
             nestedCommentMapping.insert(fcnName, commentsModel->nestedComments.size());

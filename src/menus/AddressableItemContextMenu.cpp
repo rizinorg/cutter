@@ -14,7 +14,8 @@
 
 #include <utility>
 
-AddressableItemContextMenu::AddressableItemContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow)
+AddressableItemContextMenu::AddressableItemContextMenu(Session *session, QWidget *parent,
+                                                       MainWindow *mainWindow)
     : QMenu(parent), mainWindow(mainWindow), session(session)
 {
     actionShowInMenu = new QAction(tr("Show in"), this);

@@ -155,7 +155,8 @@ void migrateSettingsTo7(QSettings &settings)
 void removeObsoleteOptionsFromCustomThemes()
 {
     Session *session = ThemeWorker().getSession();
-    const QStringList options = LOCK(session, { return rizin->getThemeKeys(); }) << ColorThemeWorker::cutterSpecificOptions;
+    const QStringList options = LOCK(session, { return rizin->getThemeKeys(); })
+            << ColorThemeWorker::cutterSpecificOptions;
     const QStringList themes = LOCK(session, { return rizin->getColorThemes(); });
     for (const auto &themeName : themes) {
         if (!ThemeWorker().isCustomTheme(themeName)) {
@@ -175,7 +176,8 @@ void removeObsoleteOptionsFromCustomThemes()
 void syncCustomThemes()
 {
     Session *session = ThemeWorker().getSession();
-    const QStringList options = LOCK(session, { return rizin->getThemeKeys(); }) << ColorThemeWorker::cutterSpecificOptions;
+    const QStringList options = LOCK(session, { return rizin->getThemeKeys(); })
+            << ColorThemeWorker::cutterSpecificOptions;
     const QStringList themes = LOCK(session, { return rizin->getColorThemes(); });
     const ColorThemeWorker::Theme lightTheme =
             ThemeWorker().getTheme("cutter"); // default light theme

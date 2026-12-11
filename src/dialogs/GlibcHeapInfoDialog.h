@@ -21,7 +21,8 @@ class GlibcHeapInfoDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit GlibcHeapInfoDialog(Session *session, RVA offset, QString status, QWidget *parent = nullptr);
+    explicit GlibcHeapInfoDialog(Session *session, RVA offset, QString status,
+                                 QWidget *parent = nullptr);
     ~GlibcHeapInfoDialog();
 
 private slots:

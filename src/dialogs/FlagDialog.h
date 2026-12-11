@@ -21,7 +21,8 @@ class FlagDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit FlagDialog(Session *session, RVA offset, QWidget *parent = nullptr, QString flagNameHint = {});
+    explicit FlagDialog(Session *session, RVA offset, QWidget *parent = nullptr,
+                        QString flagNameHint = {});
     ~FlagDialog();
 
 private slots:

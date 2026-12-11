@@ -64,7 +64,8 @@ class ProcessBeingAnalysedProxyModel : public QSortFilterProxyModel
     Q_OBJECT
 
 public:
-    ProcessBeingAnalysedProxyModel(Session *session, ProcessModel *sourceModel, QObject *parent = nullptr);
+    ProcessBeingAnalysedProxyModel(Session *session, ProcessModel *sourceModel,
+                                   QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;

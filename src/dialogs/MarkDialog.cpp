@@ -1,7 +1,7 @@
 #include "MarkDialog.h"
 
-#include "core/sessions/Session.h"
 #include "CutterCommon.h"
+#include "core/sessions/Session.h"
 #include "ui_MarkDialog.h"
 
 #include <QColorDialog>
@@ -30,7 +30,8 @@ MarkDialog::MarkDialog(Session *session, RVA start, RVA end, QWidget *parent, QS
       markTo(end),
       markColor(Qt::black),
       markComment(""),
-      edit(false), session(session)
+      edit(false),
+      session(session)
 {
     ui->setupUi(this);
 

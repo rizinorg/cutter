@@ -343,25 +343,32 @@ void CutterGraphView::exportGraph(const QString &filePath, GraphExportType expor
         break;
 
     case GraphExportType::GVJson:
-        LOCK(session, { return rizin->writeGraphvizGraphToFile(filePath, "json", graphType, address); });
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "json", graphType, address); });
         break;
     case GraphExportType::GVGif:
-        LOCK(session, { return rizin->writeGraphvizGraphToFile(filePath, "gif", graphType, address); });
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "gif", graphType, address); });
         break;
     case GraphExportType::GVPng:
-        LOCK(session, { return rizin->writeGraphvizGraphToFile(filePath, "png", graphType, address); });
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "png", graphType, address); });
         break;
     case GraphExportType::GVJpeg:
-        LOCK(session, { return rizin->writeGraphvizGraphToFile(filePath, "jpg", graphType, address); });
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "jpg", graphType, address); });
         break;
     case GraphExportType::GVPostScript:
-        LOCK(session, { return rizin->writeGraphvizGraphToFile(filePath, "ps", graphType, address); });
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "ps", graphType, address); });
         break;
     case GraphExportType::GVSvg:
-        LOCK(session, { return rizin->writeGraphvizGraphToFile(filePath, "svg", graphType, address); });
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "svg", graphType, address); });
         break;
     case GraphExportType::GVPdf:
-        LOCK(session, { return rizin->writeGraphvizGraphToFile(filePath, "pdf", graphType, address); });
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "pdf", graphType, address); });
         break;
     }
 }

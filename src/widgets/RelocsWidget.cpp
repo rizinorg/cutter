@@ -7,7 +7,10 @@
 #include <QShortcut>
 #include <QTreeWidget>
 
-RelocsModel::RelocsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractTableModel>(parent), session(session) {}
+RelocsModel::RelocsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractTableModel>(parent), session(session)
+{
+}
 
 int RelocsModel::rowCount(const QModelIndex &parent) const
 {
@@ -119,7 +122,9 @@ bool RelocsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &righ
     case RelocsModel::NameColumn:
         return leftReloc.name < rightReloc.name;
     case RelocsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftReloc.vaddr) < rizin->getCommentAt(rightReloc.vaddr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftReloc.vaddr) < rizin->getCommentAt(rightReloc.vaddr);
+        });
     default:
         break;
     }

@@ -5,8 +5,13 @@
 
 #include <utility>
 
-GlibcHeapInfoDialog::GlibcHeapInfoDialog(Session *session, RVA offset, QString status, QWidget *parent)
-    : QDialog(parent), ui(new Ui::GlibcHeapInfoDialog), offset(offset), status(std::move(status)), session(session)
+GlibcHeapInfoDialog::GlibcHeapInfoDialog(Session *session, RVA offset, QString status,
+                                         QWidget *parent)
+    : QDialog(parent),
+      ui(new Ui::GlibcHeapInfoDialog),
+      offset(offset),
+      status(std::move(status)),
+      session(session)
 {
     ui->setupUi(this);
 

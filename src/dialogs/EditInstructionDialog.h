@@ -23,7 +23,8 @@ class EditInstructionDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit EditInstructionDialog(Session *session, InstructionEditMode isEditingBytes, QWidget *parent = nullptr);
+    explicit EditInstructionDialog(Session *session, InstructionEditMode isEditingBytes,
+                                   QWidget *parent = nullptr);
     ~EditInstructionDialog();
 
     QString getInstruction() const;

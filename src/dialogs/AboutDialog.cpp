@@ -18,7 +18,8 @@
 
 #include <UpdateWorker.h>
 
-AboutDialog::AboutDialog(Session *session, QWidget *parent) : QDialog(parent), ui(new Ui::AboutDialog), session(session)
+AboutDialog::AboutDialog(Session *session, QWidget *parent)
+    : QDialog(parent), ui(new Ui::AboutDialog), session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
@@ -26,8 +27,8 @@ AboutDialog::AboutDialog(Session *session, QWidget *parent) : QDialog(parent), u
 
     const QString aboutString(
             tr("Version") + " " CUTTER_VERSION_FULL "<br/>" + tr("Using rizin ")
-            + LOCK(session, { return rizin->getRizinVersionReadable(); }) + "<br/>" + buildQtVersionString() + "<p><b>"
-            + tr("Optional Features:") + "</b><br/>"
+            + LOCK(session, { return rizin->getRizinVersionReadable(); }) + "<br/>"
+            + buildQtVersionString() + "<p><b>" + tr("Optional Features:") + "</b><br/>"
             + tr("Python: %1")
                       .arg(
 #ifdef CUTTER_ENABLE_PYTHON

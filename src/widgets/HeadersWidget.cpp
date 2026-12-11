@@ -4,7 +4,10 @@
 #include "core/MainWindow.h"
 #include "ui_ListDockWidget.h"
 
-HeadersModel::HeadersModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+HeadersModel::HeadersModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int HeadersModel::rowCount(const QModelIndex &) const
 {
@@ -105,7 +108,9 @@ bool HeadersProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case HeadersModel::ValueColumn:
         return leftHeader.value < rightHeader.value;
     case HeadersModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftHeader.vaddr) < rizin->getCommentAt(rightHeader.vaddr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftHeader.vaddr) < rizin->getCommentAt(rightHeader.vaddr);
+        });
     default:
         break;
     }

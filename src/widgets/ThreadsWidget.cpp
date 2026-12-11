@@ -139,8 +139,7 @@ ThreadsWidget::ThreadsWidget(Session *session, MainWindow *main)
             &QSortFilterProxyModel::setFilterWildcard);
     session->connect(&Session::refreshAll, this, &ThreadsWidget::updateContents);
     session->connect(&RizinWrapper::registersChanged, this, &ThreadsWidget::updateContents);
-    session->connect(&DebugController::debugTaskStateChanged, this,
-                       &ThreadsWidget::updateContents);
+    session->connect(&DebugController::debugTaskStateChanged, this, &ThreadsWidget::updateContents);
     // Seek doesn't necessarily change when switching threads/processes
     session->connect(&DebugController::switchedThread, this, &ThreadsWidget::updateContents);
     session->connect(&DebugController::switchedProcess, this, &ThreadsWidget::updateContents);

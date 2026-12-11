@@ -9,7 +9,8 @@
 
 #include <utility>
 
-SdbWidget::SdbWidget(Session *session, MainWindow *main) : CutterDockWidget(session, main), ui(new Ui::SdbWidget)
+SdbWidget::SdbWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main), ui(new Ui::SdbWidget)
 {
     ui->setupUi(this);
 

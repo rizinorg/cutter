@@ -32,6 +32,7 @@ class DisassemblyWidget : public MemoryDockWidget
     Q_OBJECT
 public:
     explicit DisassemblyWidget(Session *session, MainWindow *main);
+    ~DisassemblyWidget() override;
     QWidget *getTextWidget();
 
     static QString getWidgetType();
@@ -113,6 +114,8 @@ private:
     bool seekFromCursor;
 
     RefreshDeferrer *disasmRefresh;
+
+    QMetaObject::Connection focusChangedConnection;
 
     RVA readCurrentDisassemblyOffset();
     bool eventFilter(QObject *obj, QEvent *event) override;
@@ -210,7 +213,7 @@ class DisassemblyScrollArea : public QAbstractScrollArea
     Q_OBJECT
 
 public:
-    explicit DisassemblyScrollArea(QWidget *parent = nullptr);
+    explicit DisassemblyScrollArea(Session *session, QWidget *parent = nullptr);
     AddressRangeScrollBar *verticalScrollBar();
 
 signals:

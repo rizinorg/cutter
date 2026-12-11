@@ -7,7 +7,10 @@
 #include <QShortcut>
 #include <QVBoxLayout>
 
-SegmentsModel::SegmentsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+SegmentsModel::SegmentsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int SegmentsModel::rowCount(const QModelIndex &) const
 {
@@ -109,7 +112,8 @@ QString SegmentsModel::name(const QModelIndex &index) const
     return segment.name;
 }
 
-SegmentsProxyModel::SegmentsProxyModel(Session *session, SegmentsModel *sourceModel, QObject *parent)
+SegmentsProxyModel::SegmentsProxyModel(Session *session, SegmentsModel *sourceModel,
+                                       QObject *parent)
     : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
@@ -130,7 +134,9 @@ bool SegmentsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     case SegmentsModel::EndAddressColumn:
         return leftSegment.vaddr < rightSegment.vaddr;
     case SegmentsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftSegment.vaddr) < rizin->getCommentAt(rightSegment.vaddr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftSegment.vaddr) < rizin->getCommentAt(rightSegment.vaddr);
+        });
     default:
         break;
     }

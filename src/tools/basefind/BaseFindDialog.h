@@ -1,10 +1,11 @@
 #ifndef BASEFIND_DIALOG_H
 #define BASEFIND_DIALOG_H
 
+#include "core/sessions/Session.h"
+
 #include <QDialog>
 #include <QListWidgetItem>
 
-#include "core/sessions/Session.h"
 #include <memory>
 
 class Session;

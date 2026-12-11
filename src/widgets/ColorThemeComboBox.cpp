@@ -16,9 +16,9 @@ void ColorThemeComboBox::updateFromConfig(bool interfaceThemeChanged)
     const QSignalBlocker signalBlockerColorBox(this);
 
     const int curInterfaceThemeIndex = Config()->getInterfaceTheme();
-    const QList<QString> themes(showOnlyCustom ? ThemeWorker().customThemes()
-                                               : LOCK(ThemeWorker().getSession(),
-                                                      { return rizin->getColorThemes(); }));
+    const QList<QString> themes(
+            showOnlyCustom ? ThemeWorker().customThemes()
+                           : LOCK(ThemeWorker().getSession(), { return rizin->getColorThemes(); }));
 
     clear();
     for (const QString &theme : themes) {

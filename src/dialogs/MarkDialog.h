@@ -26,7 +26,8 @@ class MarkDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit MarkDialog(Session *session, RVA from, RVA to, QWidget *parent = nullptr, QString name = {});
+    explicit MarkDialog(Session *session, RVA from, RVA to, QWidget *parent = nullptr,
+                        QString name = {});
     ~MarkDialog();
 
     void accept() override;

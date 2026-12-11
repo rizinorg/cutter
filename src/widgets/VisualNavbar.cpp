@@ -1,7 +1,7 @@
 #include "VisualNavbar.h"
 
-#include "core/sessions/Session.h"
 #include "core/MainWindow.h"
+#include "core/sessions/Session.h"
 
 #include <QComboBox>
 #include <QGraphicsRectItem>
@@ -37,7 +37,8 @@ VisualNavbar::VisualNavbar(Session *session, MainWindow *main, QWidget *parent)
       seekGraphicsItem(nullptr),
       pcGraphicsItem(nullptr),
       legendItem(nullptr),
-      main(main), session(session),
+      main(main),
+      session(session),
       blockTooltip(false)
 {
     Q_UNUSED(parent);
@@ -335,13 +336,14 @@ void VisualNavbar::drawCursor(RVA addr, QColor color, QGraphicsRectItem *&graphi
 
 void VisualNavbar::drawPCCursor()
 {
-    drawCursor(LOCK(session, { return rizin->getProgramCounterValue(); }), Config()->getColor("gui.navbar.pc"),
-               pcGraphicsItem);
+    drawCursor(LOCK(session, { return rizin->getProgramCounterValue(); }),
+               Config()->getColor("gui.navbar.pc"), pcGraphicsItem);
 }
 
 void VisualNavbar::drawSeekCursor()
 {
-    drawCursor(LOCK(session, { return rizin->getOffset(); }), Config()->getColor("gui.navbar.seek"), seekGraphicsItem);
+    drawCursor(LOCK(session, { return rizin->getOffset(); }), Config()->getColor("gui.navbar.seek"),
+               seekGraphicsItem);
 }
 
 void VisualNavbar::onSeekChanged(RVA addr)

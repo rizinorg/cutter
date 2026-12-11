@@ -5,7 +5,8 @@
 
 #include <QFileDialog>
 
-MapFileDialog::MapFileDialog(Session *session, QWidget *parent) : QDialog(parent), ui(new Ui::MapFileDialog), session(session)
+MapFileDialog::MapFileDialog(Session *session, QWidget *parent)
+    : QDialog(parent), ui(new Ui::MapFileDialog), session(session)
 {
     ui->setupUi(this);
 

@@ -7,7 +7,10 @@
 
 #include <QShortcut>
 
-ExportsModel::ExportsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+ExportsModel::ExportsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int ExportsModel::rowCount(const QModelIndex &) const
 {
@@ -127,7 +130,9 @@ bool ExportsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
         }
     // fallthrough
     case ExportsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftExp.vaddr) < rizin->getCommentAt(rightExp.vaddr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftExp.vaddr) < rizin->getCommentAt(rightExp.vaddr);
+        });
     default:
         break;
     }

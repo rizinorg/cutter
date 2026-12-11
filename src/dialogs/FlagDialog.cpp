@@ -12,7 +12,8 @@ FlagDialog::FlagDialog(Session *session, RVA offset, QWidget *parent, QString fl
       ui(new Ui::FlagDialog),
       offset(offset),
       flagName(std::move(flagNameHint)),
-      flagOffset(RVA_INVALID), session(session)
+      flagOffset(RVA_INVALID),
+      session(session)
 {
     // Setup UI
     ui->setupUi(this);

@@ -84,7 +84,8 @@ class TypesVariablesDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit TypesVariablesDialog(Session *session, QWidget *parent = nullptr, const QString &typeName = "");
+    explicit TypesVariablesDialog(Session *session, QWidget *parent = nullptr,
+                                  const QString &typeName = "");
     ~TypesVariablesDialog();
 
 private slots:

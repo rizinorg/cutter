@@ -10,7 +10,8 @@ GlobalVariableDialog::GlobalVariableDialog(Session *session, RVA offset, QWidget
       ui(new Ui::GlobalVariableDialog),
       offset(offset),
       globalVariableName(""),
-      globalVariableOffset(RVA_INVALID), session(session)
+      globalVariableOffset(RVA_INVALID),
+      session(session)
 {
     // Setup UI
     ui->setupUi(this);

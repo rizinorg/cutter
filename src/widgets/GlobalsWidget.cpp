@@ -9,7 +9,10 @@
 #include <QMenu>
 #include <QShortcut>
 
-GlobalsModel::GlobalsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+GlobalsModel::GlobalsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int GlobalsModel::rowCount(const QModelIndex &) const
 {
@@ -111,7 +114,9 @@ bool GlobalsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case GlobalsModel::NameColumn:
         return leftGlobal.name < rightGlobal.name;
     case GlobalsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftGlobal.addr) < rizin->getCommentAt(rightGlobal.addr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftGlobal.addr) < rizin->getCommentAt(rightGlobal.addr);
+        });
     default:
         break;
     }

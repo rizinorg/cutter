@@ -12,7 +12,10 @@
 #include <QStandardItemModel>
 #include <QTreeWidget>
 
-FlagsModel::FlagsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+FlagsModel::FlagsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int FlagsModel::rowCount(const QModelIndex &) const
 {
@@ -98,7 +101,8 @@ const FlagDescription *FlagsModel::description(QModelIndex index) const
     return nullptr;
 }
 
-FlagsSortFilterProxyModel::FlagsSortFilterProxyModel(Session *session, FlagsModel *source_model, QObject *parent)
+FlagsSortFilterProxyModel::FlagsSortFilterProxyModel(Session *session, FlagsModel *source_model,
+                                                     QObject *parent)
     : AddressableFilterProxyModel(source_model, parent), session(session)
 {
 }
@@ -134,7 +138,9 @@ bool FlagsSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelIn
         return leftFlag->realname < rightFlag->realname;
 
     case FlagsModel::COMMENT:
-        return LOCK(session, { return rizin->getCommentAt(leftFlag->offset) < rizin->getCommentAt(rightFlag->offset); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftFlag->offset) < rizin->getCommentAt(rightFlag->offset);
+        });
 
     default:
         break;
@@ -170,7 +176,7 @@ FlagsWidget::FlagsWidget(Session *session, MainWindow *main)
     session->connect(&DebugController::codeRebased, this, &FlagsWidget::flagsChanged);
     session->connect(&Session::refreshAll, this, &FlagsWidget::refreshFlagspaces);
     session->connect(&RizinWrapper::commentsChanged, this,
-                       [this]() { qhelpers::emitColumnChanged(flagsModel, FlagsModel::COMMENT); });
+                     [this]() { qhelpers::emitColumnChanged(flagsModel, FlagsModel::COMMENT); });
 
     auto menu = ui->flagsTreeView->getItemContextMenu();
     menu->addSeparator();

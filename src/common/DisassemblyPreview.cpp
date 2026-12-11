@@ -19,10 +19,11 @@ QString DisassemblyPreview::getToolTipStyleSheet()
                  Config()->getColor("gui.tooltip.foreground").name());
 }
 
-bool DisassemblyPreview::showDisasPreview(Session *session, QWidget *parent, const QPoint &pointOfEvent,
-                                          const RVA offsetFrom)
+bool DisassemblyPreview::showDisasPreview(Session *session, QWidget *parent,
+                                          const QPoint &pointOfEvent, const RVA offsetFrom)
 {
-    const QList<XrefDescription> refs = LOCK(session, { return rizin->getXRefs(offsetFrom, false, false); });
+    const QList<XrefDescription> refs =
+            LOCK(session, { return rizin->getXRefs(offsetFrom, false, false); });
     if (refs.length()) {
         if (refs.length() > 1) {
             qWarning() << QObject::tr(
@@ -42,10 +43,11 @@ bool DisassemblyPreview::showDisasPreview(Session *session, QWidget *parent, con
     return false;
 }
 
-bool DisassemblyPreview::showDisasPreviewAt(Session *session, QWidget *parent, const QPoint &pointOfEvent,
-                                            const RVA offset)
+bool DisassemblyPreview::showDisasPreviewAt(Session *session, QWidget *parent,
+                                            const QPoint &pointOfEvent, const RVA offset)
 {
-    const QStringList disasmPreview = LOCK(session, { return rizin->getDisassemblyPreview(offset, 10); });
+    const QStringList disasmPreview =
+            LOCK(session, { return rizin->getDisassemblyPreview(offset, 10); });
     if (!disasmPreview.isEmpty()) {
         const QFont &fnt = Config()->getFont();
         const QString tooltip = QString("<html><div style=\"font-family: %1; font-size: %2pt; "
@@ -62,7 +64,8 @@ bool DisassemblyPreview::showDisasPreviewAt(Session *session, QWidget *parent, c
     return false;
 }
 
-bool DisassemblyPreview::showDebugValueTooltip(Session *session, QWidget *parent, const QPoint &pointOfEvent,
+bool DisassemblyPreview::showDebugValueTooltip(Session *session, QWidget *parent,
+                                               const QPoint &pointOfEvent,
                                                const DisHlp::TargetAction &ta,
                                                const DisHlp::TargetContext &ctx)
 {
@@ -92,7 +95,8 @@ bool DisassemblyPreview::showDebugValueTooltip(Session *session, QWidget *parent
         break;
     }
     case DisHlp::TargetType::Memory: {
-        const ut64 addr = LOCK(session, { return rizin->math(ctx.word.mid(1, ctx.word.length() - 2)); });
+        const ut64 addr =
+                LOCK(session, { return rizin->math(ctx.word.mid(1, ctx.word.length() - 2)); });
         msg = QString("%1 = 0x%2 -> 0x%3").arg(ctx.word).arg(addr, 0, 16).arg(ta.value, 0, 16);
         break;
     }
@@ -137,8 +141,7 @@ bool DisassemblyPreview::showTooltip(Session *session, QWidget *parent, const QP
     }
 
     if (Config()->getShowVarTooltips()
-        && (session->debug()->isCurrentlyDebugging()
-            || session->debug()->isCurrentlyEmulating())
+        && (session->debug()->isCurrentlyDebugging() || session->debug()->isCurrentlyEmulating())
         && !isWordEmpty) {
         auto ta = DisHlp::resolveTarget(session, ctx, DisHlp::Debug);
         if (ta.type != DisHlp::TargetType::None

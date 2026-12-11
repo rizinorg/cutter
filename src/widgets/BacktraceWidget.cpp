@@ -4,7 +4,10 @@
 #include "core/MainWindow.h"
 #include "ui_BacktraceWidget.h"
 
-BacktraceModel::BacktraceModel(Session *session, QObject *parent) : QAbstractListModel(parent), session(session) {}
+BacktraceModel::BacktraceModel(Session *session, QObject *parent)
+    : QAbstractListModel(parent), session(session)
+{
+}
 
 int BacktraceModel::rowCount(const QModelIndex & /*parent*/) const
 {

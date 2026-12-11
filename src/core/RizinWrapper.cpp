@@ -1375,7 +1375,7 @@ QString RizinWrapper::getFunctionDisassembly(RVA addr)
         return {};
     }
 
-    TempConfig config;
+    TempConfig config(this);
     config.set("asm.lines", false);
     return getFunctionExecOut(
             [start, size, function](RzCore *core) {

@@ -63,8 +63,8 @@ public:
         ColumnCount
     };
 
-    FunctionModel(Session *session, bool nested, const QFont &defaultFont, const QFont &highlightFont,
-                  QObject *parent = nullptr);
+    FunctionModel(Session *session, bool nested, const QFont &defaultFont,
+                  const QFont &highlightFont, QObject *parent = nullptr);
 
     QModelIndex index(int row, int column,
                       const QModelIndex &parent = QModelIndex()) const override;
@@ -106,7 +106,8 @@ class FunctionSortFilterProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    FunctionSortFilterProxyModel(Session *session, FunctionModel *sourceModel, QObject *parent = nullptr);
+    FunctionSortFilterProxyModel(Session *session, FunctionModel *sourceModel,
+                                 QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;

@@ -37,7 +37,8 @@ void CallGraphWidget::onSeekChanged(RVA address)
     }
 }
 
-CallGraphView::CallGraphView(Session *session, CutterDockWidget *parent, MainWindow *main, bool global)
+CallGraphView::CallGraphView(Session *session, CutterDockWidget *parent, MainWindow *main,
+                             bool global)
     : SimpleTextGraphView(session, parent, main), global(global), refreshDeferrer(nullptr, this)
 {
     enableAddresses(true);

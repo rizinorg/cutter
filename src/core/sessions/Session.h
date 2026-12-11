@@ -284,5 +284,4 @@ private:
     void *coreBed = nullptr;
 };
 
-
 #endif // SESSION_H

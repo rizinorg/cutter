@@ -1,8 +1,8 @@
 #include "GraphOptionsWidget.h"
 
-#include "core/sessions/Session.h"
 #include "PreferencesDialog.h"
 #include "common/Configuration.h"
+#include "core/sessions/Session.h"
 #include "ui_GraphOptionsWidget.h"
 
 #include <QFontDialog>
@@ -33,7 +33,7 @@ GraphOptionsWidget::GraphOptionsWidget(Session *session, PreferencesDialog *dial
             &GraphOptionsWidget::checkGraphBlockEntryOffsetChanged);
 #endif
     session->connect(&Session::graphOptionsChanged, this,
-                       &GraphOptionsWidget::updateOptionsFromVars);
+                     &GraphOptionsWidget::updateOptionsFromVars);
     const QSpinBox *const graphSpacingWidgets[] = { ui->horizontalEdgeSpacing,
                                                     ui->horizontalBlockSpacing,
                                                     ui->verticalEdgeSpacing,
@@ -73,10 +73,10 @@ void GraphOptionsWidget::updateOptionsFromVars()
 void GraphOptionsWidget::triggerOptionsChanged() const
 {
     session->disconnect(&Session::graphOptionsChanged, this,
-                          &GraphOptionsWidget::updateOptionsFromVars);
+                        &GraphOptionsWidget::updateOptionsFromVars);
     session->triggerGraphOptionsChanged();
     session->connect(&Session::graphOptionsChanged, this,
-                       &GraphOptionsWidget::updateOptionsFromVars);
+                     &GraphOptionsWidget::updateOptionsFromVars);
 }
 
 void GraphOptionsWidget::onMaxColsSpinBoxValueChanged(int value)

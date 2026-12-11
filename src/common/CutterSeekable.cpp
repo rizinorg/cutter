@@ -15,7 +15,8 @@ CutterSeekable::~CutterSeekable() {}
 void CutterSeekable::setSynchronization(bool sync)
 {
     synchronized = sync;
-    onCoreSeekChanged(LOCK(session, { return rizin->getOffset(); }), RizinWrapper::SeekHistoryType::New);
+    onCoreSeekChanged(LOCK(session, { return rizin->getOffset(); }),
+                      RizinWrapper::SeekHistoryType::New);
     emit syncChanged();
 }
 
@@ -67,7 +68,8 @@ void CutterSeekable::seekToReference(RVA offset)
         return;
     }
 
-    const QList<XrefDescription> refs = LOCK(session, { return rizin->getXRefs(offset, false, false); });
+    const QList<XrefDescription> refs =
+            LOCK(session, { return rizin->getXRefs(offset, false, false); });
 
     if (refs.length()) {
         if (refs.length() > 1) {

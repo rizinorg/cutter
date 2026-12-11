@@ -4,7 +4,8 @@
 
 #include <utility>
 
-void Colors::colorizeAssembly(Session *session, RichTextPainter::List &list, QString opcode, ut64 typeNum)
+void Colors::colorizeAssembly(Session *session, RichTextPainter::List &list, QString opcode,
+                              ut64 typeNum)
 {
     RichTextPainter::CustomRichText assembly;
     assembly.highlight = false;

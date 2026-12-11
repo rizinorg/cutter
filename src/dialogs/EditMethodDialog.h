@@ -46,14 +46,15 @@ public:
      * @param desc initial data for the method information
      * @return whether the dialog was accepted by the user
      */
-    static bool showDialog(Session *session, const QString &title, bool classFixed, QString *className,
-                           AnalysisMethodDescription *desc, QWidget *parent = nullptr);
+    static bool showDialog(Session *session, const QString &title, bool classFixed,
+                           QString *className, AnalysisMethodDescription *desc,
+                           QWidget *parent = nullptr);
 
     /**
      * @brief Show the dialog to add a new method in a given class
      */
-    static void newMethod(Session *session, QString className = nullptr, const QString &meth = QString(),
-                          QWidget *parent = nullptr);
+    static void newMethod(Session *session, QString className = nullptr,
+                          const QString &meth = QString(), QWidget *parent = nullptr);
 
     /**
      * @brief Show the dialog to edit a given method of a given class

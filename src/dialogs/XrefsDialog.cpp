@@ -17,7 +17,8 @@ XrefsDialog::XrefsDialog(Session *session, MainWindow *parent, bool hideXrefFrom
       toProxyModel(&toModel),
       fromModel(session, this),
       fromProxyModel(&fromModel),
-      ui(new Ui::XrefsDialog), session(session)
+      ui(new Ui::XrefsDialog),
+      session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
@@ -156,8 +157,8 @@ void XrefsDialog::updatePreview(RVA addr)
                         offset = rz_core_prevop_addr_force(core, core->offset, 20);
                     }
                     rz_core_seek(core, offset, true);
-                    rz_core_print_disasm(core, core->offset, core->block, (int)core->blocksize,
-                                         40, nullptr, nullptr);
+                    rz_core_print_disasm(core, core->offset, core->block, (int)core->blocksize, 40,
+                                         nullptr, nullptr);
                     return true;
                 },
                 addr);
@@ -242,9 +243,12 @@ QString XrefModel::xrefTypeString(const QString &type)
     return type;
 }
 
-XrefModel::XrefModel(Session *session, QObject *parent) : AddressableItemModel(parent) {}
+XrefModel::XrefModel(Session *session, QObject *parent)
+    : AddressableItemModel(parent), session(session)
+{
+}
 
-void XrefModel::readForOffset(RVA offset, bool to, bool whole_function), session(session)
+void XrefModel::readForOffset(RVA offset, bool to, bool whole_function)
 {
     beginResetModel();
     this->to = to;
@@ -294,7 +298,8 @@ QVariant XrefModel::data(const QModelIndex &index, int role) const
                 return QString();
             }
         case COMMENT:
-            return to ? LOCK(session, { return rizin->getCommentAt(xref.from); }) : LOCK(session, { return rizin->getCommentAt(xref.to); });
+            return to ? LOCK(session, { return rizin->getCommentAt(xref.from); })
+                      : LOCK(session, { return rizin->getCommentAt(xref.to); });
         }
         return QVariant();
     case flagDescriptionRole:

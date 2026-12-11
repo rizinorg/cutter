@@ -6,7 +6,8 @@
 
 #include <QVBoxLayout>
 
-ResourcesModel::ResourcesModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session)
+ResourcesModel::ResourcesModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
 {
 }
 
@@ -118,7 +119,7 @@ ResourcesWidget::ResourcesWidget(Session *session, MainWindow *main)
 
     session->connect(&Session::refreshAll, this, &ResourcesWidget::refreshResources);
     session->connect(&RizinWrapper::commentsChanged, this,
-                       [this]() { qhelpers::emitColumnChanged(model, ResourcesModel::COMMENT); });
+                     [this]() { qhelpers::emitColumnChanged(model, ResourcesModel::COMMENT); });
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,
             [this] { ui->quickFilterView->setItemCount(filterModel->rowCount()); });
 }

@@ -1,7 +1,7 @@
 #include "VersionInfoDialog.h"
 
-#include "core/sessions/Session.h"
 #include "common/Helpers.h"
+#include "core/sessions/Session.h"
 #include "ui_VersionInfoDialog.h"
 
 #include <QClipboard>

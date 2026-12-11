@@ -10,7 +10,10 @@
 #include <QShortcut>
 #include <QTreeWidget>
 
-ImportsModel::ImportsModel(Session *session, QObject *parent) : AddressableItemModel(parent), session(session) {}
+ImportsModel::ImportsModel(Session *session, QObject *parent)
+    : AddressableItemModel(parent), session(session)
+{
+}
 
 int ImportsModel::rowCount(const QModelIndex &parent) const
 {
@@ -157,7 +160,9 @@ bool ImportsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case ImportsModel::NameColumn:
         return leftImport.name < rightImport.name;
     case ImportsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftImport.plt) < rizin->getCommentAt(rightImport.plt); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftImport.plt) < rizin->getCommentAt(rightImport.plt);
+        });
 
     default:
         break;

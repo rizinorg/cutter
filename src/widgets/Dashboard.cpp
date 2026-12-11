@@ -19,7 +19,8 @@
 #include <QStringList>
 #include <QTreeWidget>
 
-Dashboard::Dashboard(Session *session, MainWindow *main) : CutterDockWidget(session, main), ui(new Ui::Dashboard)
+Dashboard::Dashboard(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main), ui(new Ui::Dashboard)
 {
     ui->setupUi(this);
 
@@ -166,8 +167,8 @@ void Dashboard::onCertificateButtonClicked()
     QDialog dialog(this);
     auto view = new QTreeWidget(&dialog);
     view->setHeaderLabels({ tr("Key"), tr("Value") });
-    view->addTopLevelItem(Cutter::jsonTreeWidgetItem(QString("<%1>").arg(tr("root")),
-                                                     LOCK(session, { return rizin->getSignatureInfo(); })));
+    view->addTopLevelItem(Cutter::jsonTreeWidgetItem(
+            QString("<%1>").arg(tr("root")), LOCK(session, { return rizin->getSignatureInfo(); })));
     CutterTreeView::applyCutterStyle(view);
     view->expandAll();
     view->resize(900, 600);

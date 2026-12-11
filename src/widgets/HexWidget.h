@@ -1,8 +1,8 @@
 #ifndef HEXWIDGET_H
 #define HEXWIDGET_H
 
-#include "core/sessions/Session.h"
 #include "common/IOModesController.h"
+#include "core/sessions/Session.h"
 #include "dialogs/HexdumpRangeDialog.h"
 
 #include <QMenu>

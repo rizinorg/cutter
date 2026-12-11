@@ -179,7 +179,8 @@ void HexdumpWidget::initParsing()
 
     ui->parseArchComboBox->insertItems(0, LOCK(session, { return rizin->getAsmPluginNames(); }));
 
-    ui->parseEndianComboBox->setCurrentIndex(LOCK(session, { return rizin->getConfigb("cfg.bigendian"); }) ? 1 : 0);
+    ui->parseEndianComboBox->setCurrentIndex(
+            LOCK(session, { return rizin->getConfigb("cfg.bigendian"); }) ? 1 : 0);
 }
 
 void HexdumpWidget::selectionChanged(HexWidget::Selection selection)

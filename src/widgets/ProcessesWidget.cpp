@@ -44,7 +44,7 @@ ProcessesWidget::ProcessesWidget(Session *session, MainWindow *main)
     session->connect(&Session::refreshAll, this, &ProcessesWidget::updateContents);
     session->connect(&RizinWrapper::registersChanged, this, &ProcessesWidget::updateContents);
     session->connect(&DebugController::debugTaskStateChanged, this,
-                       &ProcessesWidget::updateContents);
+                     &ProcessesWidget::updateContents);
     // Seek doesn't necessarily change when switching processes
     session->connect(&DebugController::switchedProcess, this, &ProcessesWidget::updateContents);
     connect(Config(), &Configuration::fontsUpdated, this, &ProcessesWidget::fontsUpdatedSlot);

@@ -48,7 +48,9 @@ RVA DisassemblyHelper::getXRefFromWord(Session *session, RVA offset, const QStri
 
 bool DisassemblyHelper::isXRefFromComment(Session *session, RVA offset, const QString &line)
 {
-    return LOCK(session, { return rizin->getXRefCommentAt(offset); }).simplified().contains(line.simplified());
+    return LOCK(session, { return rizin->getXRefCommentAt(offset); })
+            .simplified()
+            .contains(line.simplified());
 }
 
 RVA DisassemblyHelper::readDisassemblyOffset(const QTextCursor &tc)
@@ -130,9 +132,8 @@ DisassemblyHelper::TargetContext DisassemblyHelper::getContextFromCursor(QTextCu
     return ctx;
 }
 
-DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(Session *session,
-                                                                const TargetContext &ctx,
-                                                                 int filter)
+DisassemblyHelper::TargetAction
+DisassemblyHelper::resolveTarget(Session *session, const TargetContext &ctx, int filter)
 {
     TargetAction res = { RVA_INVALID, TargetType::None };
 
@@ -165,7 +166,8 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(Session *sessio
     }
 
     if (filter & TargetFilter::VariableXrefs) {
-        const XrefDescription xref = LOCK(session, { return rizin->getFirstXRefForVariable(ctx.word, ctx.offset); });
+        const XrefDescription xref =
+                LOCK(session, { return rizin->getFirstXRefForVariable(ctx.word, ctx.offset); });
         if (!xref.fromStr.isEmpty() || !xref.toStr.isEmpty()) {
             res.value = xref.from;
             res.type = TargetType::VariableXRef;

@@ -7,8 +7,12 @@
 #include <QMetaType>
 #include <QPushButton>
 
-EditVariablesDialog::EditVariablesDialog(Session *session, RVA offset, const QString &initialVar, QWidget *parent)
-    : QDialog(parent), ui(new Ui::EditVariablesDialog), functionAddress(RVA_INVALID), session(session)
+EditVariablesDialog::EditVariablesDialog(Session *session, RVA offset, const QString &initialVar,
+                                         QWidget *parent)
+    : QDialog(parent),
+      ui(new Ui::EditVariablesDialog),
+      functionAddress(RVA_INVALID),
+      session(session)
 {
     ui->setupUi(this);
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &EditVariablesDialog::applyFields);
@@ -115,8 +119,12 @@ static void addTypeDescriptionsToComboBox(QComboBox *comboBox, const QList<TypeD
 
 void EditVariablesDialog::populateTypesComboBox()
 {
-    addTypeDescriptionsToComboBox(ui->typeComboBox, LOCK(session, { return rizin->getAllStructs(); }));
-    addTypeDescriptionsToComboBox(ui->typeComboBox, LOCK(session, { return rizin->getAllPrimitiveTypes(); }));
-    addTypeDescriptionsToComboBox(ui->typeComboBox, LOCK(session, { return rizin->getAllEnums(); }));
-    addTypeDescriptionsToComboBox(ui->typeComboBox, LOCK(session, { return rizin->getAllTypedefs(); }));
+    addTypeDescriptionsToComboBox(ui->typeComboBox,
+                                  LOCK(session, { return rizin->getAllStructs(); }));
+    addTypeDescriptionsToComboBox(ui->typeComboBox,
+                                  LOCK(session, { return rizin->getAllPrimitiveTypes(); }));
+    addTypeDescriptionsToComboBox(ui->typeComboBox,
+                                  LOCK(session, { return rizin->getAllEnums(); }));
+    addTypeDescriptionsToComboBox(ui->typeComboBox,
+                                  LOCK(session, { return rizin->getAllTypedefs(); }));
 }

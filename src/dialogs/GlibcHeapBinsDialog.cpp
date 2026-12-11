@@ -1,18 +1,20 @@
 #include "GlibcHeapBinsDialog.h"
 
-#include "core/sessions/Session.h"
 #include "GlibcHeapInfoDialog.h"
+#include "core/sessions/Session.h"
 #include "ui_GlibcHeapBinsDialog.h"
 
 #include <HeapBinsGraphView.h>
 
-GlibcHeapBinsDialog::GlibcHeapBinsDialog(Session *session, RVA mState, MainWindow *main, QWidget *parent)
+GlibcHeapBinsDialog::GlibcHeapBinsDialog(Session *session, RVA mState, MainWindow *main,
+                                         QWidget *parent)
     : QDialog(parent),
       ui(new Ui::GlibcHeapBinsDialog),
       mState(mState),
       binsModel(new BinsModel(session, mState, this)),
       graphView(nullptr),
-      main(main), session(session)
+      main(main),
+      session(session)
 {
     ui->setupUi(this);
     ui->viewBins->setModel(binsModel);

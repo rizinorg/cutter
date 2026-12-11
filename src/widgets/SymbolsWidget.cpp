@@ -6,7 +6,10 @@
 
 #include <QShortcut>
 
-SymbolsModel::SymbolsModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session) {}
+SymbolsModel::SymbolsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int SymbolsModel::rowCount(const QModelIndex &) const
 {
@@ -108,7 +111,9 @@ bool SymbolsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case SymbolsModel::NameColumn:
         return leftSymbol.name < rightSymbol.name;
     case SymbolsModel::CommentColumn:
-        return LOCK(session, { return rizin->getCommentAt(leftSymbol.vaddr) < rizin->getCommentAt(rightSymbol.vaddr); });
+        return LOCK(session, {
+            return rizin->getCommentAt(leftSymbol.vaddr) < rizin->getCommentAt(rightSymbol.vaddr);
+        });
     default:
         break;
     }

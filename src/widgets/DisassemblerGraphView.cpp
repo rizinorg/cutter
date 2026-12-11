@@ -8,8 +8,8 @@
 #include "common/DisassemblyPreview.h"
 #include "common/Helpers.h"
 #include "common/TempConfig.h"
-#include "core/sessions/Session.h"
 #include "core/MainWindow.h"
+#include "core/sessions/Session.h"
 #include "shortcuts/ShortcutManager.h"
 
 #include <QAction>
@@ -30,7 +30,9 @@
 
 namespace DisHlp = DisassemblyHelper;
 
-DisassemblerGraphView::DisassemblerGraphView(Session *session, QWidget *parent, CutterSeekable *seekable, MainWindow *mainWindow, const QList<QAction *> &additionalMenuActions)
+DisassemblerGraphView::DisassemblerGraphView(Session *session, QWidget *parent,
+                                             CutterSeekable *seekable, MainWindow *mainWindow,
+                                             const QList<QAction *> &additionalMenuActions)
     : CutterGraphView(session, parent),
       highlightToken(nullptr),
       blockMenu(new DisassemblyContextMenu(session, this, mainWindow)),
@@ -52,10 +54,8 @@ DisassemblerGraphView::DisassemblerGraphView(Session *session, QWidget *parent, 
     session->connect(&RizinWrapper::flagsChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&RizinWrapper::globalVarsChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&RizinWrapper::varsChanged, this, &DisassemblerGraphView::refreshView);
-    session->connect(&RizinWrapper::instructionChanged, this,
-                       &DisassemblerGraphView::refreshView);
-    session->connect(&RizinWrapper::breakpointsChanged, this,
-                       &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::instructionChanged, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::breakpointsChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&RizinWrapper::functionsChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&Session::asmOptionsChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&Session::refreshCodeViews, this, &DisassemblerGraphView::refreshView);
@@ -96,7 +96,7 @@ DisassemblerGraphView::DisassemblerGraphView(Session *session, QWidget *parent, 
     actionUnhighlight.setVisible(false);
 
     highlightBB->setText(tr("Highlight block"));
-    connect(highlightBB, &QAction::triggered, this, [this]() {
+    connect(highlightBB, &QAction::triggered, this, [this, session]() {
         auto bbh = session->getBBHighlighter();
         const RVA currBlockEntry = blockForAddress(this->seekable->getOffset())->entry;
 
@@ -114,7 +114,7 @@ DisassemblerGraphView::DisassemblerGraphView(Session *session, QWidget *parent, 
     });
 
     actionUnhighlight.setText(tr("Unhighlight block"));
-    connect(&actionUnhighlight, &QAction::triggered, this, [this]() {
+    connect(&actionUnhighlight, &QAction::triggered, this, [this, session]() {
         auto bbh = session->getBBHighlighter();
         bbh->clear(blockForAddress(this->seekable->getOffset())->entry);
         emit Config()->colorsUpdated();
@@ -188,7 +188,8 @@ void DisassemblerGraphView::loadCurrentGraph()
         highlightToken = nullptr;
     }
 
-    const RzAnalysisFunction *fcn = LOCK(session, { return rizin->functionIn(seekable->getOffset()); });
+    const RzAnalysisFunction *fcn =
+            LOCK(session, { return rizin->functionIn(seekable->getOffset()); });
 
     windowTitle = tr("Graph");
     if (fcn && RZ_STR_ISNOTEMPTY(fcn->name)) {
@@ -991,7 +992,8 @@ void DisassemblerGraphView::blockDoubleClicked(GraphView::GraphBlock &block, QMo
     ctx.offset = getAddrForMouseEvent(block, &pos);
     ctx.arrow = getTruePathForOffset(ctx.offset);
 
-    const DisHlp::TargetAction ta = DisHlp::resolveTarget(session, ctx, DisHlp::TargetFilter::Standard);
+    const DisHlp::TargetAction ta =
+            DisHlp::resolveTarget(session, ctx, DisHlp::TargetFilter::Standard);
     switch (ta.type) {
     case DisHlp::TargetType::TypeName:
         session->showTypeInTypesWidget(ctx.word);

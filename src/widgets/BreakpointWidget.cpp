@@ -11,7 +11,8 @@
 #include <QMenu>
 #include <QStyledItemDelegate>
 
-BreakpointModel::BreakpointModel(Session *session, QObject *parent) : AddressableItemModel<QAbstractListModel>(parent), session(session)
+BreakpointModel::BreakpointModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
 {
 }
 
@@ -218,8 +219,7 @@ BreakpointWidget::BreakpointWidget(Session *session, MainWindow *main)
     contextMenu->addAction(actionDelBreakpoint);
 
     session->connect(&Session::refreshAll, this, &BreakpointWidget::refreshBreakpoint);
-    session->connect(&RizinWrapper::breakpointsChanged, this,
-                       &BreakpointWidget::refreshBreakpoint);
+    session->connect(&RizinWrapper::breakpointsChanged, this, &BreakpointWidget::refreshBreakpoint);
     session->connect(&DebugController::codeRebased, this, &BreakpointWidget::refreshBreakpoint);
     session->connect(&Session::refreshCodeViews, this, &BreakpointWidget::refreshBreakpoint);
     session->connect(&RizinWrapper::commentsChanged, this, [this]() {
@@ -229,7 +229,7 @@ BreakpointWidget::BreakpointWidget(Session *session, MainWindow *main)
             &BreakpointWidget::addBreakpointDialog);
     connect(ui->delBreakpoint, &QAbstractButton::clicked, this, &BreakpointWidget::delBreakpoint);
     connect(ui->delAllBreakpoints, &QAbstractButton::clicked, this,
-            [this] { LOCK(session, { rizin->delAllBreakpoints(); }); });
+            [this, session] { LOCK(session, { rizin->delAllBreakpoints(); }); });
 }
 
 BreakpointWidget::~BreakpointWidget() = default;

@@ -95,9 +95,9 @@ const char *missingBinMessage()
     return message.constData();
 }
 
-LegacyLock CoreRef::operator->() const
+LockedCall CoreRef::operator->() const
 {
-    return LegacyLock(session());
+    return LockedCall { session()->lock() };
 }
 
 CoreRef core()
@@ -105,14 +105,21 @@ CoreRef core()
     return {};
 }
 
+// The session of a core test, unset for app tests which use the main window's session
+static Session *coreTestSession = nullptr;
+
 Session *session()
 {
-    return Session::instance();
+    if (coreTestSession) {
+        return coreTestSession;
+    }
+    MainWindow *main = mainWindow();
+    return main ? main->getSession() : nullptr;
 }
 
-RizinWrapper *wrapper()
+const RizinWrapper *wrapper()
 {
-    return Session::instance()->getWrapper();
+    return session()->getWrapper();
 }
 
 MainWindow *mainWindow()
@@ -147,9 +154,12 @@ int runCoreTest(std::unique_ptr<QObject> test, int &argc, char **argv)
     QTest::qInit(test.get(), argc, argv);
 
     const QApplication app(argc, argv);
-    Session::setInstance(new Session { false });
+    const auto testSession = std::make_unique<Session>(false);
+    coreTestSession = testSession.get();
 
-    return runTests(test);
+    const int result = runTests(test);
+    coreTestSession = nullptr;
+    return result;
 }
 
 int runAppTest(std::unique_ptr<QObject> test, int &argc, char **argv, const QString &bin)

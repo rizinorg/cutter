@@ -18,7 +18,8 @@ class HexdumpRangeDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit HexdumpRangeDialog(Session *session, QWidget *parent = nullptr, bool allowEmpty = false);
+    explicit HexdumpRangeDialog(Session *session, QWidget *parent = nullptr,
+                                bool allowEmpty = false);
     ~HexdumpRangeDialog();
     bool empty() const;
     RVA getStartAddress() const;
