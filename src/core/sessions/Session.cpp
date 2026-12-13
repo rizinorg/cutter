@@ -58,6 +58,14 @@ Session::Session(bool loadRizinPlugins, QObject *parent)
 #endif
 {
     wrapper = new RizinWrapper(this);
+    wrapper->setSignalPoster([this](std::function<void()> emitSignal) {
+        // a background thread doesn't hold the lock, nothing to wait for
+        if (lockOwner.load() != QThread::currentThread()) {
+            emitSignal();
+            return;
+        }
+        pendingSignals.push_back(std::move(emitSignal));
+    });
     debugController = new DebugController(this);
 
     // Initialize graph node highlighter
@@ -336,8 +344,8 @@ void RizinLocked::unlock()
     assert(session->lockDepth > 0);
     session->lockDepth--;
     if (session->lockDepth == 0) {
-        pendingSignals = std::exchange(session->wrapper->pendingSignals, {});
-        session->wrapper->lockOwner = nullptr;
+        pendingSignals = std::exchange(session->pendingSignals, {});
+        session->lockOwner = nullptr;
         // put the core to sleep so that background RzCoreTasks can run while nobody holds the lock
         session->coreBed = session->wrapper->handleSleepBegin();
     }
@@ -365,7 +373,7 @@ void RizinLocked::lock()
             session->wrapper->handleSleepEnd(session->coreBed);
             session->coreBed = nullptr;
         }
-        session->wrapper->lockOwner = QThread::currentThread();
+        session->lockOwner = QThread::currentThread();
     }
 }
 

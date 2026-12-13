@@ -25,7 +25,7 @@
 #include <rz_socket.h>
 #include <sdb.h>
 
-// signals must go through post() so they are emitted after the session lock is released.
+// signals must go through post()
 #undef emit
 #define emit static_assert(false, "use post(&RizinWrapper::signal, args...) instead of emit");
 
@@ -184,6 +184,11 @@ void RizinWrapper::setDebugStateProvider(std::function<bool()> currentlyDebuggin
 {
     this->currentlyDebuggingCb = std::move(currentlyDebuggingCb);
     this->currentlyEmulatingCb = std::move(currentlyEmulatingCb);
+}
+
+void RizinWrapper::setSignalPoster(std::function<void(std::function<void()>)> poster)
+{
+    signalPoster = std::move(poster);
 }
 
 void *RizinWrapper::handleSleepBegin()
