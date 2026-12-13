@@ -18,12 +18,15 @@
 #include <QMutex>
 #include <QObject>
 #include <QStringList>
+#include <QThread>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <rz_heap_glibc.h>
 #include <rz_project.h>
 #include <type_traits>
+#include <vector>
 
 class AsyncTaskManager;
 class BasicInstructionHighlighter;
@@ -276,6 +279,15 @@ private:
      * Only modified while the mutex is held.
      */
     int lockDepth = 0;
+    /**
+     * @brief Thread currently holding the lock, nullptr if none.
+     */
+    std::atomic<QThread *> lockOwner = nullptr;
+    /**
+     * @brief Wrapper signals posted while the lock was held, emitted after the outermost lock is
+     * released so that slots never run with the lock held.
+     */
+    std::vector<std::function<void()>> pendingSignals;
     /**
      * @brief Handle returned by rz_interrupt_sleep_begin() while no RizinLocked holds the session.
      * The core's main task is put to sleep when the outermost lock is released, so that background
