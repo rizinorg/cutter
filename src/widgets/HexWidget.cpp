@@ -2005,7 +2005,8 @@ void HexWidget::fillSelectionBackground(QPainter &painter, bool ascii)
 
 QVector<QPolygonF> HexWidget::rangePolygons(RVA start, RVA last, bool ascii)
 {
-    if (last < startAddress || start > lastVisibleAddr()) {
+    const uint64_t lastDrawnAddr = startAddress + itemRowByteLen() * drawnLines() - 1;
+    if (last < startAddress || start > lastDrawnAddr) {
         return {};
     }
 
@@ -2014,7 +2015,7 @@ QVector<QPolygonF> HexWidget::rangePolygons(RVA start, RVA last, bool ascii)
 
     /* Convert absolute values to relative */
     const int startOffset = std::max(uint64_t(start), startAddress) - startAddress;
-    const int endOffset = std::min(uint64_t(last), lastVisibleAddr()) - startAddress;
+    const int endOffset = std::min(uint64_t(last), lastDrawnAddr) - startAddress;
 
     QVector<QPolygonF> parts;
 
