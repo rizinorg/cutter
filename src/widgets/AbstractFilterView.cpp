@@ -1,5 +1,6 @@
 #include "AbstractFilterView.h"
 
+#include "common/Configuration.h"
 #include "shortcuts/ShortcutManager.h"
 
 #include <QAbstractItemView>
@@ -106,39 +107,37 @@ void AbstractFilterView::showCustomContextMenu(const QPoint &pos)
     const QWidget *child = this->childAt(pos);
 
     QMenu *menu;
-    QAction *showItemCountAction;
-    const QString showItemCountStr(tr("Show item count"));
-
-    QAction *autoHideItemCountAction;
-    const QString autoHideItemCountStr(tr("Hide item count on overflow"));
+    QMenu *optionsMenu;
 
     if (child && (child == lineEdit() || child->parentWidget() == lineEdit())) {
         menu = lineEdit()->createStandardContextMenu();
         menu->addSeparator();
-
-        QMenu *optionsMenu = menu->addMenu(tr("Options"));
-        showItemCountAction = optionsMenu->addAction(showItemCountStr);
-        autoHideItemCountAction = optionsMenu->addAction(autoHideItemCountStr);
-
+        optionsMenu = menu->addMenu(tr("Options"));
     } else {
         menu = new QMenu(this);
-        showItemCountAction = menu->addAction(showItemCountStr);
-        autoHideItemCountAction = menu->addAction(autoHideItemCountStr);
+        optionsMenu = menu;
     }
 
+    optionsMenu->addSection(tr("Global settings"))->setEnabled(false);
+    auto *showItemCountAction = optionsMenu->addAction(tr("Show item count"));
     showItemCountAction->setCheckable(true);
-    showItemCountAction->setChecked(lineEdit()->itemCountVisible());
-    connect(showItemCountAction, &QAction::triggered, this,
-            [autoHideItemCountAction, this](bool checked) {
-                showItemCount(checked);
-                autoHideItemCountAction->setEnabled(checked);
-            });
+    showItemCountAction->setChecked(Config()->getItemCountVisible());
+    connect(showItemCountAction, &QAction::triggered, Config(),
+            &Configuration::setItemCountVisible);
 
+    auto *autoHideItemCountAction = optionsMenu->addAction(tr("Hide item count on overflow"));
     autoHideItemCountAction->setCheckable(true);
-    autoHideItemCountAction->setChecked(lineEdit()->itemCountAutoHide());
+    autoHideItemCountAction->setChecked(Config()->getItemCountAutoHide());
     autoHideItemCountAction->setEnabled(showItemCountAction->isChecked());
-    connect(autoHideItemCountAction, &QAction::triggered, lineEdit(),
-            &ItemCountLineEdit::setItemCountAutoHide);
+    connect(autoHideItemCountAction, &QAction::triggered, Config(),
+            &Configuration::setItemCountAutoHide);
+    connect(Config(), &Configuration::itemCountOptionsChanged, menu,
+            [showItemCountAction, autoHideItemCountAction]() {
+                const bool visible = Config()->getItemCountVisible();
+                showItemCountAction->setChecked(visible);
+                autoHideItemCountAction->setChecked(Config()->getItemCountAutoHide());
+                autoHideItemCountAction->setEnabled(visible);
+            });
 
     menu->exec(this->mapToGlobal(pos));
 
