@@ -352,7 +352,7 @@ void RizinLocked::unlock()
     locked = false;
     session->mutex.unlock();
 
-    // emit the signals posted while the lock was held, slots are free to lock again
+    // emit the signals posted while the lock was held
     for (const auto &emitSignal : pendingSignals) {
         emitSignal();
     }
