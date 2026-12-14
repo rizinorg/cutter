@@ -24,7 +24,7 @@ struct CutterCommandLineOptions
 /**
  * @brief Main application class for Cutter
  */
-class CutterApplication : public QApplication
+class CUTTER_EXPORT CutterApplication : public QApplication
 {
     Q_OBJECT
 
