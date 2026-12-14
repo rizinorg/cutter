@@ -93,7 +93,7 @@ public:
     /**
      * @brief Applies the saved color theme to @p session
      */
-    void applyColorTheme(Session *session);
+    void applyColorTheme(Session *session) const;
 
     void resetAll();
 

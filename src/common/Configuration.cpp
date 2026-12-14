@@ -552,7 +552,7 @@ void Configuration::setColorTheme(const QString &theme)
     loadCutterColors(theme);
 }
 
-void Configuration::applyColorTheme(Session *session)
+void Configuration::applyColorTheme(Session *session) const
 {
     const QString theme = getColorTheme();
     auto rizin = session->lock();
