@@ -142,6 +142,7 @@ DisassemblyWidget::DisassemblyWidget(Session *session, MainWindow *main)
     session->connect(&RizinWrapper::functionsChanged, this, refresh);
     session->connect(&RizinWrapper::functionRenamed, this, refresh);
     session->connect(&RizinWrapper::varsChanged, this, refresh);
+    session->connect(&RizinWrapper::registersChanged, this, refresh);
     session->connect(&Session::asmOptionsChanged, this, refresh);
     session->connect(&Session::refreshCodeViews, this, [this] {
         breakpointsDirty = true;

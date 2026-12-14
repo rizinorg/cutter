@@ -939,7 +939,6 @@ signals:
     void registersChanged();
     void instructionChanged(RVA offset);
     void breakpointsChanged(RVA offset);
-    void refreshCodeViews();
     void stackChanged();
     void marksChanged();
 
