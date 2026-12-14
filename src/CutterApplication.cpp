@@ -585,7 +585,7 @@ bool CutterApplication::parseCommandLineOptions()
         opts.enableRizinPlugins = false;
     }
 
-    this->clOptions = opts;
+    this->clOptions = std::move(opts);
     return true;
 }
 

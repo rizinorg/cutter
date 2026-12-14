@@ -398,7 +398,7 @@ void NewFileDialog::loadFile(const QString &filename)
 
     // Close dialog and open MainWindow/InitialOptionsDialog
     InitialOptions options;
-    options.filename = ioFile;
+    options.filename = std::move(ioFile);
     main->openNewFile(options, isFileless);
 
     close();

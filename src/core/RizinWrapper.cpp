@@ -1684,7 +1684,7 @@ AddrRefs RizinWrapper::getAddrRefs(RVA addr, int depth)
         }
 
         if (!perms.isEmpty()) {
-            refs.perms = perms;
+            refs.perms = std::move(perms);
         }
     }
 
@@ -1715,7 +1715,7 @@ AddrRefs RizinWrapper::getAddrRefs(RVA addr, int depth)
                     if (strVal.size() == buf.size()) {
                         strVal += "...";
                     }
-                    refs.string = strVal;
+                    refs.string = std::move(strVal);
                 }
                 refs.ref = std::make_shared<AddrRefs>(ref);
             }
@@ -2430,7 +2430,7 @@ QList<RzAsmPluginDescription> RizinWrapper::getRAsmPluginDescriptions()
                 } else {
                     caps += "__";
                 }
-                plugin.capabilities = caps;
+                plugin.capabilities = std::move(caps);
 
                 ret << plugin;
                 return true;
@@ -3325,7 +3325,7 @@ QList<EvaluableVarDescription> RizinWrapper::getAllEvaluableVars()
             if (value.isNull()) {
                 value = QString::fromUtf8(rz_config_entry_get_as_string(entry));
             }
-            var.value = value;
+            var.value = std::move(value);
 
             const RzSetS *optionsSet = rz_config_var_get_options(v);
             if (optionsSet) {

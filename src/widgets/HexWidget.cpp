@@ -897,7 +897,7 @@ bool HexWidget::handleNumberWrite(QKeyEvent *event)
         if (overwrite) {
             typeOverwriteModeChar(keyText[0]);
         } else if (!editingWord /* && !overwrite */) {
-            editWord = keyText;
+            editWord = std::move(keyText);
             editWordPos = editWord.length();
             editWordState = EditWordState::WriteEdited;
         } else if (itemFormat == ItemFormatFloat || editWord.length() < itemCharLen) {
