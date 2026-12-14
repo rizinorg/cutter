@@ -2035,7 +2035,7 @@ void RizinWrapper::delAllBreakpoints()
 
     const QList<RVA> addresses = getBreakpointsAddresses();
     rz_bp_del_all(core->dbg->bp);
-    for (RVA addr : addresses) {
+    for (const RVA addr : addresses) {
         post(&RizinWrapper::breakpointsChanged, addr);
     }
 }
