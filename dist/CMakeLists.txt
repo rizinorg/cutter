@@ -206,10 +206,10 @@ if(CUTTER_PACKAGE_RZ_GHIDRA)
 		# That way rz-ghidra build process is the same as with any other external plugin built against
 		# installed Cutter.
 		ExternalProject_Add(rz-ghidra
-			GIT_REPOSITORY https://github.com/rizinorg/rz-ghidra
+			GIT_REPOSITORY https://github.com/PremadeS/rz-ghidra
 			#GIT_TAG v0.3.0
 			#GIT_TAG c7a50a2e7c0a95cd52b167c9ee0fa1805223f08e
-			GIT_TAG dev
+			GIT_TAG view-context
 			#GIT_SHALLOW ON # disable this line when using commit hash
 			CONFIGURE_COMMAND ""
 			BUILD_COMMAND ""
