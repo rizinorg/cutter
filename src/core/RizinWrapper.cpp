@@ -307,7 +307,6 @@ void RizinWrapper::setRegister(const QString &regName, const QString &regValue)
     const ut64 val = rz_num_math(core->num, regValue.toUtf8().constData());
     rz_core_reg_assign_sync(core, getReg(), regSync, regName.toUtf8().constData(), val);
     post(&RizinWrapper::registersChanged);
-    post(&RizinWrapper::refreshCodeViews);
 }
 
 QString RizinWrapper::sanitizeStringForCommand(QString s)
@@ -734,7 +733,7 @@ void RizinWrapper::renameFunctionVariable(const QString &newName, const QString 
     if (variable) {
         rz_analysis_var_rename(variable, newName.toUtf8().constData(), true);
     }
-    post(&RizinWrapper::refreshCodeViews);
+    post(&RizinWrapper::varsChanged);
 }
 
 void RizinWrapper::delFlag(RVA addr)
@@ -2034,8 +2033,11 @@ void RizinWrapper::delBreakpoint(RVA addr)
 void RizinWrapper::delAllBreakpoints()
 {
 
+    const QList<RVA> addresses = getBreakpointsAddresses();
     rz_bp_del_all(core->dbg->bp);
-    post(&RizinWrapper::refreshCodeViews);
+    for (RVA addr : addresses) {
+        post(&RizinWrapper::breakpointsChanged, addr);
+    }
 }
 
 void RizinWrapper::enableBreakpoint(RVA addr)

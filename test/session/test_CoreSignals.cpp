@@ -77,7 +77,7 @@ private slots:
     void commentEditsNotifyOnceWithAddress();
     void renameFunctionNotifiesOnceWithNewName();
     void renameFunctionWithoutFunctionNotifiesNothing();
-    void renameVariableNotifiesCodeViewsOnce();
+    void renameVariableNotifiesVarsChangedOnce();
     void flagEditsNotifyOnce();
     void renameGlobalVariableKeepsTypeAndNotifiesOnce();
     void byteEditNotifiesInstructionChangedWithAddress();
@@ -193,9 +193,9 @@ void TestCoreSignals::renameFunctionWithoutFunctionNotifiesNothing()
 }
 
 /**
- * @brief Renaming a variable emits refreshCodeViews once.
+ * @brief Renaming a variable emits varsChanged once.
  */
-void TestCoreSignals::renameVariableNotifiesCodeViewsOnce()
+void TestCoreSignals::renameVariableNotifiesVarsChangedOnce()
 {
     const auto core = CutterTest::core();
     const QList<VariableDescription> variables = core->getVariables(variableFunction);
@@ -204,7 +204,7 @@ void TestCoreSignals::renameVariableNotifiesCodeViewsOnce()
     const QString newName = QStringLiteral("cutter_test_var");
     QVERIFY(!hasVariable(core, variableFunction, newName));
 
-    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::refreshCodeViews);
+    QSignalSpy spy(CutterTest::wrapper(), &RizinWrapper::varsChanged);
 
     core->renameFunctionVariable(newName, oldName, variableFunction);
     QCOMPARE(spy.count(), 1);

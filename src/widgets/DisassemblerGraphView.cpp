@@ -54,6 +54,7 @@ DisassemblerGraphView::DisassemblerGraphView(Session *session, QWidget *parent,
     session->connect(&RizinWrapper::flagsChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&RizinWrapper::globalVarsChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&RizinWrapper::varsChanged, this, &DisassemblerGraphView::refreshView);
+    session->connect(&RizinWrapper::registersChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&RizinWrapper::instructionChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&RizinWrapper::breakpointsChanged, this, &DisassemblerGraphView::refreshView);
     session->connect(&RizinWrapper::functionsChanged, this, &DisassemblerGraphView::refreshView);
