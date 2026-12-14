@@ -319,7 +319,7 @@ void TypesWidget::showTypesContextMenu(const QPoint &pt)
                 LOCK(session, { rizin->setTypeClass(t.type, typeClass); });
                 auto newType = t;
                 newType.typeClass = typeClass;
-                typesModel->types[sourceIndex.row()] = newType;
+                typesModel->types[sourceIndex.row()] = std::move(newType);
                 emit typesModel->dataChanged(index, index);
             });
             typeClassMenu->addAction(action);
@@ -459,7 +459,7 @@ void TypesWidget::onActionRenameTypeTriggered()
         }
         LOCK(session, { rizin->renameType(exp.type, result); });
         exp.type = result;
-        typesModel->types[index.row()] = exp;
+        typesModel->types[index.row()] = std::move(exp);
         emit typesModel->dataChanged(index, index);
     }
 }

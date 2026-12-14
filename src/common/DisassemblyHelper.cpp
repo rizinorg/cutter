@@ -125,7 +125,7 @@ DisassemblyHelper::TargetContext DisassemblyHelper::getContextFromCursor(QTextCu
     }
 
     TargetContext ctx;
-    ctx.word = word;
+    ctx.word = std::move(word);
     ctx.line = line;
     ctx.offset = DisassemblyHelper::readDisassemblyOffset(tc);
     ctx.arrow = DisassemblyHelper::readDisassemblyArrow(tc);

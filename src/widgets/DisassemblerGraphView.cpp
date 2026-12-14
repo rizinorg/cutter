@@ -963,7 +963,7 @@ void DisassemblerGraphView::showExportDialog()
         functionName.replace(QRegularExpression("[.:]"), "_");
         functionName.remove(QRegularExpression("[^a-zA-Z0-9_].*"));
         if (!functionName.isEmpty()) {
-            defaultName = functionName;
+            defaultName = std::move(functionName);
         }
     }
     showExportGraphDialog(defaultName, RZ_CORE_GRAPH_TYPE_BLOCK_FUN, currentFcnAddr);
