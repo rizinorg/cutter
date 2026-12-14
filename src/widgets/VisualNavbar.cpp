@@ -487,7 +487,8 @@ void VisualNavbar::setLegendVisible(bool visible)
     graphicsView->setMinimumHeight(height);
     graphicsView->setMaximumHeight(height);
 
-    // Force the layout to realize the height change.
+    // Force the layout to realize the height change
+    // Without this navbar jumps slightly down and then back up, when hiding legend
     graphicsView->updateGeometry();
     if (layout()) {
         layout()->activate();

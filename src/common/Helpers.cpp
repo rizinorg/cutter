@@ -282,7 +282,7 @@ void setThemeIcons(const QList<QPair<void *, QString>> &supportedIconsNames,
 void addGlobalSection(QMenu *menu)
 {
     menu->addSeparator();
-    auto *label = new QLabel(QObject::tr("Global settings"), menu);
+    auto *label = new QLabel(QObject::tr("Global Settings"), menu);
     label->setEnabled(false);
     label->setContentsMargins(12, 4, 8, 2);
     auto *heading = new QWidgetAction(menu);
