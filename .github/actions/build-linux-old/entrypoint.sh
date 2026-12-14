@@ -13,7 +13,7 @@ apt-get -y update
 # Install CMake.
 export CMAKE_VERSION="3.25.3"
 
-apt-get -y install wget libcurl4-gnutls-dev libexpat1-dev gettext libz-dev libssl-dev build-essential
+apt-get -y install wget libz-dev libssl-dev build-essential
 
 wget "https://github.com/Kitware/CMake/releases/download/v$CMAKE_VERSION/cmake-$CMAKE_VERSION-linux-x86_64.sh"
 bash ./cmake-$CMAKE_VERSION-linux-x86_64.sh --skip-license --prefix=/usr
