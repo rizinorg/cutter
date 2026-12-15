@@ -27,17 +27,17 @@ Find Next
 ----------------------------------------
 **Description:** Seek to the next result of the Search widget. Wraps around to the first result.  
 
-**Steps:** Edit -> Find next  
+**Steps:** Edit -> Find Next  
 
-**Shortcut:** :kbd:`F3`  
+**Shortcut:** :kbd:`F3` (macOS: :kbd:`Cmd` + :kbd:`G`)  
 
 Find Previous
 ----------------------------------------
 **Description:** Seek to the previous result of the Search widget. Wraps around to the last result.  
 
-**Steps:** Edit -> Find previous  
+**Steps:** Edit -> Find Previous  
 
-**Shortcut:** :kbd:`Shift` + :kbd:`F3`  
+**Shortcut:** :kbd:`Shift` + :kbd:`F3` (macOS: :kbd:`Cmd` + :kbd:`Shift` + :kbd:`G`)  
 
 Preferences
 ----------------------------------------

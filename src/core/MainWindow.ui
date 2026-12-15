@@ -335,18 +335,18 @@
   </action>
   <action name="actionFindNext">
    <property name="text">
-    <string>Find next</string>
+    <string>Find Next</string>
    </property>
    <property name="toolTip">
-    <string>Find next</string>
+    <string>Find Next</string>
    </property>
   </action>
   <action name="actionFindPrevious">
    <property name="text">
-    <string>Find previous</string>
+    <string>Find Previous</string>
    </property>
    <property name="toolTip">
-    <string>Find previous</string>
+    <string>Find Previous</string>
    </property>
   </action>
   <action name="actionBackward">
