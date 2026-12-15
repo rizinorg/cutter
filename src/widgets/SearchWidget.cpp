@@ -359,7 +359,8 @@ void SearchWidget::seekToResult(int step)
     }
 
     const QModelIndex index = searchProxyModel->index(row, 0);
-    view->setCurrentIndex(index);
+    view->selectionModel()->setCurrentIndex(
+            index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     view->scrollTo(index);
     Session()->seekAndShow(searchProxyModel->address(index));
 }
