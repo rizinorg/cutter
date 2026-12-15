@@ -398,7 +398,7 @@ jobs:
             python-version: 3.12.x
             output-id: artifact_windows
           - name: macos-x86_64
-            os: macos-15-intel # Must be an x86_64 image: https://github.com/actions/runner-images#available-images
+            os: macos-26-intel # Must be an x86_64 image: https://github.com/actions/runner-images#available-images
             arch: x86_64
             package: true
           - name: macos-arm64
@@ -418,10 +418,9 @@ jobs:
         python-version: ${{ matrix.python-version }}
     - name: homebrew dependencies
       if: contains(matrix.os, 'macos')
+      timeout-minutes: 30
       run: |
-        cd scripts
         rm /usr/local/bin/2to3* # symlink to some kind of existing python2.7 installation conflicts with brew python3 which gets installed as indirect dependency
-        brew bundle
         brew install pkg-config || brew link --overwrite pkgconf
         brew install kadwanev/brew/retry
         brew install llvm@20 && brew link llvm@20
@@ -449,7 +448,9 @@ jobs:
         source cutter-deps/env.sh
         ln -sf "$PWD/cutter-deps/pyside/share/PySide6/"* "$PWD/cutter-deps/pyside/"
         set -euo pipefail
-        export PATH=/usr/local/opt/llvm/bin:$PATH
+        export PATH="$(brew --prefix llvm@20)/bin:$PATH"
+        # llvm-ar can't read LTO objects from the newer apple clang, use apple's ar
+        export AR=/usr/bin/ar
         mkdir build
         cd build
         PACKAGE_NAME=Cutter-${PACKAGE_ID}-macOS-${{ matrix.arch }}
