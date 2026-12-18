@@ -561,8 +561,12 @@ bool RizinWrapper::loadFile(const QString &path, ut64 baddr, ut64 mapaddr, int p
     auto debug =
             core->file && iod && (core->file->fd == iod->fd) && iod->plugin && iod->plugin->isdbg;
 
-    if (!debug && rz_flag_get(core->flags, "entry0")) {
-        const ut64 addr = rz_num_math(core->num, "entry0");
+    // same as rizin, without entry0 (object files, archives), start at the first entry
+    // point or executable section instead of staying at 0, which is often unmapped.
+    RzBinObject *obj = rz_bin_cur_object(core->bin);
+    if (!debug && obj && !obj->regstate) {
+        const RzFlagItem *entry0 = rz_flag_get(core->flags, "entry0");
+        const ut64 addr = entry0 ? entry0->offset : rz_bin_get_first_entrypoint(obj);
         rz_core_seek_and_save(core, addr, true);
     }
 
