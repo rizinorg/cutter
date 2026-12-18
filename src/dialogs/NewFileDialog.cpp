@@ -14,6 +14,9 @@
 #include <QPushButton>
 #include <QtGui>
 
+// IO plugin for plain files, every other one takes a URI argument instead of a path
+static const QString plainFileUri = QStringLiteral("file://");
+
 const int NewFileDialog::maxRecentFiles;
 
 static QColor getColorFor(int pos)
@@ -276,8 +279,8 @@ void NewFileDialog::dropEvent(QDropEvent *event)
 }
 
 /**
- * @brief Add the existing files from the list to the widget.
- * @return the list of files that actually exist
+ * @brief Add the existing files, and the entries of other IO plugins, from the list to the widget.
+ * @return the list without the files that no longer exist
  */
 static QList<RecentFileEntry> fillFilesList(QListWidget *widget,
                                             const QList<RecentFileEntry> &files)
@@ -289,8 +292,19 @@ static QList<RecentFileEntry> fillFilesList(QListWidget *widget,
     while (it.hasNext()) {
         // Get the file name
         const RecentFileEntry &file = it.next();
-        const QString &path = QDir::toNativeSeparators(file.path);
         const QString &ioMode = file.ioMode;
+
+        // other IO plugins take a URI argument ("archive.zip//member", "host:port"), not a file
+        // path, so it can't be checked on disk - show it as it was typed
+        if (!ioMode.isEmpty() && ioMode != plainFileUri) {
+            const QString uri = ioMode + file.path;
+            auto *item = new QListWidgetItem(getIconFor(uri, i++), uri);
+            item->setData(Qt::UserRole, QStringList { ioMode, file.path });
+            widget->addItem(item);
+            continue;
+        }
+
+        const QString &path = QDir::toNativeSeparators(file.path);
         const QString homepath = QDir::homePath();
         const QString basename = path.section(QDir::separator(), -1);
 
@@ -338,7 +352,7 @@ bool NewFileDialog::fillProjectsList()
 void NewFileDialog::fillIOPluginsList()
 {
     ui->ioPlugin->clear();
-    ui->ioPlugin->addItem("file://");
+    ui->ioPlugin->addItem(plainFileUri);
     ui->ioPlugin->setItemData(0, tr("Open a file without additional options/settings."),
                               Qt::ToolTipRole);
 
@@ -351,7 +365,7 @@ void NewFileDialog::fillIOPluginsList()
         }
         const auto &uris = plugin.uris;
         for (const auto &uri : uris) {
-            if (uri == "file://") {
+            if (uri == plainFileUri) {
                 continue;
             }
             ui->ioPlugin->addItem(uri);
@@ -371,8 +385,10 @@ void NewFileDialog::loadFile(const QString &filename)
     const bool isFileless = ui->checkBoxFilelessOpen->isChecked();
     QString ioFile;
     if (!isFileless) {
-        const QString &nativeFn = QDir::toNativeSeparators(filename);
-        if (ui->ioPlugin->currentIndex() == 0 && !Core()->tryFile(nativeFn, false)) {
+        // only a plain file path gets native separators
+        const bool plainFile = ui->ioPlugin->currentText() == plainFileUri;
+        const QString nativeFn = plainFile ? QDir::toNativeSeparators(filename) : filename;
+        if (plainFile && !Core()->tryFile(nativeFn, false)) {
             QMessageBox msgBox(this);
             msgBox.setText(tr("Select a new program or a previous one before continuing."));
             msgBox.exec();
