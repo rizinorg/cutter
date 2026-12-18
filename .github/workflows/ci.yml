@@ -419,10 +419,11 @@ jobs:
     - name: homebrew dependencies
       if: contains(matrix.os, 'macos')
       timeout-minutes: 30
+      env:
+        HOMEBREW_NO_INSTALL_UPGRADE: 1
       run: |
         rm /usr/local/bin/2to3* # symlink to some kind of existing python2.7 installation conflicts with brew python3 which gets installed as indirect dependency
         brew install pkg-config || brew link --overwrite pkgconf
-        brew install kadwanev/brew/retry
         brew install llvm@20 && brew link llvm@20
     - name: py dependencies
       run: |
@@ -480,7 +481,7 @@ jobs:
         # https://github.com/actions/runner-images/issues/7522#issuecomment-1556766641
         echo killing XProtectBehaviorService; sudo pkill -9 XProtect >/dev/null || true;
         echo waiting for XProtectBehaviorService kill; while pgrep XProtect; do sleep 3; done;
-        retry make package
+        for i in 1 2 3; do make package && break; [ "$i" = 3 ] && exit 1; done
         export CUTTER_VERSION=$(python3 ../scripts/get_version.py)
         echo PACKAGE_NAME=${PACKAGE_NAME}.dmg >> $GITHUB_ENV
         echo PACKAGE_PATH=build/${PACKAGE_NAME}.dmg >> $GITHUB_ENV
