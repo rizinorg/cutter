@@ -86,7 +86,13 @@ void Dashboard::updateContents()
     const int staticValue = rz_bin_is_static(core->bin);
     setPlainText(ui->staticEdit, setBoolText(staticValue));
 
-    const RzPVector *hashes = bf ? rz_bin_file_compute_hashes(core->bin, bf, UT64_MAX) : nullptr;
+    // runs on the GUI thread, so respect bin.hashlimit like rizin does.
+    // without a limit, self:// (2^64 bytes) froze Cutter after loading.
+    const ut64 hashLimit = rz_config_get_i(core->config, "bin.hashlimit");
+    const bool tooLargeToHash = bf && rz_io_fd_size(core->io, bf->fd) > hashLimit;
+    const auto hashes = fromOwned(bf && bf->o && !tooLargeToHash
+                                          ? rz_bin_file_compute_hashes(core->bin, bf, hashLimit)
+                                          : nullptr);
 
     // Delete hashesWidget if it isn't null to avoid duplicate components
     if (hashesWidget) {
@@ -99,9 +105,15 @@ void Dashboard::updateContents()
     hashesWidget->setLayout(hashesLayout);
     ui->hashesVerticalLayout->addWidget(hashesWidget);
 
+    if (tooLargeToHash) {
+        hashesLayout->addRow(new QLabel(tr("Not computed: the file is larger than bin.hashlimit "
+                                           "(%1).")
+                                                .arg(qhelpers::formatByteCount(hashLimit))));
+    }
+
     // Add hashes as a pair of Hash Name : Hash Value.
-    if (hashes != nullptr) {
-        for (const auto &hash : CutterPVector<RzBinFileHash>(hashes)) {
+    if (hashes) {
+        for (const auto &hash : CutterPVector<RzBinFileHash>(hashes.get())) {
             // Create a bold QString with the hash name uppercased
             const QString label = QString("<b>%1:</b>").arg(QString(hash->type).toUpper());
 
