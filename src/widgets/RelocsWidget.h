@@ -27,7 +27,7 @@ public:
     enum Column : ut8 { VAddrColumn = 0, TypeColumn, NameColumn, CommentColumn, ColumnCount };
     enum Role : ut16 { RelocDescriptionRole = Qt::UserRole, AddressRole };
 
-    RelocsModel(QObject *parent = nullptr);
+    RelocsModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent) const override;
     int columnCount(const QModelIndex &parent) const override;
@@ -39,6 +39,9 @@ public:
     QString name(const QModelIndex &index) const override;
 
     void reload();
+
+private:
+    Session *session;
 };
 
 /**
@@ -49,11 +52,14 @@ class RelocsProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    RelocsProxyModel(RelocsModel *sourceModel, QObject *parent = nullptr);
+    RelocsProxyModel(Session *session, RelocsModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -64,7 +70,7 @@ class RelocsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit RelocsWidget(MainWindow *main);
+    explicit RelocsWidget(Session *session, MainWindow *main);
     ~RelocsWidget();
 
 private slots:

@@ -7,6 +7,7 @@
 #include <QMenu>
 
 class MainWindow;
+class Session;
 
 /**
  * @brief Generic context menu for Addressable widgets
@@ -16,7 +17,7 @@ class CUTTER_EXPORT AddressableItemContextMenu : public QMenu
     Q_OBJECT
 
 public:
-    AddressableItemContextMenu(QWidget *parent, MainWindow *mainWindow);
+    AddressableItemContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow);
     ~AddressableItemContextMenu();
 
     /**
@@ -43,6 +44,7 @@ private:
     QMenu *pluginMenu;
     QAction *pluginMenuAction;
     MainWindow *mainWindow;
+    Session *session;
 
     RVA offset;
     bool hasTarget = false;

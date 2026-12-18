@@ -1,6 +1,6 @@
 #include "IOModesController.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -9,21 +9,22 @@
 #include <QPushButton>
 #include <qwidget.h>
 
-IOModesController::IOModesController(QWidget *parentWindow)
-    : QObject(parentWindow), parentWindow(parentWindow)
+IOModesController::IOModesController(Session *session, QWidget *parentWindow)
+    : QObject(parentWindow), session(session), parentWindow(parentWindow)
 {
 }
 
 bool IOModesController::canWrite()
 {
-    return Core()->isIOCacheEnabled() || Core()->isWriteModeEnabled();
+    return LOCK(session, { return rizin->isIOCacheEnabled(); })
+            || LOCK(session, { return rizin->isWriteModeEnabled(); });
 }
 
 IOModesController::Mode IOModesController::getIOMode()
 {
-    if (Core()->isWriteModeEnabled()) {
+    if (LOCK(session, { return rizin->isWriteModeEnabled(); })) {
         return Mode::WRITE;
-    } else if (Core()->isIOCacheEnabled()) {
+    } else if (LOCK(session, { return rizin->isIOCacheEnabled(); })) {
         return Mode::CACHE;
     } else {
         return Mode::READ_ONLY;
@@ -35,15 +36,15 @@ void IOModesController::setIOMode(IOModesController::Mode mode)
     switch (mode) {
     case Mode::READ_ONLY:
         if (askCommitUnsavedChanges()) {
-            Core()->setWriteMode(false);
+            LOCK(session, { rizin->setWriteMode(false); });
         }
         break;
     case Mode::CACHE:
-        Core()->setIOCache(true);
+        LOCK(session, { return rizin->setIOCache(true); });
         break;
     case Mode::WRITE:
         if (askCommitUnsavedChanges()) {
-            Core()->setWriteMode(true);
+            LOCK(session, { rizin->setWriteMode(true); });
         }
         break;
     }
@@ -73,9 +74,9 @@ bool IOModesController::prepareForWriting()
     msgBox.exec();
 
     if (msgBox.clickedButton() == reopenButton) {
-        Core()->setWriteMode(true);
+        LOCK(session, { rizin->setWriteMode(true); });
     } else if (msgBox.clickedButton() == iocacheButton) {
-        Core()->setIOCache(true);
+        LOCK(session, { rizin->setIOCache(true); });
     } else {
         return false;
     }
@@ -85,7 +86,7 @@ bool IOModesController::prepareForWriting()
 bool IOModesController::askCommitUnsavedChanges()
 {
     // Check if there are uncommitted changes
-    if (!Core()->hasUncommitedChanges()) {
+    if (!LOCK(session, { return rizin->hasUncommitedChanges(); })) {
         const QMessageBox::StandardButton ret = QMessageBox::question(
                 parentWindow, QObject::tr("Uncommitted changes"),
                 QObject::tr("It seems that you have changes or patches that are not committed to "
@@ -94,10 +95,10 @@ bool IOModesController::askCommitUnsavedChanges()
                 (QMessageBox::StandardButtons)(QMessageBox::Save | QMessageBox::Discard
                                                | QMessageBox::Cancel));
         if (ret == QMessageBox::Save) {
-            Core()->commitWriteCache();
+            LOCK(session, { rizin->commitWriteCache(); });
         } else if (ret == QMessageBox::Discard) {
-            Core()->resetWriteCache();
-            emit Session()->refreshCodeViews();
+            LOCK(session, { rizin->resetWriteCache(); });
+            emit session->refreshCodeViews();
         } else if (ret == QMessageBox::Cancel) {
             return false;
         }

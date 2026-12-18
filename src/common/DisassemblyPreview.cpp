@@ -19,10 +19,11 @@ QString DisassemblyPreview::getToolTipStyleSheet()
                  Config()->getColor("gui.tooltip.foreground").name());
 }
 
-bool DisassemblyPreview::showDisasPreview(QWidget *parent, const QPoint &pointOfEvent,
-                                          const RVA offsetFrom)
+bool DisassemblyPreview::showDisasPreview(Session *session, QWidget *parent,
+                                          const QPoint &pointOfEvent, const RVA offsetFrom)
 {
-    const QList<XrefDescription> refs = Core()->getXRefs(offsetFrom, false, false);
+    const QList<XrefDescription> refs =
+            LOCK(session, { return rizin->getXRefs(offsetFrom, false, false); });
     if (refs.length()) {
         if (refs.length() > 1) {
             qWarning() << QObject::tr(
@@ -36,16 +37,17 @@ bool DisassemblyPreview::showDisasPreview(QWidget *parent, const QPoint &pointOf
          * on *and* the former is a valid offset, we are allowed to get a preview of offsetTo
          */
         if (offsetTo != offsetFrom && offsetTo != RVA_INVALID) {
-            return showDisasPreviewAt(parent, pointOfEvent, offsetTo);
+            return showDisasPreviewAt(session, parent, pointOfEvent, offsetTo);
         }
     }
     return false;
 }
 
-bool DisassemblyPreview::showDisasPreviewAt(QWidget *parent, const QPoint &pointOfEvent,
-                                            const RVA offset)
+bool DisassemblyPreview::showDisasPreviewAt(Session *session, QWidget *parent,
+                                            const QPoint &pointOfEvent, const RVA offset)
 {
-    const QStringList disasmPreview = Core()->getDisassemblyPreview(offset, 10);
+    const QStringList disasmPreview =
+            LOCK(session, { return rizin->getDisassemblyPreview(offset, 10); });
     if (!disasmPreview.isEmpty()) {
         const QFont &fnt = Config()->getFont();
         const QString tooltip = QString("<html><div style=\"font-family: %1; font-size: %2pt; "
@@ -62,7 +64,8 @@ bool DisassemblyPreview::showDisasPreviewAt(QWidget *parent, const QPoint &point
     return false;
 }
 
-bool DisassemblyPreview::showDebugValueTooltip(QWidget *parent, const QPoint &pointOfEvent,
+bool DisassemblyPreview::showDebugValueTooltip(Session *session, QWidget *parent,
+                                               const QPoint &pointOfEvent,
                                                const DisHlp::TargetAction &ta,
                                                const DisHlp::TargetContext &ctx)
 {
@@ -70,7 +73,7 @@ bool DisassemblyPreview::showDebugValueTooltip(QWidget *parent, const QPoint &po
     switch (ta.type) {
     case DisHlp::TargetType::Register: {
         msg = QString("reg %1 = 0x%2").arg(ctx.word).arg(ta.value, 0, 16);
-        auto fcn = Core()->functionIn(ta.value);
+        auto fcn = LOCK(session, { return rizin->functionIn(ta.value); });
         if (fcn) {
             msg += QString(" (%1)").arg(fcn->name);
         }
@@ -82,7 +85,7 @@ bool DisassemblyPreview::showDebugValueTooltip(QWidget *parent, const QPoint &po
     }
     case DisHlp::TargetType::MMIO: {
         const int len = 8; // TODO: Determine proper len of mmio address for the cpu
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         if (char *r = rz_core_print_hexdump_or_hexdiff_str(core, RZ_OUTPUT_MODE_STANDARD, ta.value,
                                                            len, false)) {
@@ -92,7 +95,8 @@ bool DisassemblyPreview::showDebugValueTooltip(QWidget *parent, const QPoint &po
         break;
     }
     case DisHlp::TargetType::Memory: {
-        const ut64 addr = Core()->math(ctx.word.mid(1, ctx.word.length() - 2));
+        const ut64 addr =
+                LOCK(session, { return rizin->math(ctx.word.mid(1, ctx.word.length() - 2)); });
         msg = QString("%1 = 0x%2 -> 0x%3").arg(ctx.word).arg(addr, 0, 16).arg(ta.value, 0, 16);
         break;
     }
@@ -109,16 +113,16 @@ bool DisassemblyPreview::showDebugValueTooltip(QWidget *parent, const QPoint &po
     return false;
 }
 
-bool DisassemblyPreview::showTooltip(QWidget *parent, const QPoint &globalPos,
+bool DisassemblyPreview::showTooltip(Session *session, QWidget *parent, const QPoint &globalPos,
                                      const DisHlp::TargetContext &ctx, bool hasPreview)
 {
     const bool isWordEmpty = ctx.word.isEmpty();
     if (hasPreview) {
-        auto ta = DisHlp::resolveTarget(ctx, DisHlp::XRefComments | DisHlp::Arrows);
+        auto ta = DisHlp::resolveTarget(session, ctx, DisHlp::XRefComments | DisHlp::Arrows);
 
         if (!isWordEmpty && ta.type == DisHlp::TargetType::XRefComment) {
             if (ta.value != RVA_INVALID) {
-                showDisasPreviewAt(parent, globalPos, ta.value);
+                showDisasPreviewAt(session, parent, globalPos, ta.value);
             }
             // consume the event even if the text under cursor is not an address, this prevents
             // jumping to incorrect offset (offset pointed to by the next instruction line)
@@ -127,22 +131,21 @@ bool DisassemblyPreview::showTooltip(QWidget *parent, const QPoint &globalPos,
         }
 
         if (ta.type == DisHlp::TargetType::Arrow
-            && showDisasPreviewAt(parent, globalPos, ta.value)) {
+            && showDisasPreviewAt(session, parent, globalPos, ta.value)) {
             return true;
         }
 
-        if (showDisasPreview(parent, globalPos, ctx.offset)) {
+        if (showDisasPreview(session, parent, globalPos, ctx.offset)) {
             return true;
         }
     }
 
     if (Config()->getShowVarTooltips()
-        && (Session()->debug()->isCurrentlyDebugging()
-            || Session()->debug()->isCurrentlyEmulating())
+        && (session->debug()->isCurrentlyDebugging() || session->debug()->isCurrentlyEmulating())
         && !isWordEmpty) {
-        auto ta = DisHlp::resolveTarget(ctx, DisHlp::Debug);
+        auto ta = DisHlp::resolveTarget(session, ctx, DisHlp::Debug);
         if (ta.type != DisHlp::TargetType::None
-            && showDebugValueTooltip(parent, globalPos, ta, ctx)) {
+            && showDebugValueTooltip(session, parent, globalPos, ta, ctx)) {
             return true;
         }
     }

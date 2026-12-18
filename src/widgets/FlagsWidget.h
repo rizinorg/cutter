@@ -31,7 +31,7 @@ public:
     enum Columns : ut8 { OFFSET = 0, SIZE, NAME, REALNAME, COMMENT, COUNT };
     static const int flagDescriptionRole = Qt::UserRole;
 
-    FlagsModel(QObject *parent = nullptr);
+    FlagsModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -44,6 +44,9 @@ public:
     QString name(const QModelIndex &index) const override;
 
     const FlagDescription *description(QModelIndex index) const;
+
+private:
+    Session *session;
 };
 
 /**
@@ -54,11 +57,15 @@ class FlagsSortFilterProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    FlagsSortFilterProxyModel(FlagsModel *source_model, QObject *parent = nullptr);
+    FlagsSortFilterProxyModel(Session *session, FlagsModel *source_model,
+                              QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 namespace Ui {
@@ -73,7 +80,7 @@ class FlagsWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit FlagsWidget(MainWindow *main);
+    explicit FlagsWidget(Session *session, MainWindow *main);
     ~FlagsWidget();
 
 private slots:

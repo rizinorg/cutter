@@ -36,7 +36,7 @@ class SdbWidget : public CutterDockWidget
     Q_DISABLE_COPY_MOVE(SdbWidget)
 
 public:
-    explicit SdbWidget(MainWindow *main);
+    explicit SdbWidget(Session *session, MainWindow *main);
     ~SdbWidget() override;
 
 private slots:

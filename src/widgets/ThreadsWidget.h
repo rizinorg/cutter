@@ -60,7 +60,7 @@ class ThreadsWidget : public CutterDockWidget
 {
     Q_OBJECT
 public:
-    explicit ThreadsWidget(MainWindow *main);
+    explicit ThreadsWidget(Session *session, MainWindow *main);
     ~ThreadsWidget();
 
 private slots:

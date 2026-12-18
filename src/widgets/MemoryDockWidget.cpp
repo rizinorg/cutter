@@ -8,8 +8,8 @@
 #include <QEvent>
 #include <QMenu>
 
-MemoryDockWidget::MemoryDockWidget(MemoryWidgetType type, MainWindow *parent)
-    : AddressableDockWidget(parent), type(type)
+MemoryDockWidget::MemoryDockWidget(Session *session, MemoryWidgetType type, MainWindow *parent)
+    : AddressableDockWidget(session, parent), type(type)
 {
     if (parent) {
         parent->addMemoryDockWidget(this);
@@ -22,7 +22,7 @@ bool MemoryDockWidget::tryRaiseMemoryWidget()
         return false;
     }
 
-    if (type == MemoryWidgetType::Graph && Session()->isGraphEmpty()) {
+    if (type == MemoryWidgetType::Graph && session->isGraphEmpty()) {
         return false;
     }
     raiseMemoryWidget();

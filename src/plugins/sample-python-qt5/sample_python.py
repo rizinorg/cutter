@@ -7,7 +7,7 @@ from PySide2.QtWidgets import QVBoxLayout, QLabel, QWidget, QSizePolicy, QPushBu
 
 class FortuneWidget(cutter.CutterDockWidget):
     def __init__(self, parent):
-        super(FortuneWidget, self).__init__(parent)
+        super(FortuneWidget, self).__init__(parent.getSession(), parent)
         self.setObjectName("FancyDockWidgetFromCoolPlugin")
         self.setWindowTitle("Sample Python Plugin")
 
@@ -31,13 +31,13 @@ class FortuneWidget(cutter.CutterDockWidget):
         layout.setAlignment(button, Qt.AlignHCenter)
 
         button.clicked.connect(self.generate_fortune)
-        cutter.core().seekChanged.connect(self.generate_fortune)
+        parent.getSession().getWrapper().seekChanged.connect(self.generate_fortune)
 
         self.show()
 
     def generate_fortune(self):
         fortune = cutter.cmd("fortune").replace("\n", "")
-        res = cutter.core().cmdRaw(f"?E {fortune}")
+        res = cutter.cmdRaw(f"?E {fortune}")
         self.text.setText(res)
 
 

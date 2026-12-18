@@ -23,7 +23,7 @@ class EntrypointWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit EntrypointWidget(MainWindow *main);
+    explicit EntrypointWidget(Session *session, MainWindow *main);
     ~EntrypointWidget();
 
 private slots:

@@ -2,7 +2,7 @@
 #define CUTTER_TEST_ENV_H
 
 #include "IsolatedSettings.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QString>
 #include <QTest>
@@ -20,14 +20,22 @@ QString binPath(const QString &relativePath);
 const char *missingBinMessage();
 
 /**
- * @brief Calls RizinWrapper functions of the test session, locking the session for each call
- * like Core() does. Signals are emitted when the call returns, so a QSignalSpy sees them right
- * after the call.
+ * @brief Holds the session lock for one RizinWrapper call made through CoreRef
+ */
+struct LockedCall
+{
+    RizinLocked lock;
+    RizinWrapper *operator->() { return lock.operator->(); }
+};
+
+/**
+ * @brief Calls RizinWrapper functions of the test session, locking the session for each call.
+ * Signals are emitted when the call returns, so a QSignalSpy sees them right after the call.
  */
 class CoreRef
 {
 public:
-    LegacyLock operator->() const;
+    LockedCall operator->() const;
 };
 
 CoreRef core();
@@ -35,7 +43,7 @@ Session *session();
 /**
  * @brief The RizinWrapper of the test session, only for QSignalSpy and signal connections
  */
-RizinWrapper *wrapper();
+const RizinWrapper *wrapper();
 MainWindow *mainWindow();
 
 bool openFile(const QString &path);

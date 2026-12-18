@@ -69,11 +69,11 @@ Next, we are going to add a simple dock widget. Extend the code as follows:
 
    import cutter
 
-   from PySide6.QtWidgets import QAction, QLabel
+   from PySide6.QtWidgets import QLabel
 
    class MyDockWidget(cutter.CutterDockWidget):
-       def __init__(self, parent, action):
-           super(MyDockWidget, self).__init__(parent, action)
+       def __init__(self, parent):
+           super(MyDockWidget, self).__init__(parent.getSession(), parent)
            self.setObjectName("MyDockWidget")
            self.setWindowTitle("My cool DockWidget")
 
@@ -85,10 +85,8 @@ Next, we are going to add a simple dock widget. Extend the code as follows:
        # ...
 
        def setupInterface(self, main):
-           action = QAction("My Plugin", main)
-           action.setCheckable(True)
-           widget = MyDockWidget(main, action)
-           main.addPluginDockWidget(widget, action)
+           widget = MyDockWidget(main)
+           main.addPluginDockWidget(widget)
 
    # ...
 
@@ -103,9 +101,12 @@ and adding a label to it.
    Main cutter packages are now using QT6, but Qt5 builds are still provided for compatibilty with older OS versions. If you
    want your plugin to support both, Qt usage process is a bit more complicated.
 
-In our ``setupInterface()`` method, we create an instance of our dock widget and an action to be
-added to the menu for showing and hiding the widget.
-MainWindow provides a helper method called ``addPluginDockWidget()`` to easily register these.
+The dock widget works with the session of the window it belongs to, which we get with
+``parent.getSession()`` method and pass to the base class.
+
+In our ``setupInterface()`` method, we create an instance of our dock widget.
+MainWindow provides a helper method called ``addPluginDockWidget()`` to register it, which also adds
+an action to the Plugins menu for showing and hiding the widget.
 
 When running Cutter now, you should see the widget:
 
@@ -128,7 +129,7 @@ Extend the code as follows:
    # ...
 
    class MyDockWidget(cutter.CutterDockWidget):
-       def __init__(self, parent, action):
+       def __init__(self, parent):
            # ...
 
            label = QLabel(self)
@@ -186,13 +187,13 @@ This can be done like the following:
    # ...
 
    class MyDockWidget(cutter.CutterDockWidget):
-       def __init__(self, parent, action):
+       def __init__(self, parent):
            # ...
 
            self._label = QLabel(self)
            self.setWidget(self._label)
 
-           QObject.connect(cutter.core(), SIGNAL("seekChanged(RVA)"), self.update_contents)
+           QObject.connect(parent.getSession().getWrapper(), SIGNAL("seekChanged(RVA)"), self.update_contents)
 
        def update_contents(self):
            disasm = cutter.cmd("pd 1").strip()
@@ -204,7 +205,7 @@ This can be done like the following:
 
 
 First, we move the update code to a separate method.
-Then we call ``cutter.core()``, which returns the ``RizinWrapper`` of the current session.
+Then we get the ``RizinWrapper`` of the main window's session with ``parent.getSession().getWrapper()``.
 This class provides the Qt signal ``seekChanged(RVA)``, which is emitted every time the current seek changes.
 We can simply connect this signal to our method and our widget will update as we expect it to:
 
@@ -221,18 +222,17 @@ Full Code
 
    from PySide6.QtCore import QObject, SIGNAL
    from PySide6.QtWidgets import QLabel
-   from PySide6.QtGui import QAction
 
    class MyDockWidget(cutter.CutterDockWidget):
-       def __init__(self, parent, action):
-           super(MyDockWidget, self).__init__(parent, action)
+       def __init__(self, parent):
+           super(MyDockWidget, self).__init__(parent.getSession(), parent)
            self.setObjectName("MyDockWidget")
            self.setWindowTitle("My cool DockWidget")
 
            self._label = QLabel(self)
            self.setWidget(self._label)
 
-           QObject.connect(cutter.core(), SIGNAL("seekChanged(RVA)"), self.update_contents)
+           QObject.connect(parent.getSession().getWrapper(), SIGNAL("seekChanged(RVA)"), self.update_contents)
 
        def update_contents(self):
            disasm = cutter.cmd("pd 1").strip()
@@ -253,10 +253,8 @@ Full Code
            pass
 
        def setupInterface(self, main):
-           action = QAction("My Plugin", main)
-           action.setCheckable(True)
-           widget = MyDockWidget(main, action)
-           main.addPluginDockWidget(widget, action)
+           widget = MyDockWidget(main)
+           main.addPluginDockWidget(widget)
 
        def terminate(self):
            pass

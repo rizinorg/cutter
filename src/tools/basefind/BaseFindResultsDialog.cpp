@@ -1,12 +1,12 @@
 #include "BaseFindResultsDialog.h"
 
+#include "core/sessions/Session.h"
 #include "ui_BaseFindResultsDialog.h"
 
 #include <QClipboard>
 #include <QMessageBox>
 
 #include <CutterApplication.h>
-#include <core/Cutter.h>
 #include <utility>
 
 BaseFindResultsModel::BaseFindResultsModel(QList<BasefindResultDescription> list, QObject *parent)

@@ -3,8 +3,8 @@
 #include "ui_HeapDockWidget.h"
 #include "widgets/GlibcHeapWidget.h"
 
-HeapDockWidget::HeapDockWidget(MainWindow *main)
-    : CutterDockWidget(main), ui(new Ui::HeapDockWidget), main(main)
+HeapDockWidget::HeapDockWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main), ui(new Ui::HeapDockWidget), main(main)
 {
     ui->setupUi(this);
 
@@ -34,7 +34,7 @@ void HeapDockWidget::onAllocatorSelected(int index)
 
     // change widget depending upon selected allocator
     if (index == Glibc) {
-        currentHeapWidget = new GlibcHeapWidget(main, this);
+        currentHeapWidget = new GlibcHeapWidget(session, main, this);
     }
     ui->verticalLayout->addWidget(currentHeapWidget);
 }

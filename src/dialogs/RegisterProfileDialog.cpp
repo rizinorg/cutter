@@ -1,8 +1,8 @@
 #include "RegisterProfileDialog.h"
 
 #include "Configuration.h"
-#include "Cutter.h"
 #include "EditRegProfileDialog.h"
+#include "core/sessions/Session.h"
 #include "ui_RegisterProfileDialog.h"
 
 #include <QFile>
@@ -12,8 +12,8 @@
 #include <QPushButton>
 #include <QTextStream>
 
-RegisterProfileDialog::RegisterProfileDialog(QWidget *parent)
-    : QDialog(parent), ui(new Ui::RegisterProfileDialog)
+RegisterProfileDialog::RegisterProfileDialog(Session *session, QWidget *parent)
+    : QDialog(parent), ui(new Ui::RegisterProfileDialog), session(session)
 {
     ui->setupUi(this);
 
@@ -101,7 +101,7 @@ void RegisterProfileDialog::loadGDBBtnClicked()
         return;
     }
 
-    const QString profile = Core()->convertGdbProfile(filePath);
+    const QString profile = LOCK(session, { return rizin->convertGdbProfile(filePath); });
     if (profile.isEmpty()) {
         return;
     }

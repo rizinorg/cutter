@@ -180,7 +180,6 @@ set(SOURCES
     core/sessions/DebugController.cpp
 )
 set(HEADER_FILES
-    core/Cutter.h
     core/CutterCommon.h
     core/CutterDescriptions.h
     core/CutterJson.h

@@ -1,16 +1,17 @@
 #include "TempConfig.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <cassert>
 
-TempConfig::TempConfig() : TempConfig(Session()) {}
+// public
+TempConfig::TempConfig(RizinLocked &rizin) : rizin(rizin.operator->()) {}
 
-TempConfig::TempConfig(Session *session) : session(session) {}
+// private (only usable by friend classes like RizinWrapper)
+TempConfig::TempConfig(RizinWrapper *wrapper) : rizin(wrapper) {}
 
 TempConfig::~TempConfig()
 {
-    auto rizin = session->lock();
     for (auto i = resetValues.constBegin(); i != resetValues.constEnd(); ++i) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         switch (i.value().typeId()) {
@@ -48,7 +49,6 @@ TempConfig::~TempConfig()
 
 TempConfig &TempConfig::set(const QString &key, const QString &value)
 {
-    auto rizin = session->lock();
     if (!resetValues.contains(key)) {
         resetValues[key] = rizin->getConfig(key);
     }
@@ -59,7 +59,6 @@ TempConfig &TempConfig::set(const QString &key, const QString &value)
 
 TempConfig &TempConfig::set(const QString &key, const char *value)
 {
-    auto rizin = session->lock();
     if (!resetValues.contains(key)) {
         resetValues[key] = rizin->getConfig(key);
     }
@@ -70,7 +69,6 @@ TempConfig &TempConfig::set(const QString &key, const char *value)
 
 TempConfig &TempConfig::set(const QString &key, int value)
 {
-    auto rizin = session->lock();
     if (!resetValues.contains(key)) {
         resetValues[key] = rizin->getConfigi(key);
     }
@@ -81,7 +79,6 @@ TempConfig &TempConfig::set(const QString &key, int value)
 
 TempConfig &TempConfig::set(const QString &key, bool value)
 {
-    auto rizin = session->lock();
     if (!resetValues.contains(key)) {
         resetValues[key] = rizin->getConfigb(key);
     }

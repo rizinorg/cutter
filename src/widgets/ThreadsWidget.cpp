@@ -103,14 +103,14 @@ QVariant ThreadModel::headerData(int section, Qt::Orientation, int role) const
     }
 }
 
-ThreadsWidget::ThreadsWidget(MainWindow *main)
-    : CutterDockWidget(main),
+ThreadsWidget::ThreadsWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::ThreadsWidget),
       modelThreads(new ThreadModel(this)),
       modelFilter(new QSortFilterProxyModel(this)),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); })),
       menuText(this),
-      addressableItemContextMenu(this, main)
+      addressableItemContextMenu(session, this, main)
 {
     ui->setupUi(this);
 
@@ -137,13 +137,12 @@ ThreadsWidget::ThreadsWidget(MainWindow *main)
 
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, modelFilter,
             &QSortFilterProxyModel::setFilterWildcard);
-    Session()->connect(&Session::refreshAll, this, &ThreadsWidget::updateContents);
-    Session()->connect(&RizinWrapper::registersChanged, this, &ThreadsWidget::updateContents);
-    Session()->connect(&DebugController::debugTaskStateChanged, this,
-                       &ThreadsWidget::updateContents);
+    session->connect(&Session::refreshAll, this, &ThreadsWidget::updateContents);
+    session->connect(&RizinWrapper::registersChanged, this, &ThreadsWidget::updateContents);
+    session->connect(&DebugController::debugTaskStateChanged, this, &ThreadsWidget::updateContents);
     // Seek doesn't necessarily change when switching threads/processes
-    Session()->connect(&DebugController::switchedThread, this, &ThreadsWidget::updateContents);
-    Session()->connect(&DebugController::switchedProcess, this, &ThreadsWidget::updateContents);
+    session->connect(&DebugController::switchedThread, this, &ThreadsWidget::updateContents);
+    session->connect(&DebugController::switchedProcess, this, &ThreadsWidget::updateContents);
     connect(Config(), &Configuration::fontsUpdated, this, &ThreadsWidget::fontsUpdatedSlot);
     connect(ui->viewThreads, &QTableView::activated, this, &ThreadsWidget::onActivated);
     connect(ui->viewThreads, &QWidget::customContextMenuRequested, this,
@@ -161,13 +160,13 @@ void ThreadsWidget::updateContents()
         return;
     }
 
-    if (!Session()->debug()->isCurrentlyDebugging()) {
+    if (!session->debug()->isCurrentlyDebugging()) {
         // Remove rows from the previous debugging session
         modelThreads->setList(QList<ThreadDescription>());
         return;
     }
 
-    if (Session()->debug()->isDebugTaskInProgress()) {
+    if (session->debug()->isDebugTaskInProgress()) {
         ui->viewThreads->setDisabled(true);
     } else {
         setThreadsGrid();
@@ -197,7 +196,7 @@ QString ThreadModel::translateStatus(const char status) const
 
 void ThreadsWidget::setThreadsGrid()
 {
-    modelThreads->setList(Core()->getProcessThreads());
+    modelThreads->setList(LOCK(session, { return rizin->getProcessThreads(); }));
     ui->viewThreads->resizeColumnsToContents();
 }
 
@@ -218,9 +217,9 @@ void ThreadsWidget::onActivated(const QModelIndex &index)
 
     // Verify that the selected tid is still in the threads list since dpt= will
     // attach to any given id. If it isn't found simply update the UI.
-    for (const auto &value : Core()->getProcessThreads()) {
+    for (const auto &value : LOCK(session, { return rizin->getProcessThreads(); })) {
         if (tid == value.pid) {
-            Session()->debug()->setCurrentDebugThread(tid);
+            session->debug()->setCurrentDebugThread(tid);
             break;
         }
     }

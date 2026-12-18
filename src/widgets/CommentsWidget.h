@@ -36,7 +36,7 @@ public:
     enum NestedColumn : ut8 { OffsetNestedColumn = 0, CommentNestedColumn, NestedColumnCount };
     enum Role : ut16 { CommentDescriptionRole = Qt::UserRole, FunctionRole };
 
-    CommentsModel(QObject *parent = nullptr);
+    CommentsModel(Session *session, QObject *parent = nullptr);
 
     QModelIndex index(int row, int column,
                       const QModelIndex &parent = QModelIndex()) const override;
@@ -53,6 +53,9 @@ public:
     void setNested(bool nested);
 
     RVA address(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 class CommentsProxyModel : public AddressableFilterProxyModel
@@ -60,11 +63,14 @@ class CommentsProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    CommentsProxyModel(CommentsModel *sourceModel, QObject *parent = nullptr);
+    CommentsProxyModel(Session *session, CommentsModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 class CommentsWidget : public ListDockWidget
@@ -72,7 +78,7 @@ class CommentsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit CommentsWidget(MainWindow *main);
+    explicit CommentsWidget(Session *session, MainWindow *main);
     ~CommentsWidget() override;
 
 private slots:

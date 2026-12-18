@@ -17,7 +17,7 @@ class HeapBinsGraphView : public SimpleTextGraphView
     };
 
 public:
-    explicit HeapBinsGraphView(QWidget *parent, RzHeapBin *bin, MainWindow *main);
+    explicit HeapBinsGraphView(Session *session, QWidget *parent, RzHeapBin *bin, MainWindow *main);
 
 protected:
     void loadCurrentGraph() override;

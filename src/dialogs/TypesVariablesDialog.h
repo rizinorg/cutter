@@ -9,6 +9,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class TypesVariablesDialog;
 }
@@ -82,7 +84,8 @@ class TypesVariablesDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit TypesVariablesDialog(QWidget *parent = nullptr, const QString &typeName = "");
+    explicit TypesVariablesDialog(Session *session, QWidget *parent = nullptr,
+                                  const QString &typeName = "");
     ~TypesVariablesDialog();
 
 private slots:
@@ -103,6 +106,9 @@ private:
     std::unique_ptr<Ui::TypesVariablesDialog> ui;
     TypesVariablesModel *sourceModel;
     TypesVariablesProxyModel *proxyModel;
+
+private:
+    Session *session;
 };
 
 #endif // TYPESVARIABLESDIALOG_H

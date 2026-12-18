@@ -3,7 +3,7 @@
 
 #include "AddressableItemModel.h"
 #include "CutterDockWidget.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QAbstractListModel>
 #include <QSortFilterProxyModel>
@@ -42,7 +42,7 @@ public:
     };
     enum Role { BreakpointDescriptionRole = Qt::UserRole };
 
-    BreakpointModel(QObject *parent = nullptr);
+    BreakpointModel(Session *session, QObject *parent = nullptr);
 
     void refresh();
 
@@ -56,6 +56,9 @@ public:
     Qt::ItemFlags flags(const QModelIndex &index) const override;
 
     RVA address(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 class BreakpointProxyModel : public AddressableFilterProxyModel
@@ -74,7 +77,7 @@ class BreakpointWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit BreakpointWidget(MainWindow *main);
+    explicit BreakpointWidget(Session *session, MainWindow *main);
     ~BreakpointWidget();
 
 private slots:

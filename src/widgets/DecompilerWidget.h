@@ -3,7 +3,7 @@
 
 #include "Decompiler.h"
 #include "MemoryDockWidget.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QTextEdit>
 
@@ -29,7 +29,7 @@ protected:
     DecompilerContextMenu *mCtxMenu;
 
 public:
-    explicit DecompilerWidget(MainWindow *main);
+    explicit DecompilerWidget(Session *session, MainWindow *main);
     ~DecompilerWidget();
     static QString getWidgetType();
 public slots:

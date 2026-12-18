@@ -1,11 +1,14 @@
 #ifndef BASEFIND_DIALOG_H
 #define BASEFIND_DIALOG_H
 
+#include "core/sessions/Session.h"
+
 #include <QDialog>
 #include <QListWidgetItem>
 
-#include <core/Cutter.h>
 #include <memory>
+
+class Session;
 
 namespace Ui {
 class BaseFindDialog;
@@ -19,7 +22,7 @@ class BaseFindDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit BaseFindDialog(QWidget *parent = nullptr);
+    explicit BaseFindDialog(Session *session, QWidget *parent = nullptr);
     ~BaseFindDialog();
 
     RzThreadNCores getNCores() const;
@@ -36,6 +39,7 @@ private slots:
 
 private:
     std::unique_ptr<Ui::BaseFindDialog> ui;
+    Session *session;
 };
 
 #endif // BASEFIND_DIALOG_H

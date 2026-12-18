@@ -7,12 +7,12 @@
 #include "dialogs/EditInstructionDialog.h"
 #include "ui_StackWidget.h"
 
-StackWidget::StackWidget(MainWindow *main)
-    : CutterDockWidget(main),
+StackWidget::StackWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::StackWidget),
       menuText(this),
       refreshDeferrer(createRefreshDeferrer([this]() { updateContents(); })),
-      addressableItemContextMenu(this, main)
+      addressableItemContextMenu(session, this, main)
 {
     ui->setupUi(this);
 
@@ -33,10 +33,10 @@ StackWidget::StackWidget(MainWindow *main)
     editAction = new QAction(tr("Edit stack value..."), this);
     viewStack->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    Session()->connect(&Session::refreshAll, this, &StackWidget::updateContents);
-    Session()->connect(&RizinWrapper::registersChanged, this, &StackWidget::updateContents);
-    Session()->connect(&RizinWrapper::stackChanged, this, &StackWidget::updateContents);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&Session::refreshAll, this, &StackWidget::updateContents);
+    session->connect(&RizinWrapper::registersChanged, this, &StackWidget::updateContents);
+    session->connect(&RizinWrapper::stackChanged, this, &StackWidget::updateContents);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(modelStack, StackModel::CommentColumn);
     });
     connect(Config(), &Configuration::fontsUpdated, this, &StackWidget::fontsUpdatedSlot);
@@ -58,7 +58,7 @@ StackWidget::~StackWidget() = default;
 
 void StackWidget::updateContents()
 {
-    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->debug()->isDebugTaskInProgress()) {
+    if (!refreshDeferrer->attemptRefresh(nullptr) || session->debug()->isDebugTaskInProgress()) {
         return;
     }
 
@@ -85,11 +85,11 @@ void StackWidget::onDoubleClicked(const QModelIndex &index)
     const int column = index.column();
     if (column <= StackModel::ValueColumn) {
         const QString item = index.data().toString();
-        Core()->seek(item);
+        LOCK(session, { rizin->seek(item); });
         if (column == StackModel::OffsetColumn) {
             mainWindow->showMemoryWidget(MemoryWidgetType::Hexdump);
         } else {
-            Session()->showMemoryWidget();
+            session->showMemoryWidget();
         }
     }
 }
@@ -105,7 +105,7 @@ void StackWidget::editStack()
     const int row = viewStack->selectionModel()->currentIndex().row();
     auto model = viewStack->model();
     const QString offset = model->index(row, StackModel::OffsetColumn).data().toString();
-    EditInstructionDialog e(EDIT_NONE, this);
+    EditInstructionDialog e(session, EDIT_NONE, this);
     e.setWindowTitle(tr("Edit stack at %1").arg(offset));
 
     const QString oldBytes = model->index(row, StackModel::ValueColumn).data().toString();
@@ -114,7 +114,7 @@ void StackWidget::editStack()
     if (e.exec()) {
         const QString bytes = e.getInstruction();
         if (bytes != oldBytes) {
-            Core()->editBytesEndian(offset.toULongLong(&ok, 16), bytes);
+            LOCK(session, { rizin->editBytesEndian(offset.toULongLong(&ok, 16), bytes); });
         }
     }
 }
@@ -132,7 +132,7 @@ void StackWidget::onCurrentChanged(const QModelIndex &current, const QModelIndex
                 currentIndex.sibling(currentIndex.row(), StackModel::ValueColumn).data().toString();
     }
 
-    const RVA offset = Core()->math(offsetString);
+    const RVA offset = LOCK(session, { return rizin->math(offsetString); });
     addressableItemContextMenu.setTarget(offset);
     if (currentIndex.column() == StackModel::OffsetColumn) {
         menuText.setText(tr("Stack position"));
@@ -141,11 +141,14 @@ void StackWidget::onCurrentChanged(const QModelIndex &current, const QModelIndex
     }
 }
 
-StackModel::StackModel(QObject *parent) : QAbstractTableModel(parent) {}
+StackModel::StackModel(Session *session, QObject *parent)
+    : QAbstractTableModel(parent), session(session)
+{
+}
 
 void StackModel::reload()
 {
-    const QList<AddrRefs> stackItems = Core()->getStack();
+    const QList<AddrRefs> stackItems = LOCK(session, { return rizin->getStack(); });
 
     beginResetModel();
     values.clear();
@@ -155,7 +158,7 @@ void StackModel::reload()
         item.offset = stackItem.addr;
         item.value = rzAddressString(stackItem.value);
         if (stackItem.ref) {
-            item.refDesc = Core()->formatRefDesc(stackItem.ref);
+            item.refDesc = LOCK(session, { return rizin->formatRefDesc(stackItem.ref); });
         }
 
         values.push_back(item);
@@ -191,7 +194,7 @@ QVariant StackModel::data(const QModelIndex &index, int role) const
         case DescriptionColumn:
             return item.refDesc.ref;
         case CommentColumn:
-            return Core()->getCommentAt(item.offset);
+            return LOCK(session, { return rizin->getCommentAt(item.offset); });
         default:
             return QVariant();
         }
@@ -243,7 +246,7 @@ bool StackModel::setData(const QModelIndex &index, const QVariant &value, int ro
     }
     auto currentItem = currentData.value<StackModel::Item>();
 
-    Core()->editBytesEndian(currentItem.offset, value.toString());
+    LOCK(session, { rizin->editBytesEndian(currentItem.offset, value.toString()); });
     return true;
 }
 

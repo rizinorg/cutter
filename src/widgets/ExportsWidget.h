@@ -39,7 +39,7 @@ public:
     };
     enum Role : ut16 { ExportDescriptionRole = Qt::UserRole };
 
-    ExportsModel(QObject *parent = nullptr);
+    ExportsModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -50,6 +50,9 @@ public:
 
     RVA address(const QModelIndex &index) const override;
     QString name(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 class ExportsProxyModel : public AddressableFilterProxyModel
@@ -57,11 +60,14 @@ class ExportsProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    ExportsProxyModel(ExportsModel *source_model, QObject *parent = nullptr);
+    ExportsProxyModel(Session *session, ExportsModel *source_model, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -72,7 +78,7 @@ class ExportsWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit ExportsWidget(MainWindow *main);
+    explicit ExportsWidget(Session *session, MainWindow *main);
     ~ExportsWidget();
 
 private slots:

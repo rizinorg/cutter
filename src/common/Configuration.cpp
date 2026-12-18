@@ -180,11 +180,10 @@ Configuration *Configuration::instance()
     return ptr;
 }
 
-void Configuration::loadInitial()
+void Configuration::applyAppSettings()
 {
     setInterfaceTheme(getInterfaceTheme());
-    setColorTheme(getColorTheme());
-    applySavedAsmOptions();
+    loadCutterColors(getColorTheme());
 
 #ifdef CUTTER_ENABLE_KSYNTAXHIGHLIGHTING
     kSyntaxHighlightingRepository = new KSyntaxHighlighting::Repository();
@@ -230,16 +229,16 @@ void Configuration::setLastSubBinary(const QString &key)
 
 void Configuration::resetAll()
 {
-    // Don't reset all rizin vars, that currently breaks a bunch of stuff.
-    // settingsFile.remove()+loadInitials() should reset all settings configurable using Cutter GUI.
-
-    Core()->setSettings();
     // Delete the file so no extra configuration is in it.
     QFile settingsFile(s.fileName());
     settingsFile.remove();
     s.clear();
 
-    loadInitial();
+    // Sessions only re-apply Cutter's rizin defaults, resetting all rizin vars breaks a bunch of
+    // stuff. Removing the settings file and applyAppSettings() reset everything configurable in
+    // Cutter.
+    emit rizinSettingsReset();
+    applyAppSettings();
     emit fontsUpdated();
 }
 
@@ -548,16 +547,25 @@ const QColor Configuration::getColor(const QString &name) const
 
 void Configuration::setColorTheme(const QString &theme)
 {
-    auto rizin = Session()->lock();
+    s.setValue("theme", theme);
+    emit colorThemeChanged();
+    loadCutterColors(theme);
+}
+
+void Configuration::applyColorTheme(Session *session) const
+{
+    const QString theme = getColorTheme();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     if (theme == "default") {
         rz_cons_pal_init(core->cons->context);
-        s.setValue("theme", "default");
     } else {
         rz_core_theme_load(core, theme.toUtf8().constData());
-        s.setValue("theme", theme);
     }
+}
 
+void Configuration::loadCutterColors(const QString &theme)
+{
     const ColorThemeWorker::Theme colorTheme = ThemeWorker().getTheme(theme);
     for (auto it = colorTheme.constBegin(); it != colorTheme.constEnd(); it++) {
         setColor(it.key(), it.value());
@@ -593,10 +601,12 @@ void Configuration::resetToDefaultAsmOptions()
     }
 }
 
-void Configuration::applySavedAsmOptions()
+void Configuration::applySessionSettings(Session *session)
 {
+    applyColorTheme(session);
+    auto rizin = session->lock();
     for (auto it = asmOptions.cbegin(); it != asmOptions.cend(); it++) {
-        Core()->setConfig(it.key(), s.value(it.key(), it.value()));
+        rizin->setConfig(it.key(), s.value(it.key(), it.value()));
     }
 }
 
@@ -611,55 +621,13 @@ const QList<CutterInterfaceTheme> &Configuration::cutterInterfaceThemesList()
     return list;
 }
 
-QVariant Configuration::getConfigVar(const QString &key)
-{
-    const QHash<QString, QVariant>::const_iterator it = asmOptions.find(key);
-    if (it != asmOptions.end()) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-        switch (it.value().typeId()) {
-        case QMetaType::Type::Bool:
-            return Core()->getConfigb(key);
-        case QMetaType::Type::Int:
-            return Core()->getConfigi(key);
-        default:
-            return Core()->getConfig(key);
-        }
-#else
-        switch (it.value().type()) {
-        case QVariant::Type::Bool:
-            return Core()->getConfigb(key);
-        case QVariant::Type::Int:
-            return Core()->getConfigi(key);
-        default:
-            return Core()->getConfig(key);
-        }
-#endif
-    }
-    return QVariant();
-}
-
-bool Configuration::getConfigBool(const QString &key)
-{
-    return getConfigVar(key).toBool();
-}
-
-int Configuration::getConfigInt(const QString &key)
-{
-    return getConfigVar(key).toInt();
-}
-
-QString Configuration::getConfigString(const QString &key)
-{
-    return getConfigVar(key).toString();
-}
-
 void Configuration::setConfig(const QString &key, const QVariant &value)
 {
     if (asmOptions.contains(key)) {
         s.setValue(key, value);
     }
 
-    Core()->setConfig(key, value);
+    emit rizinConfigChanged(key, value);
 }
 
 std::vector<Configuration::LangInfo> Configuration::getAvailableTranslations()

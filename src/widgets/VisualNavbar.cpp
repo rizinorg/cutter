@@ -1,7 +1,7 @@
 #include "VisualNavbar.h"
 
-#include "core/Cutter.h"
 #include "core/MainWindow.h"
+#include "core/sessions/Session.h"
 
 #include <QComboBox>
 #include <QGraphicsRectItem>
@@ -30,7 +30,7 @@ const int legendTextYOffset = -5;
 const int legendItemSpacing = 30;
 }
 
-VisualNavbar::VisualNavbar(MainWindow *main, QWidget *parent)
+VisualNavbar::VisualNavbar(Session *session, MainWindow *main, QWidget *parent)
     : QToolBar(main),
       graphicsView(new QGraphicsView),
       graphicsScene(new QGraphicsScene(this)),
@@ -38,6 +38,7 @@ VisualNavbar::VisualNavbar(MainWindow *main, QWidget *parent)
       pcGraphicsItem(nullptr),
       legendItem(nullptr),
       main(main),
+      session(session),
       blockTooltip(false)
 {
     Q_UNUSED(parent);
@@ -60,12 +61,12 @@ VisualNavbar::VisualNavbar(MainWindow *main, QWidget *parent)
     addWidget(this->graphicsView);
     // addWidget(addsCombo);
 
-    Session()->connect(&RizinWrapper::seekChanged, this, &VisualNavbar::onSeekChanged);
-    Session()->connect(&RizinWrapper::registersChanged, this, &VisualNavbar::drawPCCursor);
-    Session()->connect(&Session::refreshAll, this, &VisualNavbar::fetchAndPaintData);
-    Session()->connect(&RizinWrapper::functionsChanged, this, &VisualNavbar::fetchAndPaintData);
-    Session()->connect(&RizinWrapper::flagsChanged, this, &VisualNavbar::fetchAndPaintData);
-    Session()->connect(&RizinWrapper::globalVarsChanged, this, &VisualNavbar::fetchAndPaintData);
+    session->connect(&RizinWrapper::seekChanged, this, &VisualNavbar::onSeekChanged);
+    session->connect(&RizinWrapper::registersChanged, this, &VisualNavbar::drawPCCursor);
+    session->connect(&Session::refreshAll, this, &VisualNavbar::fetchAndPaintData);
+    session->connect(&RizinWrapper::functionsChanged, this, &VisualNavbar::fetchAndPaintData);
+    session->connect(&RizinWrapper::flagsChanged, this, &VisualNavbar::fetchAndPaintData);
+    session->connect(&RizinWrapper::globalVarsChanged, this, &VisualNavbar::fetchAndPaintData);
 
     const QBrush bg = QBrush(QColor(74, 74, 74));
 
@@ -138,7 +139,7 @@ void VisualNavbar::fetchStats()
 {
     static const ut64 blocksCount = 2048;
 
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     stats.reset(nullptr);
     auto list =
@@ -335,13 +336,14 @@ void VisualNavbar::drawCursor(RVA addr, QColor color, QGraphicsRectItem *&graphi
 
 void VisualNavbar::drawPCCursor()
 {
-    drawCursor(Core()->getProgramCounterValue(), Config()->getColor("gui.navbar.pc"),
-               pcGraphicsItem);
+    drawCursor(LOCK(session, { return rizin->getProgramCounterValue(); }),
+               Config()->getColor("gui.navbar.pc"), pcGraphicsItem);
 }
 
 void VisualNavbar::drawSeekCursor()
 {
-    drawCursor(Core()->getOffset(), Config()->getColor("gui.navbar.seek"), seekGraphicsItem);
+    drawCursor(LOCK(session, { return rizin->getOffset(); }), Config()->getColor("gui.navbar.seek"),
+               seekGraphicsItem);
 }
 
 void VisualNavbar::onSeekChanged(RVA addr)
@@ -401,7 +403,7 @@ void VisualNavbar::handleMouseAction(QMouseEvent *event, const QPoint &scenePos)
         blockTooltip = false;
         if (event->buttons() & Qt::LeftButton) {
             event->accept();
-            Core()->seek(address);
+            LOCK(session, { rizin->seek(address); });
         }
     }
 }
@@ -434,7 +436,7 @@ double VisualNavbar::addressToLocalX(RVA address)
 QList<QString> VisualNavbar::sectionsForAddress(RVA address)
 {
     QList<QString> ret;
-    const QList<SectionDescription> sections = Core()->getAllSections();
+    const QList<SectionDescription> sections = LOCK(session, { return rizin->getAllSections(); });
     for (const SectionDescription &section : sections) {
         if (address >= section.vaddr && address < section.vaddr + section.vsize) {
             ret << section.name;
@@ -448,7 +450,7 @@ QString VisualNavbar::toolTipForAddress(RVA address)
     QString ret = tr("Address: %1").arg(rzAddressString(address));
 
     // Don't append sections when a debug task is in progress to avoid freezing the interface
-    if (Session()->debug()->isDebugTaskInProgress()) {
+    if (session->debug()->isDebugTaskInProgress()) {
         return ret;
     }
 

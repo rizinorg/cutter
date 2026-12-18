@@ -8,6 +8,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class InitialOptionsDialog;
 }
@@ -18,7 +20,7 @@ class InitialOptionsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit InitialOptionsDialog(MainWindow *main);
+    explicit InitialOptionsDialog(Session *session, MainWindow *main);
     ~InitialOptionsDialog();
 
     void setupAndStartAnalysis();
@@ -79,6 +81,9 @@ public:
     void loadOptions(const InitialOptions &options);
 
     void reject() override;
+
+private:
+    Session *session;
 };
 
 #endif // OPTIONSDIALOG_H

@@ -5,6 +5,7 @@
 
 #include <memory>
 
+class Session;
 class PreferencesDialog;
 
 namespace Ui {
@@ -19,7 +20,7 @@ class DebugOptionsWidget : public QDialog
     Q_OBJECT
 
 public:
-    explicit DebugOptionsWidget(PreferencesDialog *dialog);
+    explicit DebugOptionsWidget(Session *session, PreferencesDialog *dialog);
     ~DebugOptionsWidget();
 
 private:
@@ -31,6 +32,9 @@ private slots:
     void updateStackAddr();
     void updateStackSize();
     void onDebugPluginChanged(const QString &index);
+
+private:
+    Session *session;
 };
 
 #endif // DEBUGOPTIONSWIDGET_H

@@ -23,7 +23,7 @@ class CUTTER_EXPORT MemoryDockWidget : public AddressableDockWidget
 {
     Q_OBJECT
 public:
-    MemoryDockWidget(MemoryWidgetType type, MainWindow *parent);
+    MemoryDockWidget(Session *session, MemoryWidgetType type, MainWindow *parent);
     ~MemoryDockWidget() override {}
 
     bool tryRaiseMemoryWidget();

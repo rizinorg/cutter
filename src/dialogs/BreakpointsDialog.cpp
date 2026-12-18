@@ -1,15 +1,15 @@
 #include "BreakpointsDialog.h"
 
-#include "Cutter.h"
 #include "Helpers.h"
+#include "core/sessions/Session.h"
 #include "ui_BreakpointsDialog.h"
 
 #include <QCheckBox>
 #include <QCompleter>
 #include <QPushButton>
 
-BreakpointsDialog::BreakpointsDialog(bool editMode, QWidget *parent)
-    : QDialog(parent), ui(new Ui::BreakpointsDialog), editMode(editMode)
+BreakpointsDialog::BreakpointsDialog(Session *session, bool editMode, QWidget *parent)
+    : QDialog(parent), ui(new Ui::BreakpointsDialog), editMode(editMode), session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
@@ -47,7 +47,7 @@ BreakpointsDialog::BreakpointsDialog(bool editMode, QWidget *parent)
             &BreakpointsDialog::onTypeChanged);
     onTypeChanged();
 
-    auto modules = Core()->getMemoryMap();
+    auto modules = LOCK(session, { return rizin->getMemoryMap(); });
     QSet<QString> moduleNames;
     for (const auto &module : modules) {
         moduleNames.insert(module.fileName);
@@ -63,8 +63,9 @@ BreakpointsDialog::BreakpointsDialog(bool editMode, QWidget *parent)
     configureCheckboxRestrictions();
 }
 
-BreakpointsDialog::BreakpointsDialog(const BreakpointDescription &breakpoint, QWidget *parent)
-    : BreakpointsDialog(true, parent)
+BreakpointsDialog::BreakpointsDialog(Session *session, const BreakpointDescription &breakpoint,
+                                     QWidget *parent)
+    : BreakpointsDialog(session, true, parent)
 {
     switch (breakpoint.type) {
     case BreakpointDescription::Address:
@@ -99,8 +100,8 @@ BreakpointsDialog::BreakpointsDialog(const BreakpointDescription &breakpoint, QW
     refreshOkButton();
 }
 
-BreakpointsDialog::BreakpointsDialog(RVA address, QWidget *parent)
-    : BreakpointsDialog(false, parent)
+BreakpointsDialog::BreakpointsDialog(Session *session, RVA address, QWidget *parent)
+    : BreakpointsDialog(session, false, parent)
 {
     if (address != RVA_INVALID) {
         ui->breakpointPosition->setText(rzAddressString(address));
@@ -117,19 +118,20 @@ BreakpointDescription BreakpointsDialog::getDescription()
             ui->positionType->currentData().value<BreakpointDescription::PositionType>();
     switch (positionType) {
     case BreakpointDescription::Address:
-        breakpoint.addr = Core()->math(ui->breakpointPosition->text());
+        breakpoint.addr = LOCK(session, { return rizin->math(ui->breakpointPosition->text()); });
         break;
     case BreakpointDescription::Named:
         breakpoint.positionExpression = ui->breakpointPosition->text().trimmed();
         break;
     case BreakpointDescription::Module:
-        breakpoint.moduleDelta = static_cast<int64_t>(Core()->math(ui->breakpointPosition->text()));
+        breakpoint.moduleDelta = static_cast<int64_t>(
+                LOCK(session, { return rizin->math(ui->breakpointPosition->text()); }));
         breakpoint.positionExpression = ui->moduleName->currentText().trimmed();
         break;
     }
     breakpoint.type = positionType;
 
-    breakpoint.size = Core()->num(ui->breakpointSize->currentText());
+    breakpoint.size = LOCK(session, { return rizin->num(ui->breakpointSize->currentText()); });
     breakpoint.condition = ui->breakpointCondition->currentText().trimmed();
     breakpoint.command = ui->breakpointCommand->toPlainText().trimmed();
     if (ui->radioHardware->isChecked()) {
@@ -143,19 +145,20 @@ BreakpointDescription BreakpointsDialog::getDescription()
     return breakpoint;
 }
 
-void BreakpointsDialog::createNewBreakpoint(RVA address, QWidget *parent)
+void BreakpointsDialog::createNewBreakpoint(Session *session, RVA address, QWidget *parent)
 {
-    BreakpointsDialog editDialog(address, parent);
+    BreakpointsDialog editDialog(session, address, parent);
     if (editDialog.exec() == QDialog::Accepted) {
-        Core()->addBreakpoint(editDialog.getDescription());
+        LOCK(session, { rizin->addBreakpoint(editDialog.getDescription()); });
     }
 }
 
-void BreakpointsDialog::editBreakpoint(const BreakpointDescription &breakpoint, QWidget *parent)
+void BreakpointsDialog::editBreakpoint(Session *session, const BreakpointDescription &breakpoint,
+                                       QWidget *parent)
 {
-    BreakpointsDialog editDialog(breakpoint, parent);
+    BreakpointsDialog editDialog(session, breakpoint, parent);
     if (editDialog.exec() == QDialog::Accepted) {
-        Core()->updateBreakpoint(breakpoint.index, editDialog.getDescription());
+        LOCK(session, { rizin->updateBreakpoint(breakpoint.index, editDialog.getDescription()); });
     }
 }
 

@@ -1,6 +1,5 @@
 #include "RizinWrapper.h"
 
-#include "CutterApplication.h"
 #include "CutterDescriptions.h"
 #include "common/Configuration.h"
 #include "common/Json.h"
@@ -26,7 +25,7 @@
 #include <rz_socket.h>
 #include <sdb.h>
 
-// signals must go through post() so they are emitted after the session lock is released.
+// signals must go through post()
 #undef emit
 #define emit static_assert(false, "use post(&RizinWrapper::signal, args...) instead of emit");
 
@@ -142,11 +141,7 @@ static void cutterREventCallback(RzEvent *, int type, void *user, void *data)
     core->handleREvent(type, data);
 }
 
-RizinWrapper::RizinWrapper(QObject *parent) : QObject(parent)
-{
-    // TODO:
-    initialize();
-}
+RizinWrapper::RizinWrapper(QObject *parent) : QObject(parent) {}
 
 void RizinWrapper::initialize(bool loadPlugins)
 {
@@ -191,30 +186,9 @@ void RizinWrapper::setDebugStateProvider(std::function<bool()> currentlyDebuggin
     this->currentlyEmulatingCb = std::move(currentlyEmulatingCb);
 }
 
-RizinWrapper *RizinWrapper::instance()
+void RizinWrapper::setSignalPoster(std::function<void(std::function<void()>)> poster)
 {
-    return Session::instance()->getWrapper();
-}
-
-bool RizinWrapper::registerDecompiler(Decompiler *decompiler)
-{
-    return static_cast<CutterApplication *>(qApp)->registerDecompiler(decompiler);
-}
-
-RzCoreLocked RizinWrapper::lock()
-{
-    return RzCoreLocked(qobject_cast<Session *>(parent()));
-}
-
-void RizinWrapper::triggerRefreshAll()
-{
-#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
-    QMetaObject::invokeMethod(qobject_cast<Session *>(parent()), "triggerRefreshAll",
-                              Qt::QueuedConnection);
-#else
-    QMetaObject::invokeMethod(qobject_cast<Session *>(parent()), &Session::triggerRefreshAll,
-                              Qt::QueuedConnection);
-#endif
+    signalPoster = std::move(poster);
 }
 
 void *RizinWrapper::handleSleepBegin()
@@ -333,7 +307,6 @@ void RizinWrapper::setRegister(const QString &regName, const QString &regValue)
     const ut64 val = rz_num_math(core->num, regValue.toUtf8().constData());
     rz_core_reg_assign_sync(core, getReg(), regSync, regName.toUtf8().constData(), val);
     post(&RizinWrapper::registersChanged);
-    post(&RizinWrapper::refreshCodeViews);
 }
 
 QString RizinWrapper::sanitizeStringForCommand(QString s)
@@ -760,7 +733,7 @@ void RizinWrapper::renameFunctionVariable(const QString &newName, const QString 
     if (variable) {
         rz_analysis_var_rename(variable, newName.toUtf8().constData(), true);
     }
-    post(&RizinWrapper::refreshCodeViews);
+    post(&RizinWrapper::varsChanged);
 }
 
 void RizinWrapper::delFlag(RVA addr)
@@ -1406,7 +1379,7 @@ QString RizinWrapper::getFunctionDisassembly(RVA addr)
         return {};
     }
 
-    TempConfig config;
+    TempConfig config(this);
     config.set("asm.lines", false);
     return getFunctionExecOut(
             [start, size, function](RzCore *core) {
@@ -1711,7 +1684,7 @@ AddrRefs RizinWrapper::getAddrRefs(RVA addr, int depth)
         }
 
         if (!perms.isEmpty()) {
-            refs.perms = perms;
+            refs.perms = std::move(perms);
         }
     }
 
@@ -1742,7 +1715,7 @@ AddrRefs RizinWrapper::getAddrRefs(RVA addr, int depth)
                     if (strVal.size() == buf.size()) {
                         strVal += "...";
                     }
-                    refs.string = strVal;
+                    refs.string = std::move(strVal);
                 }
                 refs.ref = std::make_shared<AddrRefs>(ref);
             }
@@ -2060,8 +2033,11 @@ void RizinWrapper::delBreakpoint(RVA addr)
 void RizinWrapper::delAllBreakpoints()
 {
 
+    const QList<RVA> addresses = getBreakpointsAddresses();
     rz_bp_del_all(core->dbg->bp);
-    post(&RizinWrapper::refreshCodeViews);
+    for (const RVA addr : addresses) {
+        post(&RizinWrapper::breakpointsChanged, addr);
+    }
 }
 
 void RizinWrapper::enableBreakpoint(RVA addr)
@@ -2454,7 +2430,7 @@ QList<RzAsmPluginDescription> RizinWrapper::getRAsmPluginDescriptions()
                 } else {
                     caps += "__";
                 }
-                plugin.capabilities = caps;
+                plugin.capabilities = std::move(caps);
 
                 ret << plugin;
                 return true;
@@ -3349,7 +3325,7 @@ QList<EvaluableVarDescription> RizinWrapper::getAllEvaluableVars()
             if (value.isNull()) {
                 value = QString::fromUtf8(rz_config_entry_get_as_string(entry));
             }
-            var.value = value;
+            var.value = std::move(value);
 
             const RzSetS *optionsSet = rz_config_var_get_options(v);
             if (optionsSet) {
@@ -3520,7 +3496,7 @@ QList<SearchDescription> RizinWrapper::getAllSearchCommand(const QString &search
 
     QList<SearchDescription> searchRef;
 
-    TempConfig cfg;
+    TempConfig cfg(this);
     cfg.set("search.in", in);
     CutterJson searchArray;
     const char *arg = rz_cmd_escape_arg(searchFor.toUtf8().constData(), RZ_CMD_ESCAPE_ONE_ARG);
@@ -3733,7 +3709,7 @@ QList<SearchDescription> RizinWrapper::getAllSearch(QString searchFor, SearchKin
     // this takes ownership of the search lock
     const CutterSearchLock searchLock(core);
 
-    TempConfig cfg;
+    TempConfig cfg(this);
     cfg.set("search.in", in);
 
     QList<SearchDescription> searchRef;
@@ -4479,7 +4455,7 @@ void RizinWrapper::commitWriteCache()
 {
 
     // Temporarily disable cache mode
-    TempConfig tempConfig;
+    TempConfig tempConfig(this);
     tempConfig.set("io.cache", false);
     // Reopening frees the current descriptor, so only its fd is kept.
     const RzIODesc *desc = core->io->desc;
@@ -4564,7 +4540,7 @@ QStringList RizinWrapper::getDisassemblyPreview(RVA address, int num_of_lines)
     QList<DisassemblyLine> disassemblyLines;
     {
         // temporarily simplify the disasm output to get it colorful and simple to read
-        TempConfig tempConfig;
+        TempConfig tempConfig(this);
         tempConfig.set("scr.color", COLOR_MODE_16M)
                 .set("asm.lines", false)
                 .set("asm.var", false)
@@ -4595,7 +4571,7 @@ QStringList RizinWrapper::getDisassemblyPreview(RVA address, int num_of_lines)
 QString RizinWrapper::getHexdumpPreview(RVA address, int size)
 {
     // temporarily simplify the disasm output to get it colorful and simple to read
-    TempConfig tempConfig;
+    TempConfig tempConfig(this);
     tempConfig.set("scr.color", COLOR_MODE_16M)
             .set("asm.offset", true)
             .set("hex.header", false)
@@ -4693,7 +4669,7 @@ char *RizinWrapper::getTextualGraphAt(RzCoreGraphType type, RzCoreGraphFormat fo
 void RizinWrapper::writeGraphvizGraphToFile(const QString &path, const QString &format,
                                             RzCoreGraphType type, RVA address)
 {
-    TempConfig tempConfig;
+    TempConfig tempConfig(this);
     tempConfig.set("scr.color", false);
     tempConfig.set("graph.gv.format", format);
 

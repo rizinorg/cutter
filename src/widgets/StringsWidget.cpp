@@ -12,7 +12,10 @@
 
 #include <utility>
 
-StringsModel::StringsModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+StringsModel::StringsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 void StringsModel::setStrings(const QList<StringDescription> &strings)
 {
@@ -55,7 +58,7 @@ QVariant StringsModel::data(const QModelIndex &index, int role) const
         case StringsModel::SectionColumn:
             return str.section;
         case StringsModel::CommentColumn:
-            return Core()->getCommentAt(str.vaddr);
+            return LOCK(session, { return rizin->getCommentAt(str.vaddr); });
         default:
             return QVariant();
         }
@@ -104,8 +107,8 @@ const StringDescription *StringsModel::description(const QModelIndex &index) con
     return &strings.at(index.row());
 }
 
-StringsProxyModel::StringsProxyModel(StringsModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+StringsProxyModel::StringsProxyModel(Session *session, StringsModel *sourceModel, QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -160,7 +163,9 @@ bool StringsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case StringsModel::SectionColumn:
         return leftStr->section < rightStr->section;
     case StringsModel::CommentColumn:
-        return Core()->getCommentAt(leftStr->vaddr) < Core()->getCommentAt(rightStr->vaddr);
+        return LOCK(session, {
+            return rizin->getCommentAt(leftStr->vaddr) < rizin->getCommentAt(rightStr->vaddr);
+        });
     default:
         break;
     }
@@ -169,11 +174,11 @@ bool StringsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return leftStr->vaddr < rightStr->vaddr;
 }
 
-StringsWidget::StringsWidget(MainWindow *main)
-    : CutterDockWidget(main),
+StringsWidget::StringsWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::StringsWidget),
-      model(new StringsModel(this)),
-      proxyModel(new StringsProxyModel(model, this))
+      model(new StringsModel(session, this)),
+      proxyModel(new StringsProxyModel(session, model, this))
 {
     ui->setupUi(this);
     ui->quickFilterView->setLabelText(tr("Section:"));
@@ -190,7 +195,7 @@ StringsWidget::StringsWidget(MainWindow *main)
 
     ui->stringsTreeView->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    ui->stringsTreeView->setMainWindow(main);
+    ui->stringsTreeView->setMainWindow(session, main);
     ui->stringsTreeView->setModel(static_cast<AddressableItemModelI *>(proxyModel));
     ui->stringsTreeView->sortByColumn(-1, Qt::AscendingOrder);
 
@@ -213,11 +218,10 @@ StringsWidget::StringsWidget(MainWindow *main)
 
     ui->quickFilterView->attachTo(ui->stringsTreeView, this);
 
-    Session()->connect(&Session::refreshAll, this, &StringsWidget::refreshStrings);
-    Session()->connect(&DebugController::codeRebased, this, &StringsWidget::refreshStrings);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
-        qhelpers::emitColumnChanged(model, StringsModel::CommentColumn);
-    });
+    session->connect(&Session::refreshAll, this, &StringsWidget::refreshStrings);
+    session->connect(&DebugController::codeRebased, this, &StringsWidget::refreshStrings);
+    session->connect(&RizinWrapper::commentsChanged, this,
+                     [this]() { qhelpers::emitColumnChanged(model, StringsModel::CommentColumn); });
 
     connect(ui->quickFilterView->comboBox(), &QComboBox::currentTextChanged, this, [this]() {
         proxyModel->setSelectedSection(ui->quickFilterView->comboBox()->currentData().toString());
@@ -239,7 +243,8 @@ StringsWidget::~StringsWidget() {}
 
 void StringsWidget::refreshStrings()
 {
-    task = std::shared_ptr<StringsTask>(new StringsTask(ui->rawStringsCheckBox->isChecked()));
+    task = std::shared_ptr<StringsTask>(
+            new StringsTask(session, ui->rawStringsCheckBox->isChecked()));
     const StringsTask *current = task.get();
     connect(task.get(), &StringsTask::stringSearchFinished, this,
             [this, current](const QList<StringDescription> &strings) {
@@ -247,7 +252,7 @@ void StringsWidget::refreshStrings()
                     stringSearchFinished(strings);
                 }
             });
-    Session()->getAsyncTaskManager()->start(task);
+    session->getAsyncTaskManager()->start(task);
 
     refreshSectionCombo();
 }
@@ -259,7 +264,7 @@ void StringsWidget::refreshSectionCombo()
     combo->clear();
     combo->addItem(tr("(all)"));
 
-    for (const QString &section : Core()->getSectionList()) {
+    for (const QString &section : LOCK(session, { return rizin->getSectionList(); })) {
         combo->addItem(section, section);
     }
 

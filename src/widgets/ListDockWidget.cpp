@@ -9,8 +9,8 @@
 #include <QResizeEvent>
 #include <QShortcut>
 
-ListDockWidget::ListDockWidget(MainWindow *main)
-    : CutterDockWidget(main), ui(new Ui::ListDockWidget)
+ListDockWidget::ListDockWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main), ui(new Ui::ListDockWidget)
 {
     ui->setupUi(this);
 
@@ -18,7 +18,7 @@ ListDockWidget::ListDockWidget(MainWindow *main)
 
     qhelpers::setVerticalScrollMode(ui->treeView);
 
-    ui->treeView->setMainWindow(mainWindow);
+    ui->treeView->setMainWindow(session, mainWindow);
 }
 
 ListDockWidget::~ListDockWidget() {}

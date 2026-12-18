@@ -10,6 +10,8 @@
 #include <QShortcut>
 #include <QWidget>
 
+class Session;
+
 /**
  * @brief Common Cutter specific graph functionality.
  */
@@ -17,7 +19,7 @@ class CutterGraphView : public GraphView
 {
     Q_OBJECT
 public:
-    CutterGraphView(QWidget *parent);
+    CutterGraphView(Session *session, QWidget *parent);
     virtual bool event(QEvent *event) override;
 
     enum class GraphExportType : ut8 {
@@ -87,6 +89,7 @@ signals:
     void resized();
 
 protected:
+    Session *session;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;

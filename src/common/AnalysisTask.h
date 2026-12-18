@@ -3,7 +3,6 @@
 
 #include "common/AsyncTask.h"
 #include "common/InitialOptions.h"
-// #include "core/Cutter.h"
 
 class Session;
 class MainWindow;

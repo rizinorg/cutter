@@ -1,9 +1,9 @@
 #ifndef SETTINGS_UPGRADE_H
 #define SETTINGS_UPGRADE_H
 
-#include <QSettings>
+#include "core/sessions/Session.h"
 
-#include <core/Cutter.h>
+#include <QSettings>
 
 /**
  * @file SettingsUpgrade.h

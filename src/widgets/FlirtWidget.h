@@ -74,7 +74,7 @@ class FlirtWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit FlirtWidget(MainWindow *main);
+    explicit FlirtWidget(Session *session, MainWindow *main);
     ~FlirtWidget();
 
 private slots:

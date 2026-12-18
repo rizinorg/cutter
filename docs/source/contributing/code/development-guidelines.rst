@@ -9,32 +9,62 @@ Cutter Development Guidelines
 Common Usage
 --------------
 
-CutterCore Class
-~~~~~~~~~~~~~~~~
+Session and RizinWrapper
+~~~~~~~~~~~~~~~~~~~~~~~~
 
-This is the main class where every link with Rizin is made. It is *unique*
-across the whole process. To access it, simply call ``Core()``.
+Each window works with its own ``Session``, which owns a rizin core wrapped in a ``RizinWrapper``.
+Widgets, dialogs and menus get their session through their constructor.
 
-Example:
+The wrapper is only reachable through a lock, which is held until the end of the scope:
 
 .. code:: cpp
 
-   Core()->getOffset();
+   {
+       auto rizin = session->lock();
+       rizin->getOffset();
+   }
+
+For a short block use the ``LOCK`` macro, which locks, runs the block and returns its result:
+
+.. code:: cpp
+
+   RVA offset = LOCK(session, { return rizin->getOffset(); });
+
+   // several calls under one lock, returning a single result
+   QString comment = LOCK(session, { return rizin->getCommentAt(rizin->getOffset()); });
+
+   // nothing to return
+   LOCK(session, { rizin->seek(offset); });
+
+Keep the lock only around rizin calls. Don't hold it across blocking UI (dialogs, message boxes) or
+while waiting on a rizin task, such as ``Session::cmdTask()``.
+
+To temporarily change rizin configuration, use ``TempConfig`` with a held lock. The values are
+restored at the end of its scope:
+
+.. code:: cpp
+
+   {
+       auto rizin = session->lock();
+       TempConfig tempConfig(rizin);
+       tempConfig.set("asm.lines", false);
+       // ...
+   } // config automatically restored, then the lock is released
 
 
 Seek the Current File
 ~~~~~~~~~~~~~~~~~~~~~
 
-To modify Rizin seek use ``CutterCore::seek(const RVA offset)``. This
+To modify Rizin seek use ``RizinWrapper::seek(const RVA offset)``. This
 is important because it will emit a
-``CutterCore::seekChanged(RVA offset)`` signal. Never ever call
+``RizinWrapper::seekChanged(RVA offset)`` signal. Never ever call
 ``cmd("s offset")``;
 
 Example:
 
 .. code:: cpp
 
-   Core()->seek(0x00C0FFEE);
+   LOCK(session, { rizin->seek(0x00C0FFEE); });
 
 .. note::
 
@@ -44,9 +74,13 @@ Example:
 Creating a Widget
 ~~~~~~~~~~~~~~~~~
 
-Make sure to connect the ``CutterCore::seekChanged(RVA offset)`` signal
+Make sure to connect the ``RizinWrapper::seekChanged(RVA offset)`` signal
 so your widget refreshes its output when Rizin seek is modified
-(switching to another function, etc.).
+(switching to another function, etc.):
+
+.. code:: cpp
+
+   session->connect(&RizinWrapper::seekChanged, this, &MyWidget::onSeekChanged);
 
 Coding Style
 ------------

@@ -18,12 +18,15 @@
 #include <QMutex>
 #include <QObject>
 #include <QStringList>
+#include <QThread>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <rz_heap_glibc.h>
 #include <rz_project.h>
 #include <type_traits>
+#include <vector>
 
 class AsyncTaskManager;
 class BasicInstructionHighlighter;
@@ -35,7 +38,6 @@ class RizinCmdTask;
 class RizinFunctionTask;
 
 class Session;
-class RzCoreLocked;
 
 #define LOCK(obj, ...)                                                                             \
     [&]() {                                                                                        \
@@ -62,21 +64,15 @@ public:
     RzCore *operator->() && = delete;
 
     /**
-     * @brief Manually releases the lock before current scope ends, nothing happens if the mutex is
-     * already unlocked
-     */
-    void unlock();
-
-    /**
-     * @brief Manually acquires the core lock, nothing happens if the mutex is already locked
-     */
-    void lock();
-
-    /**
      * @brief Returns a pointer to the underlying Rizin core instance
      */
-    // TODO: change name
     RzCore *core();
+
+private:
+    // lock is held for the entire lifetime of the object, release it by ending the scope
+    // a public unlock() would let code use the wrapper or a TempConfig while unlocked
+    void unlock();
+    void lock();
 };
 
 class CUTTER_EXPORT Session : public QObject
@@ -90,21 +86,23 @@ public:
     using QObject::connect;
     using QObject::disconnect;
 
-    // To be removed ===========================
-    CUTTER_DEPRECATED("Only for legacy compatibility, will be removed")
-    static Session *instance();
-    CUTTER_DEPRECATED("Only for legacy compatibility, should not be used for anything other than "
-                      "signal/slot connections")
-    RizinWrapper *getWrapper() const;
-    // =========================================
+    /**
+     * @brief Returns the wrapper only for connecting to its signals. (specifically for Python)
+     *
+     * It's const so its methods can't be called without the lock, use lock() for that. In C++,
+     * prefer connect() which picks the sender itself.
+     */
+    const RizinWrapper *getWrapper() const;
 
-    explicit Session(QObject *parent = nullptr);
+    /**
+     * @brief Creates a rizin core and sets it up.
+     *
+     * @param loadRizinPlugins load rizin plugins found in the plugin directories
+     */
+    explicit Session(bool loadRizinPlugins = true, QObject *parent = nullptr);
     ~Session() override;
 
     DebugController *debug() const { return debugController; }
-
-    CUTTER_DEPRECATED("Only for external plugins, use lock() and RizinLocked::core() instead")
-    RzCoreLocked core();
 
     /**
      * @brief Connects to a signal of this session, its RizinWrapper or its DebugController,
@@ -235,14 +233,6 @@ signals:
      */
     void showTypeRequested(const QString &typeName);
 
-    /**
-     * @brief Relay of RizinWrapper::flagsChanged, only for external plugins that still connect to
-     * &CutterCore::flagsChanged. Use RizinWrapper::flagsChanged instead.
-     *
-     * TODO: To be removed together with the Core() macro
-     */
-    void flagsChanged();
-
 protected:
     AsyncTaskManager *asyncTaskManager;
     QErrorMessage msgBox;
@@ -290,49 +280,20 @@ private:
      */
     int lockDepth = 0;
     /**
+     * @brief Thread currently holding the lock, nullptr if none.
+     */
+    std::atomic<QThread *> lockOwner = nullptr;
+    /**
+     * @brief Wrapper signals posted while the lock was held, emitted after the outermost lock is
+     * released so that slots never run with the lock held.
+     */
+    std::vector<std::function<void()>> pendingSignals;
+    /**
      * @brief Handle returned by rz_interrupt_sleep_begin() while no RizinLocked holds the session.
      * The core's main task is put to sleep when the outermost lock is released, so that background
      * RzCoreTasks can run, and woken up again when the next outermost lock is taken.
      */
     void *coreBed = nullptr;
-};
-
-/**
- * @brief Fix for the legacy Core()->function() syntax, temporarily locks the wrapper and provides
- * access
- *
- * TODO: To be removed
- */
-struct LegacyLock
-{
-    Session *session;
-    RizinLocked activeLock;
-
-    LegacyLock(Session *session) : session(session), activeLock(session->lock()) {}
-
-    RizinLocked &operator->() { return activeLock; }
-
-    // Lets external plugins pass Core() where a CutterCore * or QObject * is expected
-    operator Session *() const { return session; }
-};
-
-// Legacy API kept so external plugins (jsdec, rz-ghidra, ...) keep compiling.
-// TODO: To be removed together with the Core() macro
-
-using CutterCore CUTTER_DEPRECATED("Use Session instead") = Session;
-
-/**
- * @brief Locks the session for as long as it lives and converts to the raw RzCore
- */
-class CUTTER_EXPORT RzCoreLocked
-{
-    RizinLocked lock;
-
-public:
-    explicit RzCoreLocked(Session *session) : lock(session->lock()) {}
-
-    operator RzCore *() { return lock.core(); }
-    RzCore *operator->() { return lock.core(); }
 };
 
 #endif // SESSION_H

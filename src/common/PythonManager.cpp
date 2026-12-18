@@ -3,7 +3,7 @@
 #include "PythonManager.h"
 // clang-format on
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QCoreApplication>
 #include <QDebug>
@@ -130,10 +130,6 @@ void PythonManager::shutdown()
     restoreThread();
 
 #ifdef CUTTER_ENABLE_PYTHON_BINDINGS
-    // This is necessary to prevent a segfault when the RizinWrapper instance is deleted after the
-    // Shiboken::BindingManager
-    Core()->setProperty("_PySideInvalidatePtr", QVariant());
-
     // see PySide::destroyQCoreApplication()
 #    if QT_VERSION < QT_VERSION_CHECK(6, 8, 0)
     PySide::SignalManager::instance().clear();

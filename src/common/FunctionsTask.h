@@ -2,7 +2,7 @@
 #define FUNCTIONSTASK_H
 
 #include "common/AsyncTask.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 /**
  * @brief Async task for fetching functions through rizin
@@ -12,6 +12,7 @@ class FunctionsTask : public AsyncTask
     Q_OBJECT
 
 public:
+    explicit FunctionsTask(Session *session) : session(session) {}
     QString getTitle() const override { return tr("Fetching Functions"); }
 
 signals:
@@ -20,9 +21,12 @@ signals:
 protected:
     void runTask() override
     {
-        auto functions = Core()->getAllFunctions();
+        auto functions = LOCK(session, { return rizin->getAllFunctions(); });
         emit fetchFinished(functions);
     }
+
+private:
+    Session *session;
 };
 
 #endif // FUNCTIONSTASK_H

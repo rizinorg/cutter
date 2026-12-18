@@ -8,6 +8,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class EditMethodDialog;
 }
@@ -26,7 +28,7 @@ public:
      * @param classFixed whether the user should be able to change the class. If false, a QComboBox
      * will be shown, otherwise a plain QLabel.
      */
-    explicit EditMethodDialog(bool classFixed, QWidget *parent = nullptr);
+    explicit EditMethodDialog(Session *session, bool classFixed, QWidget *parent = nullptr);
     ~EditMethodDialog();
 
     void setClass(const QString &className);
@@ -44,19 +46,20 @@ public:
      * @param desc initial data for the method information
      * @return whether the dialog was accepted by the user
      */
-    static bool showDialog(const QString &title, bool classFixed, QString *className,
-                           AnalysisMethodDescription *desc, QWidget *parent = nullptr);
+    static bool showDialog(Session *session, const QString &title, bool classFixed,
+                           QString *className, AnalysisMethodDescription *desc,
+                           QWidget *parent = nullptr);
 
     /**
      * @brief Show the dialog to add a new method in a given class
      */
-    static void newMethod(QString className = nullptr, const QString &meth = QString(),
-                          QWidget *parent = nullptr);
+    static void newMethod(Session *session, QString className = nullptr,
+                          const QString &meth = QString(), QWidget *parent = nullptr);
 
     /**
      * @brief Show the dialog to edit a given method of a given class
      */
-    static void editMethod(const QString &className, const QString &meth,
+    static void editMethod(Session *session, const QString &className, const QString &meth,
                            QWidget *parent = nullptr);
 
 private slots:
@@ -81,6 +84,9 @@ private:
 
     bool inputValid();
     static QString convertRealNameToName(const QString &realName);
+
+private:
+    Session *session;
 };
 
 #endif // EDITMETHODDIALOG_H

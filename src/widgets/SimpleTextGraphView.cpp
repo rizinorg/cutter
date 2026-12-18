@@ -3,8 +3,8 @@
 #include "common/Configuration.h"
 #include "common/Helpers.h"
 #include "common/SyntaxHighlighter.h"
-#include "core/Cutter.h"
 #include "core/MainWindow.h"
+#include "core/sessions/Session.h"
 
 #include <QAction>
 #include <QApplication>
@@ -22,10 +22,10 @@
 
 #include <cmath>
 
-SimpleTextGraphView::SimpleTextGraphView(QWidget *parent, MainWindow *mainWindow)
-    : CutterGraphView(parent),
+SimpleTextGraphView::SimpleTextGraphView(Session *session, QWidget *parent, MainWindow *mainWindow)
+    : CutterGraphView(session, parent),
       contextMenu(new QMenu(this)),
-      addressableItemContextMenu(this, mainWindow),
+      addressableItemContextMenu(session, this, mainWindow),
       copyAction(tr("Copy"), this)
 {
     copyAction.setShortcut(QKeySequence::StandardKey::Copy);

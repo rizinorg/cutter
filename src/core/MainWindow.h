@@ -1,7 +1,6 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-// #include "core/Cutter.h" // only needed for ut64
 #include "dialogs/NewFileDialog.h"
 // #include "dialogs/WelcomeDialog.h"
 #include "MemoryDockWidget.h"
@@ -71,8 +70,28 @@ class CUTTER_EXPORT MainWindow : public QMainWindow
 public:
     bool responsive;
 
+    /**
+     * @brief Creates the window and its session, call initUI() to build the interface
+     */
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
+
+    /**
+     * @brief Builds the interface, after the configuration and the Cutter plugins are loaded
+     */
+    void initUI();
+
+    /**
+     * @brief Returns the session this window works with.
+     *
+     * Specifically for plugins, which get @ref MainWindow via  CutterPlugin::setupInterface(), and
+     * the Python API. Plugins use this as a getter rather than having a session explicitly passed
+     * to them so that once a window holds several sessions, plugins can ask for the "current
+     * active session" instead of keeping a stale one.
+     *
+     * Cutter's own code should pass the session explicitly instead.
+     */
+    Session *getSession() const { return session; }
 
     void openNewFile(InitialOptions &options, bool skipOptionsDialog = false);
     void displayNewFileDialog();
@@ -102,11 +121,6 @@ public:
     MemoryDockWidget *addNewMemoryWidget(MemoryWidgetType type, RVA address,
                                          bool synchronized = true);
 
-    CUTTER_DEPRECATED("Action will be ignored. Use addPluginDockWidget(CutterDockWidget*) instead.")
-    void addPluginDockWidget(CutterDockWidget *dockWidget, QAction *)
-    {
-        addPluginDockWidget(dockWidget);
-    }
     void addPluginDockWidget(CutterDockWidget *dockWidget);
     enum class MenuType : ut8 { File, Edit, View, Windows, Debug, Help, Plugins };
     /**
@@ -240,6 +254,9 @@ private slots:
     void setAvailableIOModeOptions();
 
 private:
+    // The session of the currently opened binary.
+    // Later a MainWindow can hold several sessions, one per loaded binary, all shown in the same
+    // window. That might require a better solution - like a "session manager"
     Session *session;
 
     bool tabsOnTop;
@@ -301,7 +318,6 @@ private:
 
     QMap<QString, Cutter::CutterLayout> layouts;
 
-    void initUI();
     void initToolBar();
     void initDocks();
     void initBackForwardMenu();
@@ -356,7 +372,8 @@ private:
      * @brief Map from a widget type (e.g. DisassemblyWidget::getWidgetType()) to the respective
      * contructor of the widget
      */
-    QMap<QString, std::function<CutterDockWidget *(MainWindow *)>> widgetTypeToConstructorMap;
+    QMap<QString, std::function<CutterDockWidget *(Session *, MainWindow *)>>
+            widgetTypeToConstructorMap;
 
     MemoryDockWidget *lastSyncMemoryWidget = nullptr;
     MemoryDockWidget *lastMemoryWidget = nullptr;

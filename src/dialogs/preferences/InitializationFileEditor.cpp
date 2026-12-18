@@ -13,8 +13,8 @@
 #include <QTextStream>
 #include <QUrl>
 
-InitializationFileEditor::InitializationFileEditor(PreferencesDialog *dialog)
-    : QDialog(dialog), ui(new Ui::InitializationFileEditor)
+InitializationFileEditor::InitializationFileEditor(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog), ui(new Ui::InitializationFileEditor), session(session)
 {
     ui->setupUi(this);
     connect(ui->saveRC, &QDialogButtonBox::accepted, this, &InitializationFileEditor::saveCutterRC);
@@ -23,7 +23,7 @@ InitializationFileEditor::InitializationFileEditor(PreferencesDialog *dialog)
     connect(ui->configFileEdit, &QPlainTextEdit::modificationChanged, ui->saveRC,
             &QWidget::setEnabled);
 
-    const QDir cutterRCDirectory = Session()->getCutterRCDefaultDirectory();
+    const QDir cutterRCDirectory = session->getCutterRCDefaultDirectory();
     auto cutterRCFileInfo = QFileInfo(cutterRCDirectory, "rc");
     const QString cutterRCLocation = cutterRCFileInfo.absoluteFilePath();
 
@@ -50,7 +50,7 @@ InitializationFileEditor::~InitializationFileEditor() {};
 
 void InitializationFileEditor::saveCutterRC()
 {
-    const QDir cutterRCDirectory = Session()->getCutterRCDefaultDirectory();
+    const QDir cutterRCDirectory = session->getCutterRCDefaultDirectory();
     if (!cutterRCDirectory.exists()) {
         cutterRCDirectory.mkpath(".");
     }
@@ -70,5 +70,5 @@ void InitializationFileEditor::saveCutterRC()
 void InitializationFileEditor::executeCutterRC()
 {
     saveCutterRC();
-    Session()->loadDefaultCutterRC();
+    session->loadDefaultCutterRC();
 }

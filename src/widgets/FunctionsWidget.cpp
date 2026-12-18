@@ -28,8 +28,8 @@ static const int kMaxTooltipHighlightsLines = 5;
 
 }
 
-FunctionModel::FunctionModel(bool nested, const QFont &default_font, const QFont &highlight_font,
-                             QObject *parent)
+FunctionModel::FunctionModel(Session *session, bool nested, const QFont &default_font,
+                             const QFont &highlight_font, QObject *parent)
     : AddressableItemModel<>(parent),
       highlightFont(highlight_font),
       defaultFont(default_font),
@@ -40,11 +40,12 @@ FunctionModel::FunctionModel(bool nested, const QFont &default_font, const QFont
       iconFuncMainDark(":/img/icons/function_main_dark.svg"),
       iconFuncMainLight(":/img/icons/function_main_light.svg"),
       iconFuncDark(":/img/icons/function_dark.svg"),
-      iconFuncLight(":/img/icons/function_light.svg")
+      iconFuncLight(":/img/icons/function_light.svg"),
+      session(session)
 
 {
-    Session()->connect(&RizinWrapper::seekChanged, this, &FunctionModel::seekChanged);
-    Session()->connect(&RizinWrapper::functionRenamed, this, &FunctionModel::functionRenamed);
+    session->connect(&RizinWrapper::seekChanged, this, &FunctionModel::seekChanged);
+    session->connect(&RizinWrapper::functionRenamed, this, &FunctionModel::functionRenamed);
 }
 
 QModelIndex FunctionModel::index(int row, int column, const QModelIndex &parent) const
@@ -154,7 +155,9 @@ QVariant FunctionModel::data(const QModelIndex &index, int role) const
                 case 8:
                     return tr("StackFrame: %1").arg(function.stackframe);
                 case 9:
-                    return tr("Comment: %1").arg(Core()->getCommentAt(function.offset));
+                    return tr("Comment: %1").arg(LOCK(session, {
+                        return rizin->getCommentAt(function.offset);
+                    }));
                 default:
                     return QVariant();
                 }
@@ -184,7 +187,7 @@ QVariant FunctionModel::data(const QModelIndex &index, int role) const
             case FrameColumn:
                 return QString::number(function.stackframe);
             case CommentColumn:
-                return Core()->getCommentAt(function.offset);
+                return LOCK(session, { return rizin->getCommentAt(function.offset); });
             default:
                 return QVariant();
             }
@@ -236,13 +239,14 @@ QVariant FunctionModel::data(const QModelIndex &index, int role) const
 
     case Qt::ToolTipRole: {
 
-        const QStringList disasmPreview =
-                Core()->getDisassemblyPreview(function.offset, kMaxTooltipDisasmPreviewLines);
+        const QStringList disasmPreview = LOCK(session, {
+            return rizin->getDisassemblyPreview(function.offset, kMaxTooltipDisasmPreviewLines);
+        });
         QStringList summary {};
         {
-            auto rizin = Session()->lock();
+            auto rizin = session->lock();
             RzCore *core = rizin.core();
-            auto seeker = Core()->seekTemp(function.offset);
+            auto seeker = rizin->seekTemp(function.offset);
             auto strings = fromOwnedCharPtr(rz_core_print_disasm_strings(
                     core, RZ_CORE_DISASM_STRINGS_MODE_FUNCTION, 0, nullptr));
             summary = strings.split('\n', CUTTER_QT_SKIP_EMPTY_PARTS);
@@ -395,7 +399,7 @@ bool FunctionModel::updateCurrentIndex()
     int index = -1;
     RVA offset = 0;
 
-    const RVA seek = Core()->getOffset();
+    const RVA seek = LOCK(session, { return rizin->getOffset(); });
 
     for (int i = 0; i < functions.count(); i++) {
         const FunctionDescription &function = functions.at(i);
@@ -424,9 +428,10 @@ void FunctionModel::functionRenamed(const RVA offset, const QString &new_name)
     }
 }
 
-FunctionSortFilterProxyModel::FunctionSortFilterProxyModel(FunctionModel *sourceModel,
+FunctionSortFilterProxyModel::FunctionSortFilterProxyModel(Session *session,
+                                                           FunctionModel *sourceModel,
                                                            QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -505,8 +510,10 @@ bool FunctionSortFilterProxyModel::lessThan(const QModelIndex &left, const QMode
             }
             break;
         case FunctionModel::CommentColumn:
-            return Core()->getCommentAt(leftFunction.offset)
-                    < Core()->getCommentAt(rightFunction.offset);
+            return LOCK(session, {
+                return rizin->getCommentAt(leftFunction.offset)
+                        < rizin->getCommentAt(rightFunction.offset);
+            });
         default:
             return false;
         }
@@ -515,8 +522,8 @@ bool FunctionSortFilterProxyModel::lessThan(const QModelIndex &left, const QMode
     }
 }
 
-FunctionsWidget::FunctionsWidget(MainWindow *main)
-    : ListDockWidget(main),
+FunctionsWidget::FunctionsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
       titleContextMenu(new QMenu(this)),
       actionRename(tr("Rename"), this),
       actionUndefine(tr("Undefine"), this),
@@ -535,8 +542,8 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
 
     // Restore the layout type (horizontal/vertical) saved in the settings
     const bool nested = Config()->getFunctionsWidgetLayout() == QStringLiteral("vertical");
-    functionModel = new FunctionModel(nested, defaultFont, highlightFont, this);
-    functionProxyModel = new FunctionSortFilterProxyModel(functionModel, this);
+    functionModel = new FunctionModel(session, nested, defaultFont, highlightFont, this);
+    functionProxyModel = new FunctionSortFilterProxyModel(session, functionModel, this);
 
     setModels(functionProxyModel);
     ui->treeView->sortByColumn(FunctionModel::NameColumn, Qt::AscendingOrder);
@@ -579,10 +586,10 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     connect(this, &QWidget::customContextMenuRequested, this,
             &FunctionsWidget::showTitleContextMenu);
 
-    Session()->connect(&RizinWrapper::functionsChanged, this, &FunctionsWidget::refreshTree);
-    Session()->connect(&DebugController::codeRebased, this, &FunctionsWidget::refreshTree);
-    Session()->connect(&Session::refreshAll, this, &FunctionsWidget::refreshTree);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&RizinWrapper::functionsChanged, this, &FunctionsWidget::refreshTree);
+    session->connect(&DebugController::codeRebased, this, &FunctionsWidget::refreshTree);
+    session->connect(&Session::refreshAll, this, &FunctionsWidget::refreshTree);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(functionModel, FunctionModel::CommentColumn);
     });
 
@@ -614,7 +621,7 @@ void FunctionsWidget::refreshTree()
     // Don't wait for the old task to complete, if the lock is already held while this function
     // runs, waiting can cause deadlock. This is related to "emitting signals while holding lock"
     // issue
-    task = std::shared_ptr<FunctionsTask>(new FunctionsTask());
+    task = std::shared_ptr<FunctionsTask>(new FunctionsTask(session));
     const FunctionsTask *current = task.get();
     connect(task.get(), &FunctionsTask::fetchFinished, this,
             [this, current](const QList<FunctionDescription> &functions) {
@@ -627,12 +634,13 @@ void FunctionsWidget::refreshTree()
                 functionModel->functions = functions;
 
                 functionModel->importAddresses.clear();
-                for (const ImportDescription &import : Core()->getAllImports()) {
+                for (const ImportDescription &import :
+                     LOCK(session, { return rizin->getAllImports(); })) {
                     functionModel->importAddresses.insert(import.plt);
                 }
 
                 functionModel->mainAdress = RVA_INVALID;
-                auto rizin = Session()->lock();
+                auto rizin = session->lock();
                 RzCore *core = rizin.core();
                 const RzBinFile *bf = rz_bin_cur(core->bin);
                 if (bf) {
@@ -660,7 +668,7 @@ void FunctionsWidget::refreshTree()
                                        Config()->getTruncateFunctionNameCol() ? maxFunctionNameWidth
                                                                               : -1);
             });
-    Session()->getAsyncTaskManager()->start(task);
+    session->getAsyncTaskManager()->start(task);
 }
 
 void FunctionsWidget::changeSizePolicy(QSizePolicy::Policy hor, QSizePolicy::Policy ver)
@@ -684,10 +692,10 @@ void FunctionsWidget::onActionFunctionsRenameTriggered()
     // If user accepted
     if (ok && !newName.isEmpty()) {
         // Rename function in rizin core
-        Core()->renameFunction(function.offset, newName);
+        LOCK(session, { rizin->renameFunction(function.offset, newName); });
 
         // Seek to new renamed function
-        Session()->seekAndShow(function.offset);
+        session->seekAndShow(function.offset);
     }
 }
 
@@ -699,7 +707,7 @@ void FunctionsWidget::onActionFunctionsUndefineTriggered()
         offsets.insert(functionProxyModel->address(index));
     }
     for (const RVA &offset : offsets) {
-        Core()->delFunction(offset);
+        LOCK(session, { rizin->delFunction(offset); });
     }
 }
 

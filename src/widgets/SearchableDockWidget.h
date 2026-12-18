@@ -14,7 +14,7 @@ class CUTTER_EXPORT SearchableDockWidget : public CutterDockWidget, public Cutte
     Q_OBJECT
 
 public:
-    explicit SearchableDockWidget(MainWindow *parent);
+    explicit SearchableDockWidget(Session *session, MainWindow *parent);
 
     void updateSearchBarPosition();
 

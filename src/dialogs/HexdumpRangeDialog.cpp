@@ -1,6 +1,6 @@
 #include "HexdumpRangeDialog.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_HexdumpRangeDialog.h"
 
 #include <QPushButton>
@@ -8,8 +8,8 @@
 
 #include <cstdint>
 
-HexdumpRangeDialog::HexdumpRangeDialog(QWidget *parent, bool allowEmpty)
-    : QDialog(parent), ui(new Ui::HexdumpRangeDialog), allowEmpty(allowEmpty)
+HexdumpRangeDialog::HexdumpRangeDialog(Session *session, QWidget *parent, bool allowEmpty)
+    : QDialog(parent), ui(new Ui::HexdumpRangeDialog), allowEmpty(allowEmpty), session(session)
 {
     ui->setupUi(this);
     const auto *v =
@@ -75,12 +75,12 @@ void HexdumpRangeDialog::openAt(ut64 start)
 bool HexdumpRangeDialog::validate()
 {
     bool warningVisibile = false;
-    startAddress = Core()->math(ui->startAddressLineEdit->text());
+    startAddress = LOCK(session, { return rizin->math(ui->startAddressLineEdit->text()); });
     endAddress = 0;
     ut64 length = 0;
     emptyRange = true;
     if (ui->endAddressRadioButton->isChecked()) {
-        endAddress = Core()->math(ui->endAddressLineEdit->text());
+        endAddress = LOCK(session, { return rizin->math(ui->endAddressLineEdit->text()); });
         if (endAddress > startAddress) {
             length = endAddress - startAddress;
             ui->lengthLineEdit->setText(QString("0x%1").arg(length, 0, 16));
@@ -95,7 +95,7 @@ bool HexdumpRangeDialog::validate()
         }
     } else {
         // we edited the length, so update the end address to be start address + length
-        length = Core()->math(ui->lengthLineEdit->text());
+        length = LOCK(session, { return rizin->math(ui->lengthLineEdit->text()); });
         if (length == 0) {
             ui->endAddressLineEdit->setText("Empty");
             return allowEmpty;

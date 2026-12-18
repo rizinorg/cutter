@@ -7,6 +7,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class EditVariablesDialog;
 }
@@ -19,8 +21,8 @@ class EditVariablesDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit EditVariablesDialog(RVA offset, const QString &initialVar = QString(),
-                                 QWidget *parent = nullptr);
+    explicit EditVariablesDialog(Session *session, RVA offset,
+                                 const QString &initialVar = QString(), QWidget *parent = nullptr);
     ~EditVariablesDialog();
 
     bool empty() const;
@@ -34,6 +36,9 @@ private:
     QList<VariableDescription> variables;
 
     void populateTypesComboBox();
+
+private:
+    Session *session;
 };
 
 #endif // EDITVARIABLESDIALOG_H

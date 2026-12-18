@@ -1,21 +1,22 @@
 #include "GlobalVariableDialog.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_GlobalVariableDialog.h"
 
 #include <QIntValidator>
 
-GlobalVariableDialog::GlobalVariableDialog(RVA offset, QWidget *parent)
+GlobalVariableDialog::GlobalVariableDialog(Session *session, RVA offset, QWidget *parent)
     : QDialog(parent),
       ui(new Ui::GlobalVariableDialog),
       offset(offset),
       globalVariableName(""),
-      globalVariableOffset(RVA_INVALID)
+      globalVariableOffset(RVA_INVALID),
+      session(session)
 {
     // Setup UI
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     const RzAnalysisVarGlobal *globalVariable =
             rz_analysis_var_global_get_byaddr_at(core->analysis, offset);
@@ -26,7 +27,7 @@ GlobalVariableDialog::GlobalVariableDialog(RVA offset, QWidget *parent)
 
     if (globalVariable) {
         ui->nameEdit->setText(globalVariable->name);
-        const QString globalVarType = Core()->getGlobalVariableType(globalVariable->name);
+        const QString globalVarType = rizin->getGlobalVariableType(globalVariable->name);
         ui->typeEdit->setText(globalVarType);
         ui->labelAction->setText(tr("Edit global variable at %1").arg(rzAddressString(offset)));
     } else {
@@ -50,17 +51,17 @@ void GlobalVariableDialog::buttonBoxAccepted()
     if (name.isEmpty()) {
         if (globalVariableOffset != RVA_INVALID) {
             // Empty name and global variable exists -> delete the global variable
-            Core()->delGlobalVariable(globalVariableOffset);
+            LOCK(session, { rizin->delGlobalVariable(globalVariableOffset); });
         } else {
             // GlobalVariable was not existing and we gave an empty name, do nothing
         }
     } else {
         if (globalVariableOffset != RVA_INVALID) {
             // Name provided and global variable exists -> rename the global variable
-            Core()->modifyGlobalVariable(globalVariableOffset, name, typ);
+            LOCK(session, { rizin->modifyGlobalVariable(globalVariableOffset, name, typ); });
         } else {
             // Name provided and global variable does not exist -> create the global variable
-            Core()->addGlobalVariable(offset, name, typ);
+            LOCK(session, { rizin->addGlobalVariable(offset, name, typ); });
         }
     }
     close();

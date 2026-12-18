@@ -29,7 +29,7 @@ class HexdumpWidget : public MemoryDockWidget
 {
     Q_OBJECT
 public:
-    explicit HexdumpWidget(MainWindow *main);
+    explicit HexdumpWidget(Session *session, MainWindow *main);
     ~HexdumpWidget() override;
 
     static QString getWidgetType();
@@ -43,6 +43,7 @@ protected:
 
 private:
     std::unique_ptr<Ui::HexdumpWidget> ui;
+    HexWidget *hexTextView;
 
     bool sentSeek = false;
 

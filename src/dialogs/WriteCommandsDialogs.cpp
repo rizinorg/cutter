@@ -1,6 +1,6 @@
 #include "WriteCommandsDialogs.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_Base64EnDecodedWriteDialog.h"
 #include "ui_DuplicateFromOffsetDialog.h"
 #include "ui_IncrementDecrementDialog.h"
@@ -26,8 +26,8 @@ QByteArray Base64EnDecodedWriteDialog::getData() const
     return ui->base64LineEdit->text().toUtf8();
 }
 
-IncrementDecrementDialog::IncrementDecrementDialog(QWidget *parent)
-    : QDialog(parent), ui(new Ui::IncrementDecrementDialog)
+IncrementDecrementDialog::IncrementDecrementDialog(Session *session, QWidget *parent)
+    : QDialog(parent), ui(new Ui::IncrementDecrementDialog), session(session)
 {
     ui->setupUi(this);
     ui->incrementRB->click();
@@ -54,11 +54,11 @@ ut8 IncrementDecrementDialog::getNBytes() const
 
 ut64 IncrementDecrementDialog::getValue() const
 {
-    return Core()->math(ui->valueLE->text());
+    return LOCK(session, { return rizin->math(ui->valueLE->text()); });
 }
 
-DuplicateFromOffsetDialog::DuplicateFromOffsetDialog(QWidget *parent)
-    : QDialog(parent), ui(new Ui::DuplicateFromOffsetDialog)
+DuplicateFromOffsetDialog::DuplicateFromOffsetDialog(Session *session, QWidget *parent)
+    : QDialog(parent), ui(new Ui::DuplicateFromOffsetDialog), session(session)
 {
     ui->setupUi(this);
     ui->bytesLabel->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -73,7 +73,7 @@ DuplicateFromOffsetDialog::~DuplicateFromOffsetDialog() {}
 
 RVA DuplicateFromOffsetDialog::getOffset() const
 {
-    return Core()->math(ui->offsetLE->text());
+    return LOCK(session, { return rizin->math(ui->offsetLE->text()); });
 }
 
 size_t DuplicateFromOffsetDialog::getNBytes() const
@@ -83,9 +83,7 @@ size_t DuplicateFromOffsetDialog::getNBytes() const
 
 void DuplicateFromOffsetDialog::refresh()
 {
-    const QSignalBlocker sbS(Session());
-    const QSignalBlocker sbR(Session()->getWrapper());
-    auto buf = Core()->ioRead(getOffset(), (int)getNBytes());
+    auto buf = LOCK(session, { return rizin->ioRead(getOffset(), (int)getNBytes()); });
 
     // Add space every two characters for word wrap in hex sequence
     const QRegularExpression re { "(.{2})" };

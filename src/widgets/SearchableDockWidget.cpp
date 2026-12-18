@@ -11,8 +11,8 @@ constexpr int hPadding = 7;
 constexpr int vPadding = 4;
 };
 
-SearchableDockWidget::SearchableDockWidget(MainWindow *parent)
-    : CutterDockWidget(parent), searchBar(new SearchBarWidget(this))
+SearchableDockWidget::SearchableDockWidget(Session *session, MainWindow *parent)
+    : CutterDockWidget(session, parent), searchBar(new SearchBarWidget(this))
 {
     CutterSearchableHelper::setupConnections(this, searchBar);
 }

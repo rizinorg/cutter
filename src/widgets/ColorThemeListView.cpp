@@ -215,7 +215,8 @@ QPixmap ColorOptionDelegate::getPixmapFromSvg(const QString &fileName, const QCo
     return pix;
 }
 
-ColorThemeListView::ColorThemeListView(QWidget *parent) : QListView(parent)
+ColorThemeListView::ColorThemeListView(Session *session, QWidget *parent)
+    : QListView(parent), session(session)
 {
     auto *proxy = new QSortFilterProxyModel(this);
     auto *model = new ColorSettingsModel(this);
@@ -245,7 +246,7 @@ void ColorThemeListView::currentChanged(const QModelIndex &current, const QModel
     Config()->setColor(prev.optionName, prev.color);
     const bool isRizinOption = ThemeWorker().getRizinSpecificOptions().contains(prev.optionName);
     if (isRizinOption) {
-        Core()->setColor(prev.optionName, prev.color.name());
+        LOCK(session, { rizin->setColor(prev.optionName, prev.color.name()); });
     }
 
     QListView::currentChanged(current, previous);
@@ -312,10 +313,10 @@ void ColorThemeListView::blinkTimeout()
     state = state == Normal ? Invisible : Normal;
     backgroundColor.setAlphaF(1);
 
-    auto updateColor = [](const QString &name, const QColor &color) {
+    auto updateColor = [this](const QString &name, const QColor &color) {
         Config()->setColor(name, color);
         if (ThemeWorker().getRizinSpecificOptions().contains(name)) {
-            Core()->setColor(name, color.name());
+            LOCK(session, { rizin->setColor(name, color.name()); });
         }
     };
 

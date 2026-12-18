@@ -7,6 +7,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class EditInstructionDialog;
 }
@@ -21,7 +23,8 @@ class EditInstructionDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit EditInstructionDialog(InstructionEditMode isEditingBytes, QWidget *parent = nullptr);
+    explicit EditInstructionDialog(Session *session, InstructionEditMode isEditingBytes,
+                                   QWidget *parent = nullptr);
     ~EditInstructionDialog();
 
     QString getInstruction() const;
@@ -38,6 +41,9 @@ private:
     std::unique_ptr<Ui::EditInstructionDialog> ui;
     // defines if the user is editing bytes or asm
     InstructionEditMode editMode;
+
+private:
+    Session *session;
 };
 
 #endif // EDITINSTRUCTIONDIALOG_H

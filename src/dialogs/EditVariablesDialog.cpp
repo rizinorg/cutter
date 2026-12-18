@@ -1,28 +1,32 @@
 #include "EditVariablesDialog.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_EditVariablesDialog.h"
 
 #include <QComboBox>
 #include <QMetaType>
 #include <QPushButton>
 
-EditVariablesDialog::EditVariablesDialog(RVA offset, const QString &initialVar, QWidget *parent)
-    : QDialog(parent), ui(new Ui::EditVariablesDialog), functionAddress(RVA_INVALID)
+EditVariablesDialog::EditVariablesDialog(Session *session, RVA offset, const QString &initialVar,
+                                         QWidget *parent)
+    : QDialog(parent),
+      ui(new Ui::EditVariablesDialog),
+      functionAddress(RVA_INVALID),
+      session(session)
 {
     ui->setupUi(this);
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &EditVariablesDialog::applyFields);
     connect<void (QComboBox::*)(int)>(ui->dropdownLocalVars, &QComboBox::currentIndexChanged, this,
                                       &EditVariablesDialog::updateFields);
 
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     const RzAnalysisFunction *f = rz_analysis_get_function_at(core->analysis, offset);
     const QString fcnName = f->name;
     functionAddress = offset;
     setWindowTitle(tr("Edit Variables in Function: %1").arg(fcnName));
 
-    variables = Core()->getVariables(offset);
+    variables = rizin->getVariables(offset);
     int currentItemIndex = -1;
     int index = 0;
     for (const VariableDescription &var : variables) {
@@ -56,7 +60,7 @@ void EditVariablesDialog::applyFields()
     }
     const auto desc = ui->dropdownLocalVars->currentData().value<VariableDescription>();
 
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     // the function the dialog was opened for, the seek may have moved to another one.
     auto *fcn = rz_analysis_get_function_at(core->analysis, functionAddress);
@@ -84,11 +88,11 @@ void EditVariablesDialog::applyFields()
                                     .replace(QLatin1Char('\\'), QLatin1Char('_'))
                                     .replace(QLatin1Char('/'), QLatin1Char('_'));
     if (newName != desc.name) {
-        Core()->renameFunctionVariable(newName, desc.name, functionAddress);
+        rizin->renameFunctionVariable(newName, desc.name, functionAddress);
     }
 
     // Refresh the views to reflect the changes to vars
-    emit Session()->refreshCodeViews();
+    emit session->refreshCodeViews();
 }
 
 void EditVariablesDialog::updateFields()
@@ -115,8 +119,12 @@ static void addTypeDescriptionsToComboBox(QComboBox *comboBox, const QList<TypeD
 
 void EditVariablesDialog::populateTypesComboBox()
 {
-    addTypeDescriptionsToComboBox(ui->typeComboBox, Core()->getAllStructs());
-    addTypeDescriptionsToComboBox(ui->typeComboBox, Core()->getAllPrimitiveTypes());
-    addTypeDescriptionsToComboBox(ui->typeComboBox, Core()->getAllEnums());
-    addTypeDescriptionsToComboBox(ui->typeComboBox, Core()->getAllTypedefs());
+    addTypeDescriptionsToComboBox(ui->typeComboBox,
+                                  LOCK(session, { return rizin->getAllStructs(); }));
+    addTypeDescriptionsToComboBox(ui->typeComboBox,
+                                  LOCK(session, { return rizin->getAllPrimitiveTypes(); }));
+    addTypeDescriptionsToComboBox(ui->typeComboBox,
+                                  LOCK(session, { return rizin->getAllEnums(); }));
+    addTypeDescriptionsToComboBox(ui->typeComboBox,
+                                  LOCK(session, { return rizin->getAllTypedefs(); }));
 }

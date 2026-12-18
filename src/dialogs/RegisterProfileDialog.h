@@ -8,6 +8,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class RegisterProfileDialog;
 }
@@ -26,7 +28,7 @@ class RegisterProfileDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit RegisterProfileDialog(QWidget *parent = nullptr);
+    explicit RegisterProfileDialog(Session *session, QWidget *parent = nullptr);
     ~RegisterProfileDialog();
 
     /**
@@ -102,6 +104,9 @@ private:
 
     void showWarning(const QString &filePath);
     void updateProfile(const QString &path, const QString &data);
+
+private:
+    Session *session;
 };
 
 #endif

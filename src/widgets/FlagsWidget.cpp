@@ -12,7 +12,10 @@
 #include <QStandardItemModel>
 #include <QTreeWidget>
 
-FlagsModel::FlagsModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+FlagsModel::FlagsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int FlagsModel::rowCount(const QModelIndex &) const
 {
@@ -44,7 +47,7 @@ QVariant FlagsModel::data(const QModelIndex &index, int role) const
         case REALNAME:
             return flag.realname;
         case COMMENT:
-            return Core()->getCommentAt(flag.offset);
+            return LOCK(session, { return rizin->getCommentAt(flag.offset); });
         default:
             return QVariant();
         }
@@ -98,8 +101,9 @@ const FlagDescription *FlagsModel::description(QModelIndex index) const
     return nullptr;
 }
 
-FlagsSortFilterProxyModel::FlagsSortFilterProxyModel(FlagsModel *source_model, QObject *parent)
-    : AddressableFilterProxyModel(source_model, parent)
+FlagsSortFilterProxyModel::FlagsSortFilterProxyModel(Session *session, FlagsModel *source_model,
+                                                     QObject *parent)
+    : AddressableFilterProxyModel(source_model, parent), session(session)
 {
 }
 
@@ -134,7 +138,9 @@ bool FlagsSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelIn
         return leftFlag->realname < rightFlag->realname;
 
     case FlagsModel::COMMENT:
-        return Core()->getCommentAt(leftFlag->offset) < Core()->getCommentAt(rightFlag->offset);
+        return LOCK(session, {
+            return rizin->getCommentAt(leftFlag->offset) < rizin->getCommentAt(rightFlag->offset);
+        });
 
     default:
         break;
@@ -144,19 +150,19 @@ bool FlagsSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelIn
     return leftFlag->offset < rightFlag->offset;
 }
 
-FlagsWidget::FlagsWidget(MainWindow *main)
-    : CutterDockWidget(main),
+FlagsWidget::FlagsWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::FlagsWidget),
       main(main),
-      flagsModel(new FlagsModel(this)),
-      flagsProxyModel(new FlagsSortFilterProxyModel(flagsModel, this))
+      flagsModel(new FlagsModel(session, this)),
+      flagsProxyModel(new FlagsSortFilterProxyModel(session, flagsModel, this))
 {
     ui->setupUi(this);
 
     ui->quickFilterView->setLabelText(tr("Flagspace:"));
     connect(ui->quickFilterView, &ComboQuickFilterView::filterTextChanged, flagsProxyModel,
             &QSortFilterProxyModel::setFilterWildcard);
-    ui->flagsTreeView->setMainWindow(mainWindow);
+    ui->flagsTreeView->setMainWindow(session, mainWindow);
     ui->flagsTreeView->setModel(static_cast<AddressableItemModelI *>(flagsProxyModel));
     ui->flagsTreeView->sortByColumn(FlagsModel::OFFSET, Qt::AscendingOrder);
 
@@ -166,11 +172,11 @@ FlagsWidget::FlagsWidget(MainWindow *main)
 
     setScrollMode();
 
-    Session()->connect(&RizinWrapper::flagsChanged, this, &FlagsWidget::flagsChanged);
-    Session()->connect(&DebugController::codeRebased, this, &FlagsWidget::flagsChanged);
-    Session()->connect(&Session::refreshAll, this, &FlagsWidget::refreshFlagspaces);
-    Session()->connect(&RizinWrapper::commentsChanged, this,
-                       [this]() { qhelpers::emitColumnChanged(flagsModel, FlagsModel::COMMENT); });
+    session->connect(&RizinWrapper::flagsChanged, this, &FlagsWidget::flagsChanged);
+    session->connect(&DebugController::codeRebased, this, &FlagsWidget::flagsChanged);
+    session->connect(&Session::refreshAll, this, &FlagsWidget::refreshFlagspaces);
+    session->connect(&RizinWrapper::commentsChanged, this,
+                     [this]() { qhelpers::emitColumnChanged(flagsModel, FlagsModel::COMMENT); });
 
     auto menu = ui->flagsTreeView->getItemContextMenu();
     menu->addSeparator();
@@ -206,7 +212,7 @@ void FlagsWidget::onActionRenameTriggered()
             QInputDialog::getText(this, tr("Rename flag %1").arg(flag.name), tr("Flag name:"),
                                   QLineEdit::Normal, flag.name, &ok);
     if (ok && !newName.isEmpty()) {
-        Core()->renameFlag(flag.name, newName);
+        LOCK(session, { rizin->renameFlag(flag.name, newName); });
     }
 }
 
@@ -216,7 +222,7 @@ void FlagsWidget::onActionDeleteTriggered()
                               ->currentIndex()
                               .data(FlagsModel::flagDescriptionRole)
                               .value<FlagDescription>();
-    Core()->delFlag(flag.name);
+    LOCK(session, { rizin->delFlag(flag.name); });
 }
 
 void FlagsWidget::flagsChanged()
@@ -236,7 +242,7 @@ void FlagsWidget::refreshFlagspaces()
     ui->quickFilterView->comboBox()->clear();
     ui->quickFilterView->comboBox()->addItem(tr("(all)"));
 
-    for (const FlagspaceDescription &i : Core()->getAllFlagspaces()) {
+    for (const FlagspaceDescription &i : LOCK(session, { return rizin->getAllFlagspaces(); })) {
         ui->quickFilterView->comboBox()->addItem(i.name, QVariant::fromValue(i));
     }
 
@@ -261,7 +267,7 @@ void FlagsWidget::refreshFlags()
     }
 
     flagsModel->beginResetModel();
-    flagsModel->flags = Core()->getAllFlags(flagspace);
+    flagsModel->flags = LOCK(session, { return rizin->getAllFlags(flagspace); });
     flagsModel->endResetModel();
 
     // set the initial item count

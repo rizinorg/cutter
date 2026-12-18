@@ -1,15 +1,15 @@
 #include "GraphOptionsWidget.h"
 
-#include "Cutter.h"
 #include "PreferencesDialog.h"
 #include "common/Configuration.h"
+#include "core/sessions/Session.h"
 #include "ui_GraphOptionsWidget.h"
 
 #include <QFontDialog>
 #include <QLabel>
 
-GraphOptionsWidget::GraphOptionsWidget(PreferencesDialog *dialog)
-    : QDialog(dialog), ui(new Ui::GraphOptionsWidget)
+GraphOptionsWidget::GraphOptionsWidget(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog), ui(new Ui::GraphOptionsWidget), session(session)
 {
     ui->setupUi(this);
     ui->checkTransparent->setChecked(Config()->getBitmapTransparentState());
@@ -32,8 +32,8 @@ GraphOptionsWidget::GraphOptionsWidget(PreferencesDialog *dialog)
     connect(ui->blockEntryCheckBox, &QCheckBox::stateChanged, this,
             &GraphOptionsWidget::checkGraphBlockEntryOffsetChanged);
 #endif
-    Session()->connect(&Session::graphOptionsChanged, this,
-                       &GraphOptionsWidget::updateOptionsFromVars);
+    session->connect(&Session::graphOptionsChanged, this,
+                     &GraphOptionsWidget::updateOptionsFromVars);
     const QSpinBox *const graphSpacingWidgets[] = { ui->horizontalEdgeSpacing,
                                                     ui->horizontalBlockSpacing,
                                                     ui->verticalEdgeSpacing,
@@ -72,11 +72,11 @@ void GraphOptionsWidget::updateOptionsFromVars()
 
 void GraphOptionsWidget::triggerOptionsChanged() const
 {
-    Session()->disconnect(&Session::graphOptionsChanged, this,
-                          &GraphOptionsWidget::updateOptionsFromVars);
-    Session()->triggerGraphOptionsChanged();
-    Session()->connect(&Session::graphOptionsChanged, this,
-                       &GraphOptionsWidget::updateOptionsFromVars);
+    session->disconnect(&Session::graphOptionsChanged, this,
+                        &GraphOptionsWidget::updateOptionsFromVars);
+    session->triggerGraphOptionsChanged();
+    session->connect(&Session::graphOptionsChanged, this,
+                     &GraphOptionsWidget::updateOptionsFromVars);
 }
 
 void GraphOptionsWidget::onMaxColsSpinBoxValueChanged(int value)

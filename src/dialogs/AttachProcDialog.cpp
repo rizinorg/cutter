@@ -1,8 +1,8 @@
 #include "AttachProcDialog.h"
 
 #include "common/Helpers.h"
-#include "core/Cutter.h"
 #include "core/MainWindow.h"
+#include "core/sessions/Session.h"
 #include "ui_AttachProcDialog.h"
 
 #include <QScrollBar>
@@ -10,7 +10,8 @@
 // ------------
 // ProcessModel
 // ------------
-ProcessModel::ProcessModel(QObject *parent) : QAbstractListModel(parent)
+ProcessModel::ProcessModel(Session *session, QObject *parent)
+    : QAbstractListModel(parent), session(session)
 {
     updateData();
 }
@@ -19,7 +20,7 @@ void ProcessModel::updateData()
 {
     beginResetModel();
 
-    processes = Core()->getProcesses();
+    processes = LOCK(session, { return rizin->getProcesses(); });
 
     endResetModel();
 }
@@ -106,14 +107,16 @@ bool ProcessModel::lessThan(const ProcessDescription &leftProc, const ProcessDes
 // ------------------------------
 // ProcessBeingAnalysedProxyModel
 // ------------------------------
-ProcessBeingAnalysedProxyModel::ProcessBeingAnalysedProxyModel(ProcessModel *sourceModel,
+ProcessBeingAnalysedProxyModel::ProcessBeingAnalysedProxyModel(Session *session,
+                                                               ProcessModel *sourceModel,
                                                                QObject *parent)
     : QSortFilterProxyModel(parent)
 {
     setSourceModel(sourceModel);
 
     // @SEE: Should there be a getFilename() in Core()? Not the first time I use this
-    processBeingAnalysedFilename = processPathToFilename(Core()->getConfig("file.path"));
+    processBeingAnalysedFilename =
+            processPathToFilename(LOCK(session, { return rizin->getConfig("file.path"); }));
 }
 
 QString ProcessBeingAnalysedProxyModel::processPathToFilename(const QString &path) const
@@ -169,12 +172,13 @@ bool ProcessProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
 // ----------------
 // AttachProcDialog
 // ----------------
-AttachProcDialog::AttachProcDialog(QWidget *parent)
+AttachProcDialog::AttachProcDialog(Session *session, QWidget *parent)
     : QDialog(parent),
       ui(new Ui::AttachProcDialog),
-      processModel(new ProcessModel(this)),
+      processModel(new ProcessModel(session, this)),
       processProxyModel(new ProcessProxyModel(processModel, this)),
-      processBeingAnalyzedProxyModel(new ProcessBeingAnalysedProxyModel(processModel, this)),
+      processBeingAnalyzedProxyModel(
+              new ProcessBeingAnalysedProxyModel(session, processModel, this)),
       timer(new QTimer(this))
 {
     ui->setupUi(this);

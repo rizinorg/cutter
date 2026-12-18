@@ -11,6 +11,8 @@
 #include <AddressableItemContextMenu.h>
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class GlibcHeapWidget;
 }
@@ -22,7 +24,7 @@ class GlibcHeapModel : public QAbstractTableModel
 {
     Q_OBJECT
 public:
-    explicit GlibcHeapModel(QObject *parent = nullptr);
+    explicit GlibcHeapModel(Session *session, QObject *parent = nullptr);
     enum Column : ut8 { OffsetColumn = 0, SizeColumn, StatusColumn, ColumnCount };
     void reload();
     int rowCount(const QModelIndex &parent) const override;
@@ -33,6 +35,8 @@ public:
 
 private:
     QVector<Chunk> values;
+
+    Session *session;
 };
 
 /**
@@ -43,7 +47,7 @@ class GlibcHeapWidget : public QWidget
     Q_OBJECT
 
 public:
-    explicit GlibcHeapWidget(MainWindow *main, QWidget *parent);
+    explicit GlibcHeapWidget(Session *session, MainWindow *main, QWidget *parent);
     ~GlibcHeapWidget();
 private slots:
     void updateContents();
@@ -61,13 +65,14 @@ private:
     std::unique_ptr<Ui::GlibcHeapWidget> ui;
     QTableView *viewHeap;
     QComboBox *arenaSelectorView;
-    GlibcHeapModel *modelHeap = new GlibcHeapModel(this);
+    GlibcHeapModel *modelHeap;
     QVector<Arena> arenas;
     QAction *chunkInfoAction;
     QAction *binInfoAction;
     AddressableItemContextMenu addressableItemContextMenu;
     RefreshDeferrer *refreshDeferrer {};
     MainWindow *main;
+    Session *session;
 };
 
 #endif // GLIBCHEAPWIDGET_H

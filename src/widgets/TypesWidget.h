@@ -41,7 +41,7 @@ public:
     enum Columns : ut8 { TYPE = 0, SIZE, CATEGORY, TYPE_CLASS, FORMAT, COUNT };
     static const int typeDescriptionRole = Qt::UserRole;
 
-    TypesModel(QObject *parent = nullptr);
+    TypesModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -51,6 +51,9 @@ public:
                         int role = Qt::DisplayRole) const override;
 
     bool removeRows(int row, int count, const QModelIndex &parent = QModelIndex()) override;
+
+private:
+    Session *session;
 };
 
 class TypesSortFilterProxyModel : public QSortFilterProxyModel
@@ -76,7 +79,7 @@ class TypesWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit TypesWidget(MainWindow *main);
+    explicit TypesWidget(Session *session, MainWindow *main);
     ~TypesWidget();
 
     /**

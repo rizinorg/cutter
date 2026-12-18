@@ -15,7 +15,7 @@ class OverviewWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit OverviewWidget(MainWindow *main);
+    explicit OverviewWidget(Session *session, MainWindow *main);
     ~OverviewWidget();
 
 private:
