@@ -38,6 +38,8 @@ public:
 
     QFontMetricsF getFontMetrics();
     QList<DisassemblyLine> getLines();
+    QVariantMap serializeViewProprties() override;
+    void deserializeViewProperties(const QVariantMap &properties) override;
 
     int getStartIndex() const;
     int getEndIndex() const;
@@ -113,6 +115,9 @@ private:
     bool seekFromCursor;
 
     RefreshDeferrer *disasmRefresh;
+    // show RzIL instead of its disassembly
+    bool showRzil = false;
+    QAction *showRzilAction;
 
     RVA readCurrentDisassemblyOffset();
     bool eventFilter(QObject *obj, QEvent *event) override;

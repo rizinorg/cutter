@@ -382,6 +382,11 @@ void DisassemblyContextMenu::setCanCopy(bool enabled)
     this->canCopy = enabled;
 }
 
+void DisassemblyContextMenu::setShowRzil(bool show)
+{
+    showRzil = show;
+}
+
 void DisassemblyContextMenu::setCurHighlightedWord(const QString &text)
 {
     this->curHighlightedWord = text;
@@ -519,7 +524,8 @@ void DisassemblyContextMenu::aboutToShowSlot()
     auto cdb = Core()->getRzCoreDecodedBytesSingle(offset);
 
     const bool immBase = cdb && (cdb->an_op.val || cdb->an_op.ptr);
-    setBaseMenu->menuAction()->setVisible(immBase);
+    // the base and structure offset only change how the disassembly is printed, not the RzIL
+    setBaseMenu->menuAction()->setVisible(immBase && !showRzil);
     setBitsMenu->menuAction()->setVisible(true);
 
     // Create structure offset menu if it makes sense
@@ -543,7 +549,7 @@ void DisassemblyContextMenu::aboutToShowSlot()
         }
     }
 
-    if (memBaseReg.isEmpty()) {
+    if (memBaseReg.isEmpty() || showRzil) {
         // hide structure offset menu
         structureOffsetMenu->menuAction()->setVisible(false);
     } else {

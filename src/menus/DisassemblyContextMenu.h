@@ -25,6 +25,7 @@ signals:
 public slots:
     void setOffset(RVA offset);
     void setCanCopy(bool enabled);
+    void setShowRzil(bool show);
 
     /**
      * @brief Sets the value of curHighlightedWord
@@ -82,6 +83,7 @@ private slots:
 private:
     RVA offset;
     bool canCopy;
+    bool showRzil = false;
     QString curHighlightedWord; // The current highlighted word
     MainWindow *mainWindow;
     IOModesController ioModesController;

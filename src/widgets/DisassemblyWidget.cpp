@@ -164,7 +164,21 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
 
     connect(mCtxMenu, &DisassemblyContextMenu::copy, this, &DisassemblyWidget::copySelection);
 
+    showRzilAction = Shortcuts()->makeAction("Disassembly.showRzil", this);
+    showRzilAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    showRzilAction->setCheckable(true);
+    connect(showRzilAction, &QAction::toggled, this, [this](bool checked) {
+        showRzil = checked;
+        mCtxMenu->setShowRzil(checked);
+        updateWindowTitle();
+        refreshDisasm();
+        // RzIL lines are taller (unicode glyphs from a fallback font), so the number of lines that
+        // fit changes
+        updateMaxLines();
+    });
+
     mCtxMenu->addSeparator();
+    mCtxMenu->addAction(showRzilAction);
     mCtxMenu->addAction(&syncAction);
     connect(seekable, &CutterSeekable::seekableSeekChanged, this,
             &DisassemblyWidget::onSeekChanged);
@@ -234,6 +248,19 @@ QList<DisassemblyLine> DisassemblyWidget::getLines()
     return lines;
 }
 
+QVariantMap DisassemblyWidget::serializeViewProprties()
+{
+    auto result = MemoryDockWidget::serializeViewProprties();
+    result["showRzil"] = showRzil;
+    return result;
+}
+
+void DisassemblyWidget::deserializeViewProperties(const QVariantMap &properties)
+{
+    MemoryDockWidget::deserializeViewProperties(properties);
+    showRzilAction->setChecked(properties.value("showRzil", false).toBool());
+}
+
 void DisassemblyWidget::showTransientScrollBar()
 {
     mDisasScrollArea->verticalScrollBar()->showTransientScrollBar();
@@ -286,15 +313,15 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
         tempConfig.set("scr.color", COLOR_MODE_16M).set("asm.lines", false);
 
         if (mode == RefreshMode::Reset || lines.isEmpty()) {
-            lines = Core()->disassembleLines(topOffset, maxLines);
+            lines = Core()->disassembleLines(topOffset, maxLines, showRzil);
             startIndex = 0;
         } else if (mode == RefreshMode::Append) {
             const RVA newOffset = Core()->nextOpAddr(lines.last().offset, 1);
-            lines.append(Core()->disassembleLines(newOffset, maxLines));
+            lines.append(Core()->disassembleLines(newOffset, maxLines, showRzil));
 
         } else if (mode == RefreshMode::Prepend) {
             const RVA newOffset = Core()->prevOpAddr(lines.first().offset, maxLines);
-            auto newLines = Core()->disassembleLines(newOffset, maxLines);
+            auto newLines = Core()->disassembleLines(newOffset, maxLines, showRzil);
 
             // remove duplicates if any
             if (!newLines.isEmpty() && !lines.isEmpty()) {
@@ -855,7 +882,7 @@ void DisassemblyWidget::copySelection()
         int currentEndHit = 0;
 
         while (currentRVA <= endRVA && currentRVA != RVA_INVALID) {
-            const auto fetchedLines = Core()->disassembleLines(currentRVA, maxLines);
+            const auto fetchedLines = Core()->disassembleLines(currentRVA, maxLines, showRzil);
             if (fetchedLines.isEmpty()) {
                 break;
             }
@@ -940,7 +967,7 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
                 // disassembly from calculated offset may have more than maxLines lines
                 // move some instructions down if necessary.
 
-                auto lines = Core()->disassembleLines(offset, maxLines).toVector();
+                auto lines = Core()->disassembleLines(offset, maxLines, showRzil).toVector();
                 int oldTopLine;
                 for (oldTopLine = lines.length(); oldTopLine > 0; oldTopLine--) {
                     if (lines[oldTopLine - 1].offset < topOffset) {
@@ -1138,7 +1165,7 @@ void DisassemblyWidget::contextMenuEvent(QContextMenuEvent *event)
 
 QString DisassemblyWidget::getWindowTitle() const
 {
-    return tr("Disassembly");
+    return showRzil ? tr("RzIL Disassembly") : tr("Disassembly");
 }
 
 int DisassemblyWidget::getEndIndex() const
