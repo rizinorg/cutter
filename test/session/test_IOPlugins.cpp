@@ -74,8 +74,9 @@ void TestIOPlugins::opensOnReadableBytes_data()
     QTest::newRow("file") << CutterTest::Bins::helloX64() << "file://%1";
     QTest::newRow("nocache") << CutterTest::Bins::helloX64() << "nocache://%1";
     QTest::newRow("object file") << CutterTest::Bins::aarch64Object() << "file://%1";
-    QTest::newRow("zip member") << CutterTest::Bins::textZip() << "zip://%1//hello.txt";
-    QTest::newRow("zip index") << CutterTest::Bins::textZip() << "zip://%1::0";
+    QTest::newRow("zip member") << CutterTest::Bins::classZip()
+                                  << "zip://%1//research_data/experiment/decompiler/dumped_jar_dec/c.class";
+    QTest::newRow("zip index") << CutterTest::Bins::classZip() << "zip://%1::0";
     QTest::newRow("apk") << CutterTest::Bins::helloApk() << "apk://%1";
     QTest::newRow("ar member") << CutterTest::Bins::gdbrArchive() << "ar://%1//core.o";
     QTest::newRow("srec") << CutterTest::Bins::helloSrec() << "srec://%1";

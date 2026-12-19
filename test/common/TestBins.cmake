@@ -9,7 +9,7 @@ set(CUTTER_TEST_BINS
     helloApk    dex/Hello.apk
     helloSrec   srec/hello_srec.srec
     avrIhex     avr/ATmega88_neg_rjmp.hex
-    textZip     zip/standard.zip
+    classZip    java/example.zip
 )
 
 set(CUTTER_TEST_BIN_FUNCTIONS "")
