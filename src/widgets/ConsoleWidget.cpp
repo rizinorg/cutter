@@ -1,6 +1,7 @@
 #include "ConsoleWidget.h"
 
 #include "SearchBarWidget.h"
+#include "common/Configuration.h"
 #include "common/Helpers.h"
 #include "core/Cutter.h"
 #include "shortcuts/ShortcutManager.h"
@@ -11,7 +12,6 @@
 #include <QDir>
 #include <QMenu>
 #include <QScrollBar>
-#include <QSettings>
 #include <QShortcut>
 #include <QStringListModel>
 #include <QTimer>
@@ -36,8 +36,6 @@
 enum InputTarget : ut8 { RizinConsole = 0, Debugee = 1 };
 
 static const int invalidHistoryPos = -1;
-
-static const char *consoleWrapSettingsKey = "console.wrap";
 
 ConsoleWidget::ConsoleWidget(MainWindow *main)
     : SearchableDockWidget(main),
@@ -82,11 +80,8 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     actionClear->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     actions.append(actionClear);
 
-    actionWrapLines = new QAction(tr("Wrap Lines"), ui->outputTextEdit);
-    actionWrapLines->setCheckable(true);
-    setWrap(QSettings().value(consoleWrapSettingsKey, true).toBool());
-    connect(actionWrapLines, &QAction::triggered, this, [this](bool checked) { setWrap(checked); });
-    actions.append(actionWrapLines);
+    setWrap(Config()->getConsoleWrapEnabled());
+    connect(Config(), &Configuration::consoleWrapChanged, this, &ConsoleWidget::setWrap);
 
     // Completion
     completionActive = false;
@@ -319,8 +314,6 @@ void ConsoleWidget::onIndexChange()
 
 void ConsoleWidget::setWrap(bool wrap)
 {
-    QSettings().setValue(consoleWrapSettingsKey, wrap);
-    actionWrapLines->setChecked(wrap);
     ui->outputTextEdit->setLineWrapMode(wrap ? QPlainTextEdit::WidgetWidth
                                              : QPlainTextEdit::NoWrap);
 }
@@ -357,10 +350,12 @@ void ConsoleWidget::onExecButtonClicked()
 
 void ConsoleWidget::showCustomContextMenu(const QPoint &pt)
 {
-    actionWrapLines->setChecked(ui->outputTextEdit->lineWrapMode() == QPlainTextEdit::WidgetWidth);
-
     auto *menu = new QMenu(ui->outputTextEdit);
     menu->addActions(actions);
+    qhelpers::addGlobalSection(menu);
+    qhelpers::addGlobalToggle(menu, tr("Wrap Lines"), Config()->getConsoleWrapEnabled(),
+                              &Configuration::setConsoleWrapEnabled,
+                              &Configuration::consoleWrapChanged);
     menu->exec(ui->outputTextEdit->mapToGlobal(pt));
     menu->deleteLater();
 }

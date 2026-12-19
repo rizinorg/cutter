@@ -260,6 +260,9 @@ public:
     void setShowRawStrings(bool enabled);
     bool getShowRawStrings() const;
 
+    void setConsoleWrapEnabled(bool enabled);
+    bool getConsoleWrapEnabled() const;
+
     // Tooltip
 
     /**
@@ -419,6 +422,10 @@ signals:
     void itemCountOptionsChanged();
     void quickFilterOptionsChanged();
     void functionsOptionsChanged();
+    void functionsWidgetLayoutChanged(const QString &layout);
+    void consoleWrapChanged(bool enabled);
+    void navBarLegendChanged(bool enabled);
+    void showRawStringsChanged(bool enabled);
 #ifdef CUTTER_ENABLE_KSYNTAXHIGHLIGHTING
     void kSyntaxHighlightingThemeChanged();
 #endif
