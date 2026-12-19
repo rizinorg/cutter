@@ -110,9 +110,8 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
     // wrapping breaks readCurrentDisassemblyOffset() at the moment :-(
     mDisasTextEdit->setWordWrapMode(QTextOption::NoWrap);
 
-    // Increase asm text edit margin
-    QTextDocument *asmDocu = mDisasTextEdit->document();
-    asmDocu->setDocumentMargin(10);
+    // no margin, so the text starts at the top. DisassemblyTextEdit adds the space on the sides
+    mDisasTextEdit->document()->setDocumentMargin(0);
 
     // Event filter to intercept double clicks in the textbox
     // and showing tooltips when hovering above those offsets
@@ -266,6 +265,11 @@ void DisassemblyWidget::showTransientScrollBar()
     mDisasScrollArea->verticalScrollBar()->showTransientScrollBar();
 }
 
+void DisassemblyWidget::scrollFromWheel(QWheelEvent *event)
+{
+    QCoreApplication::sendEvent(mDisasScrollArea->viewport(), event);
+}
+
 void DisassemblyWidget::refreshIfInRange(RVA offset)
 {
     if (offset >= topOffset && offset <= bottomOffset) {
@@ -277,6 +281,34 @@ void DisassemblyWidget::instructionChanged(RVA offset)
 {
     leftPanel->clearArrowFrom(offset);
     refreshDisasm();
+}
+
+int DisassemblyWidget::getLineCount() const
+{
+    // RzIL rows differ in height (some glyphs come from a fallback font), so fetch and render more
+    // rows than maxLines and render only the ones that fit
+    return showRzil ? 2 * maxLines : maxLines;
+}
+
+void DisassemblyWidget::removeLinesThatDontFit(const QTextBlockFormat &regular)
+{
+    const QAbstractTextDocumentLayout *layout = mDisasTextEdit->document()->documentLayout();
+    const qreal availableHeight = mDisasTextEdit->viewport()->height();
+    qreal usedHeight = 0;
+    QTextBlock block = mDisasTextEdit->document()->begin();
+    for (int i = startIndex; i < endIndex; ++i, block = block.next()) {
+        const qreal height = layout->blockBoundingRect(block).height();
+        if (i > startIndex && usedHeight + qhelpers::minVisibleLineFraction * height > availableHeight) {
+            QTextCursor extra(block);
+            extra.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
+            extra.removeSelectedText();
+            extra.block().setUserData(nullptr);
+            extra.setBlockFormat(regular);
+            endIndex = i;
+            return;
+        }
+        usedHeight += height;
+    }
 }
 
 void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
@@ -307,21 +339,23 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
     const int horizontalScrollValue = mDisasTextEdit->horizontalScrollBar()->value();
     mDisasTextEdit->setLockScroll(true);
 
+    const int lineCount = getLineCount();
+
     // Retrieve disassembly lines
     {
         TempConfig tempConfig;
         tempConfig.set("scr.color", COLOR_MODE_16M).set("asm.lines", false);
 
         if (mode == RefreshMode::Reset || lines.isEmpty()) {
-            lines = Core()->disassembleLines(topOffset, maxLines, showRzil);
+            lines = Core()->disassembleLines(topOffset, lineCount, showRzil);
             startIndex = 0;
         } else if (mode == RefreshMode::Append) {
             const RVA newOffset = Core()->nextOpAddr(lines.last().offset, 1);
-            lines.append(Core()->disassembleLines(newOffset, maxLines, showRzil));
+            lines.append(Core()->disassembleLines(newOffset, lineCount, showRzil));
 
         } else if (mode == RefreshMode::Prepend) {
-            const RVA newOffset = Core()->prevOpAddr(lines.first().offset, maxLines);
-            auto newLines = Core()->disassembleLines(newOffset, maxLines, showRzil);
+            const RVA newOffset = Core()->prevOpAddr(lines.first().offset, lineCount);
+            auto newLines = Core()->disassembleLines(newOffset, lineCount, showRzil);
 
             // remove duplicates if any
             if (!newLines.isEmpty() && !lines.isEmpty()) {
@@ -348,7 +382,7 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
     }
 
     startIndex = qMax(0, qMin(startIndex, static_cast<int>(lines.size()) - 1));
-    endIndex = qMin(lines.size(), startIndex + maxLines);
+    endIndex = qMin(lines.size(), startIndex + lineCount);
 
     // render lines
     connectCursorPositionChanged(true);
@@ -375,6 +409,10 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
     }
 
     cursor.endEditBlock();
+
+    if (showRzil) {
+        removeLinesThatDontFit(regular);
+    }
 
     if (!lines.isEmpty()) {
         bottomOffset = lines[endIndex - 1].offset;
@@ -445,7 +483,7 @@ void DisassemblyWidget::scrollInstructions(int count, bool clampToScrollBarRange
     RefreshMode mode = RefreshMode::Reset;
     if (startIndex < 0) {
         mode = RefreshMode::Prepend;
-    } else if (startIndex + maxLines > lines.size()) {
+    } else if (startIndex + getLineCount() > lines.size()) {
         mode = RefreshMode::Append;
     } else if (startIndex >= 0 && startIndex < lines.size()) {
         mode = RefreshMode::None;
@@ -1306,6 +1344,7 @@ void DisassemblyScrollArea::wheelEvent(QWheelEvent *event)
 DisassemblyTextEdit::DisassemblyTextEdit(DisassemblyWidget *disasmWidget)
     : QPlainTextEdit(disasmWidget), lockScroll(false), disasmWidget(disasmWidget)
 {
+    setViewportMargins(10, 0, 10, 0);
 
     blinkTimer = new QTimer(this);
     connect(blinkTimer, &QTimer::timeout, this, [this]() {
@@ -1430,12 +1469,7 @@ DisassemblyLeftPanel::DisassemblyLeftPanel(DisassemblyWidget *disas) : disas(dis
 
 void DisassemblyLeftPanel::wheelEvent(QWheelEvent *event)
 {
-
-    int count = -(event->angleDelta() / 15).y();
-    count -= (count > 0 ? 5 : -5);
-
-    this->disas->showTransientScrollBar();
-    this->disas->scrollInstructions(count);
+    disas->scrollFromWheel(event);
 }
 
 void DisassemblyLeftPanel::paintEvent(QPaintEvent *event)

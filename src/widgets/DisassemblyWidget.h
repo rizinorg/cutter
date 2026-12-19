@@ -78,6 +78,10 @@ public slots:
      * @brief Forces the transient vertical scrollbar to appear on scroll
      */
     void showTransientScrollBar();
+    /**
+     * @brief Scrolls the same way as the wheel over the disassembly text.
+     */
+    void scrollFromWheel(QWheelEvent *event);
 
     void refreshDisasm(RVA offset = RVA_INVALID, RefreshMode mode = RefreshMode::Reset);
 
@@ -160,6 +164,16 @@ private:
     void updateCursorPosition();
 
     void connectCursorPositionChanged(bool disconnect);
+    /**
+     * @brief Returns how many lines to fetch and render.
+     */
+    int getLineCount() const;
+    /**
+     * @brief Removes the rendered lines below the bottom of the view and updates endIndex.
+     *
+     * Called only if showRzil=true. Normal disassembly only draws max visible lines so it has no overflow.
+     */
+    void removeLinesThatDontFit(const QTextBlockFormat &regular);
 
     void moveCursorRelative(QTextCursor::MoveOperation op, bool page);
 
