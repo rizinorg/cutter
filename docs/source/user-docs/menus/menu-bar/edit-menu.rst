@@ -23,6 +23,22 @@ Redo Seek
 
 **Shortcut:** :kbd:`Alt` + :kbd:`Right`  
 
+Find Next
+----------------------------------------
+**Description:** Seek to the next result of the Search widget. Wraps around to the first result.  
+
+**Steps:** Edit -> Find Next  
+
+**Shortcut:** :kbd:`F3` (macOS: :kbd:`Cmd` + :kbd:`G`)  
+
+Find Previous
+----------------------------------------
+**Description:** Seek to the previous result of the Search widget. Wraps around to the last result.  
+
+**Steps:** Edit -> Find Previous  
+
+**Shortcut:** :kbd:`Shift` + :kbd:`F3` (macOS: :kbd:`Cmd` + :kbd:`Shift` + :kbd:`G`)  
+
 Preferences
 ----------------------------------------
 **Description:** Open the preferences dialog to access and define Cutter's configurations.  
