@@ -8,4 +8,5 @@ cutter_add_layer_tests(ui
     test_LayoutManager
     test_MarkDialog
     test_OpenFile
+    test_RecentFiles
 )

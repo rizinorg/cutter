@@ -4,6 +4,12 @@ set(CUTTER_TEST_BINS
     helloX64    elf/analysis/hello-linux-x86_64
     crackmeX86  elf/ioli/crackme0x00
     coreutilsLs elf/ls
+    aarch64Object elf/aarch64-gotpage.o
+    gdbrArchive ar/libgdbr.a
+    helloApk    dex/Hello.apk
+    helloSrec   srec/hello_srec.srec
+    avrIhex     avr/ATmega88_neg_rjmp.hex
+    textZip     zip/standard.zip
 )
 
 set(CUTTER_TEST_BIN_FUNCTIONS "")
