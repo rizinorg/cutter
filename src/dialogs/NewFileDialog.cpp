@@ -121,8 +121,6 @@ NewFileDialog::NewFileDialog(MainWindow *main)
     connect(ui->aboutButton, &QPushButton::clicked, this, &NewFileDialog::onAboutButtonClicked);
     connect(ui->tabWidget, &QTabWidget::currentChanged, this,
             &NewFileDialog::onTabWidgetCurrentChanged);
-    connect(ui->newFileEdit, &QLineEdit::returnPressed, this,
-            &NewFileDialog::onLoadFileButtonClicked);
     connect(ui->projectFileEdit, &QLineEdit::returnPressed, this,
             &NewFileDialog::onLoadProjectButtonClicked);
     connect(ui->actionRemoveItem, &QAction::triggered, this,
