@@ -65,7 +65,8 @@ void Basefind::run()
     continueRun = true;
     mutex.unlock();
 
-    auto core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     options.callback = threadCallback;
     options.user = this;
     scores = rz_basefind(core, &options);

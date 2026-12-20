@@ -5,7 +5,7 @@ try:
     from CutterBindings import *
 
     def core():
-        return CutterCore.instance()
+        return RizinWrapper.instance()
 except ImportError:
     pass
 

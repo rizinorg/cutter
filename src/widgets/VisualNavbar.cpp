@@ -1,5 +1,7 @@
 #include "VisualNavbar.h"
 
+#include "common/Configuration.h"
+#include "common/Helpers.h"
 #include "core/Cutter.h"
 #include "core/MainWindow.h"
 
@@ -12,6 +14,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QLayout>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QToolTip>
 
@@ -60,12 +63,13 @@ VisualNavbar::VisualNavbar(MainWindow *main, QWidget *parent)
     addWidget(this->graphicsView);
     // addWidget(addsCombo);
 
-    connect(Core(), &CutterCore::seekChanged, this, &VisualNavbar::onSeekChanged);
-    connect(Core(), &CutterCore::registersChanged, this, &VisualNavbar::drawPCCursor);
-    connect(Core(), &CutterCore::refreshAll, this, &VisualNavbar::fetchAndPaintData);
-    connect(Core(), &CutterCore::functionsChanged, this, &VisualNavbar::fetchAndPaintData);
-    connect(Core(), &CutterCore::flagsChanged, this, &VisualNavbar::fetchAndPaintData);
-    connect(Core(), &CutterCore::globalVarsChanged, this, &VisualNavbar::fetchAndPaintData);
+    Session()->connect(&RizinWrapper::seekChanged, this, &VisualNavbar::onSeekChanged);
+    Session()->connect(&RizinWrapper::registersChanged, this, &VisualNavbar::drawPCCursor);
+    Session()->connect(&Session::refreshAll, this, &VisualNavbar::fetchAndPaintData);
+    Session()->connect(&RizinWrapper::functionsChanged, this, &VisualNavbar::fetchAndPaintData);
+    Session()->connect(&RizinWrapper::flagsChanged, this, &VisualNavbar::fetchAndPaintData);
+    Session()->connect(&RizinWrapper::globalVarsChanged, this, &VisualNavbar::fetchAndPaintData);
+    connect(Config(), &Configuration::navBarLegendChanged, this, &VisualNavbar::setLegendVisible);
 
     const QBrush bg = QBrush(QColor(74, 74, 74));
 
@@ -89,9 +93,18 @@ VisualNavbar::VisualNavbar(MainWindow *main, QWidget *parent)
     this->graphicsView->installEventFilter(this);
     this->graphicsView->setMouseTracking(true);
     setMouseTracking(true);
-
     setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this, &VisualNavbar::showLegendContextMenu);
+}
+
+void VisualNavbar::showLegendContextMenu(const QPoint &pos)
+{
+    QMenu menu(this);
+    qhelpers::addGlobalSection(&menu);
+    qhelpers::addGlobalToggle(&menu, tr("Show Legend"), Config()->getNavBarLegendEnabled(),
+                              &Configuration::setNavBarLegendEnabled,
+                              &Configuration::navBarLegendChanged);
+    menu.exec(mapToGlobal(pos));
 }
 
 unsigned int nextPow2(unsigned int n)
@@ -138,7 +151,8 @@ void VisualNavbar::fetchStats()
 {
     static const ut64 blocksCount = 2048;
 
-    RzCoreLocked core(Core());
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     stats.reset(nullptr);
     auto list =
             fromOwned(rz_core_get_boundaries_select(core, "search.from", "search.to", "search.in"));
@@ -447,7 +461,7 @@ QString VisualNavbar::toolTipForAddress(RVA address)
     QString ret = tr("Address: %1").arg(rzAddressString(address));
 
     // Don't append sections when a debug task is in progress to avoid freezing the interface
-    if (Core()->isDebugTaskInProgress()) {
+    if (Session()->debug()->isDebugTaskInProgress()) {
         return ret;
     }
 
@@ -467,27 +481,18 @@ QString VisualNavbar::toolTipForAddress(RVA address)
     return ret;
 }
 
-void VisualNavbar::showLegendContextMenu(const QPoint &pos)
+void VisualNavbar::setLegendVisible(bool visible)
 {
-    QMenu menu(this);
-    QAction *toggleLegend = menu.addAction(tr("Show Legend"));
-    toggleLegend->setCheckable(true);
-    toggleLegend->setChecked(Config()->getNavBarLegendEnabled());
+    const int height = visible ? totalHeight : navbarHeight;
+    graphicsView->setMinimumHeight(height);
+    graphicsView->setMaximumHeight(height);
 
-    if (menu.exec(mapToGlobal(pos))) {
-        const bool checked = toggleLegend->isChecked();
-        Config()->setNavBarLegendEnabled(checked);
-        const int h = checked ? totalHeight : navbarHeight;
-        this->graphicsView->setMinimumHeight(h);
-        this->graphicsView->setMaximumHeight(h);
-
-        // Force the layout to realize the height change
-        // Without this navbar jumps slightly down and then back up, when hiding legend
-        this->graphicsView->updateGeometry();
-        if (this->layout()) {
-            this->layout()->activate();
-        }
-
-        updateGraphicsScene();
+    // Force the layout to realize the height change
+    // Without this navbar jumps slightly down and then back up, when hiding legend
+    graphicsView->updateGeometry();
+    if (layout()) {
+        layout()->activate();
     }
+
+    updateGraphicsScene();
 }

@@ -8,8 +8,6 @@
 
 #include <rz_basefind.h>
 
-class CutterCore;
-
 /**
  * @brief Threaded wrapper for Rizin's basefind functionality to identify the base address of a
  * binary

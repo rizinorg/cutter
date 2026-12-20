@@ -87,7 +87,8 @@ DisassemblyHelper::BracketResult DisassemblyHelper::findBracketRange(const QStri
             }
         }
         if (isInside) {
-            for (int i = posInLine; i < closeBracket; ++i) {
+            // start after posInLine: the '[' under the cursor is openBracket itself.
+            for (int i = posInLine + 1; i < closeBracket; ++i) {
                 if (line[i] == '[') {
                     isInside = false;
                     break;
@@ -200,7 +201,8 @@ DisassemblyHelper::TargetAction DisassemblyHelper::resolveTarget(const TargetCon
             mmio_lookup_context_t mmioCtx;
             mmioCtx.selected = ctx.word;
             mmioCtx.mmioAddress = RVA_INVALID;
-            auto core = Core()->lock();
+            auto rizin = Session()->lock();
+            RzCore *core = rizin.core();
             const RzPlatformTarget *archTarget = rz_analysis_get_arch_target(core->analysis);
             if (archTarget && archTarget->profile) {
                 ht_up_foreach(archTarget->profile->registers_mmio, lookupMmioAddrCb, &mmioCtx);

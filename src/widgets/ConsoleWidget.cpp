@@ -1,6 +1,7 @@
 #include "ConsoleWidget.h"
 
 #include "SearchBarWidget.h"
+#include "common/Configuration.h"
 #include "common/Helpers.h"
 #include "core/Cutter.h"
 #include "shortcuts/ShortcutManager.h"
@@ -11,7 +12,6 @@
 #include <QDir>
 #include <QMenu>
 #include <QScrollBar>
-#include <QSettings>
 #include <QShortcut>
 #include <QStringListModel>
 #include <QTimer>
@@ -36,8 +36,6 @@
 enum InputTarget : ut8 { RizinConsole = 0, Debugee = 1 };
 
 static const int invalidHistoryPos = -1;
-
-static const char *consoleWrapSettingsKey = "console.wrap";
 
 ConsoleWidget::ConsoleWidget(MainWindow *main)
     : SearchableDockWidget(main),
@@ -82,11 +80,8 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     actionClear->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     actions.append(actionClear);
 
-    actionWrapLines = new QAction(tr("Wrap Lines"), ui->outputTextEdit);
-    actionWrapLines->setCheckable(true);
-    setWrap(QSettings().value(consoleWrapSettingsKey, true).toBool());
-    connect(actionWrapLines, &QAction::triggered, this, [this](bool checked) { setWrap(checked); });
-    actions.append(actionWrapLines);
+    setWrap(Config()->getConsoleWrapEnabled());
+    connect(Config(), &Configuration::consoleWrapChanged, this, &ConsoleWidget::setWrap);
 
     // Completion
     completionActive = false;
@@ -106,12 +101,12 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
 
     // Esc clears rzInputLineEdit and debugeeInputLineEdit (like OmniBar)
     QShortcut *rizinClearShortcut =
-            Shortcuts()->makeQShortcut("Console.clearRzInputLineEdit", ui->rzInputLineEdit);
+            Shortcuts()->makeQShortcut("Console.clearInput", ui->rzInputLineEdit);
     connect(rizinClearShortcut, &QShortcut::activated, this, &ConsoleWidget::clear);
     rizinClearShortcut->setContext(Qt::WidgetShortcut);
 
     QShortcut *debugeeClearShortcut =
-            Shortcuts()->makeQShortcut("Console.clearDebugee", ui->debugeeInputLineEdit);
+            Shortcuts()->makeQShortcut("Console.clearInput", ui->debugeeInputLineEdit);
     connect(debugeeClearShortcut, &QShortcut::activated, this, &ConsoleWidget::clear);
     debugeeClearShortcut->setContext(Qt::WidgetShortcut);
 
@@ -136,8 +131,8 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     connect(ui->inputCombo, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
             this, &ConsoleWidget::onIndexChange);
 
-    connect(Core(), &CutterCore::debugTaskStateChanged, this, [=, this]() {
-        if (Core()->isRedirectableDebugee()) {
+    Session()->connect(&DebugController::debugTaskStateChanged, this, [=, this]() {
+        if (Session()->debug()->isRedirectableDebugee()) {
             ui->inputCombo->setVisible(true);
         } else {
             ui->inputCombo->setVisible(false);
@@ -172,6 +167,9 @@ ConsoleWidget::ConsoleWidget(MainWindow *main)
     connect(ui->debugeeInputLineEdit, &QLineEdit::returnPressed, this,
             &ConsoleWidget::onDebugeeInputLineEditReturnPressed);
     connect(ui->execButton, &QToolButton::clicked, this, &ConsoleWidget::onExecButtonClicked);
+
+    connect(Session(), &Session::newMessage, this, &ConsoleWidget::addOutput);
+    connect(Session(), &Session::newDebugMessage, this, &ConsoleWidget::addDebugOutput);
 }
 
 ConsoleWidget::~ConsoleWidget()
@@ -268,10 +266,11 @@ void ConsoleWidget::executeCommand(const QString &command)
     addOutput(cmdLine);
 
     const RVA oldOffset = Core()->getOffset();
-    commandTask = std::make_shared<CommandTask>(command, CommandTask::ColorMode::MODE_16M);
+    commandTask =
+            std::make_shared<CommandTask>(Session(), command, CommandTask::ColorMode::MODE_16M);
     connect(commandTask.get(), &CommandTask::finished, this,
             [this, cmdLine, command, oldOffset](const QString &result) {
-                ui->outputTextEdit->appendHtml(CutterCore::ansiEscapeToHtml(result));
+                ui->outputTextEdit->appendHtml(Core()->ansiEscapeToHtml(result));
                 scrollOutputToEnd();
                 historyAdd(command);
                 commandTask.reset();
@@ -283,7 +282,8 @@ void ConsoleWidget::executeCommand(const QString &command)
                 }
             });
 
-    Core()->getAsyncTaskManager()->start(commandTask);
+    // When we run this, rizin runs its own async call?
+    Session()->getAsyncTaskManager()->start(commandTask);
 }
 
 void ConsoleWidget::sendToStdin(const QString &input)
@@ -314,8 +314,6 @@ void ConsoleWidget::onIndexChange()
 
 void ConsoleWidget::setWrap(bool wrap)
 {
-    QSettings().setValue(consoleWrapSettingsKey, wrap);
-    actionWrapLines->setChecked(wrap);
     ui->outputTextEdit->setLineWrapMode(wrap ? QPlainTextEdit::WidgetWidth
                                              : QPlainTextEdit::NoWrap);
 }
@@ -352,10 +350,12 @@ void ConsoleWidget::onExecButtonClicked()
 
 void ConsoleWidget::showCustomContextMenu(const QPoint &pt)
 {
-    actionWrapLines->setChecked(ui->outputTextEdit->lineWrapMode() == QPlainTextEdit::WidgetWidth);
-
     auto *menu = new QMenu(ui->outputTextEdit);
     menu->addActions(actions);
+    qhelpers::addGlobalSection(menu);
+    qhelpers::addGlobalToggle(menu, tr("Wrap Lines"), Config()->getConsoleWrapEnabled(),
+                              &Configuration::setConsoleWrapEnabled,
+                              &Configuration::consoleWrapChanged);
     menu->exec(ui->outputTextEdit->mapToGlobal(pt));
     menu->deleteLater();
 }
@@ -476,7 +476,7 @@ void ConsoleWidget::processQueuedOutput()
         // Get the last segment that wasn't overwritten by carriage return
         output = output.trimmed();
         output = output.remove(0, output.lastIndexOf('\r')).trimmed();
-        ui->outputTextEdit->appendHtml(CutterCore::ansiEscapeToHtml(output));
+        ui->outputTextEdit->appendHtml(Core()->ansiEscapeToHtml(output));
         scrollOutputToEnd();
     }
 }

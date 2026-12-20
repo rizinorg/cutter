@@ -204,7 +204,7 @@ This can be done like the following:
 
 
 First, we move the update code to a separate method.
-Then we call ``cutter.core()``, which returns the global instance of ``CutterCore``.
+Then we call ``cutter.core()``, which returns the ``RizinWrapper`` of the current session.
 This class provides the Qt signal ``seekChanged(RVA)``, which is emitted every time the current seek changes.
 We can simply connect this signal to our method and our widget will update as we expect it to:
 

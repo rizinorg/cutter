@@ -5,6 +5,7 @@
 // Common Headers
 #include "CutterApplication.h"
 #include "CutterConfig.h"
+#include "RizinWrapper.h"
 #include "common/AnalysisTask.h"
 #include "common/BugReporting.h"
 #include "common/Helpers.h"
@@ -25,6 +26,7 @@
 #include "dialogs/LayoutManager.h"
 #include "dialogs/MapFileDialog.h"
 #include "dialogs/NewFileDialog.h"
+#include "dialogs/SubBinarySelectorDialog.h"
 #include "dialogs/WelcomeDialog.h"
 #include "dialogs/preferences/PreferencesDialog.h"
 
@@ -83,6 +85,7 @@
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFont>
 #include <QFontDialog>
 #include <QInputDialog>
@@ -112,7 +115,6 @@
 #include <QGraphicsEllipseItem>
 #include <QGraphicsScene>
 #include <QGraphicsView>
-
 // Tools
 #include "tools/basefind/BaseFindDialog.h"
 
@@ -126,7 +128,7 @@ using namespace Cutter;
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
-      core(Core()),
+      session(Session()),
       tabsOnTop(false),
       ui(new Ui::MainWindow),
       ioModesController(this),
@@ -154,7 +156,8 @@ void MainWindow::initUI()
     connect(ui->actionCommitChanges, &QAction::triggered, this,
             []() { Core()->commitWriteCache(); });
     ui->actionCommitChanges->setEnabled(false);
-    connect(Core(), &CutterCore::ioCacheChanged, ui->actionCommitChanges, &QAction::setEnabled);
+    Session()->connect(&RizinWrapper::ioCacheChanged, ui->actionCommitChanges,
+                       &QAction::setEnabled);
 
     widgetTypeToConstructorMap.insert(GraphWidget::getWidgetType(), getNewInstance<GraphWidget>);
     widgetTypeToConstructorMap.insert(DisassemblyWidget::getWidgetType(),
@@ -194,22 +197,19 @@ void MainWindow::initUI()
     connect(ui->actionZoomOut, &QAction::triggered, this, &MainWindow::onZoomOut);
     connect(ui->actionZoomReset, &QAction::triggered, this, &MainWindow::onZoomReset);
 
-    connect(core, &CutterCore::toggleDebugView, this, &MainWindow::toggleDebugView);
+    session->connect(&DebugController::toggleDebugView, this, &MainWindow::toggleDebugView);
 
-    connect(core, &CutterCore::newMessage, this->consoleDock, &ConsoleWidget::addOutput);
-    connect(core, &CutterCore::newDebugMessage, this->consoleDock, &ConsoleWidget::addDebugOutput);
+    session->connect(&Session::showMemoryWidgetRequested, this,
+                     static_cast<void (MainWindow::*)()>(&MainWindow::showMemoryWidget));
+    session->connect(&Session::showAddressRequested, this, &MainWindow::showAddress);
 
-    connect(core, &CutterCore::showMemoryWidgetRequested, this,
-            static_cast<void (MainWindow::*)()>(&MainWindow::showMemoryWidget));
-    connect(core, &CutterCore::showAddressRequested, this, &MainWindow::showAddress);
-
-    connect(core, &CutterCore::showTypeRequested, typesDock, [this](const QString &typeName) {
+    session->connect(&Session::showTypeRequested, typesDock, [this](const QString &typeName) {
         typesDock->toggleDockWidget(true);
         typesDock->selectTypeByName(typeName);
     });
 
     updateTasksIndicator();
-    connect(core->getAsyncTaskManager(), &AsyncTaskManager::tasksChanged, this,
+    connect(session->getAsyncTaskManager(), &AsyncTaskManager::tasksChanged, this,
             &MainWindow::updateTasksIndicator);
 
     // Undo and redo seek
@@ -218,7 +218,7 @@ void MainWindow::initUI()
 
     initBackForwardMenu();
 
-    connect(core, &CutterCore::ioModeChanged, this, &MainWindow::setAvailableIOModeOptions);
+    session->connect(&RizinWrapper::ioModeChanged, this, &MainWindow::setAvailableIOModeOptions);
 
     auto *ioModeActionGroup = new QActionGroup(this);
 
@@ -501,7 +501,7 @@ void MainWindow::toggleOverview(bool visibility, GraphWidget *targetGraph)
 
 void MainWindow::updateTasksIndicator()
 {
-    const bool running = core->getAsyncTaskManager()->getTasksRunning();
+    const bool running = session->getAsyncTaskManager()->getTasksRunning();
     tasksProgressIndicator->setProgressIndicatorVisible(running);
 }
 
@@ -575,6 +575,11 @@ void MainWindow::addMenuFileAction(QAction *action)
 
 void MainWindow::openNewFile(InitialOptions &options, bool skipOptionsDialog)
 {
+    if (!askForSubBinary(options)) {
+        displayNewFileDialog();
+        return;
+    }
+
     setFilename(options.filename);
 
     /* Prompt to load filename.rz script */
@@ -595,15 +600,49 @@ void MainWindow::openNewFile(InitialOptions &options, bool skipOptionsDialog)
     displayInitialOptionsDialog(options, skipOptionsDialog);
 }
 
-void MainWindow::openNewFileFailed()
+bool MainWindow::askForSubBinary(InitialOptions &options)
+{
+    const QString filePrefix = QStringLiteral("file://");
+    QString path = options.filename;
+    if (path.startsWith(filePrefix)) {
+        path.remove(0, filePrefix.size());
+    }
+    if (!QFileInfo(path).isFile() || !options.loadBinInfo || options.subBinIndex >= 0) {
+        return true;
+    }
+
+    QList<SubBinaryDescription> subBins;
+    {
+        auto rizin = session->lock();
+        subBins = rizin->getSubBinaries(path);
+    }
+    if (subBins.size() < 2) {
+        return true;
+    }
+    // no parent, similar to NewFileDialog, main window is still hidden here
+    SubBinarySelectorDialog selector(path, subBins, nullptr);
+    if (selector.exec() != QDialog::Accepted) {
+        return false;
+    }
+    if (selector.isEntireFileSelected()) {
+        // raw bytes of the whole container, see `rizin -n`.
+        // analysis of those is meaningless until the user sets the arch, so it's off by default
+        options.loadBinInfo = false;
+        options.analysisCmd = {};
+    } else {
+        options.subBinIndex = selector.getSelectedSubBinary().index;
+    }
+    return true;
+}
+
+void MainWindow::openNewFileFailed(const QString &message)
 {
     displayNewFileDialog();
     QMessageBox mb(this);
     mb.setIcon(QMessageBox::Critical);
     mb.setStandardButtons(QMessageBox::Ok);
     mb.setWindowTitle(tr("Cannot open file!"));
-    mb.setText(tr("Could not open the file! Make sure the file exists and that you have the "
-                  "correct permissions."));
+    mb.setText(message);
     mb.exec();
 }
 
@@ -653,7 +692,8 @@ bool MainWindow::openProject(const QString &file)
     RzProjectErr err;
     RzList *res = rz_list_new();
     {
-        RzCoreLocked core(Core());
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         err = rz_project_load_file(core, file.toUtf8().constData(), true, res);
     }
     if (err != RZ_PROJECT_ERR_SUCCESS) {
@@ -678,15 +718,18 @@ bool MainWindow::openProject(const QString &file)
 
 void MainWindow::finalizeOpen()
 {
-    core->getRegs();
-    core->updateSeek();
+    {
+        auto rizin = session->lock();
+        rizin->getRegs();
+        rizin->updateSeek();
+    }
     refreshAll();
     // Add fortune message
     {
-        auto rizin = Core()->lock();
-        char *fortune = rz_core_fortune_get_random(rizin);
+        auto rizin = session->lock();
+        char *fortune = rz_core_fortune_get_random(rizin.core());
         if (fortune) {
-            core->message("\n" + QString(fortune));
+            session->message("\n" + QString(fortune));
             free(fortune);
         }
     }
@@ -738,15 +781,17 @@ void MainWindow::finalizeOpen()
 
 RzProjectErr MainWindow::saveProject(bool *canceled)
 {
-    const QString file = core->getConfig("prj.file");
+    const QString file = LOCK(session, { return rizin->getConfig("prj.file"); });
     if (file.isEmpty()) {
         return saveProjectAs(canceled);
     }
     if (canceled) {
         *canceled = false;
     }
-    auto rizin = core->lock();
-    const RzProjectErr err = rz_project_save_file(rizin, file.toUtf8().constData(), false);
+    const RzProjectErr err = LOCK(session, {
+        return rz_project_save_file(rizin.core(), file.toUtf8().constData(), false);
+    });
+
     if (err == RZ_PROJECT_ERR_SUCCESS) {
         Config()->addRecentProject(file);
     }
@@ -755,7 +800,8 @@ RzProjectErr MainWindow::saveProject(bool *canceled)
 
 RzProjectErr MainWindow::saveProjectAs(bool *canceled)
 {
-    QString projectFile = core->getConfig("prj.file");
+    QString projectFile = LOCK(session, { return rizin->getConfig("prj.file"); });
+
     if (projectFile.isEmpty()) {
         // preferred name is of fromat 'binary.exe.rzdb'
         projectFile = QString("%1.%2").arg(filename).arg("rzdb");
@@ -775,9 +821,10 @@ RzProjectErr MainWindow::saveProjectAs(bool *canceled)
     if (canceled) {
         *canceled = false;
     }
-    auto rizin = core->lock();
-    const RzProjectErr err = rz_project_save_file(
-            rizin, file.toUtf8().constData(), rz_config_get_bool(rizin->config, "prj.compress"));
+    const RzProjectErr err = LOCK(session, {
+        return rz_project_save_file(rizin.core(), file.toUtf8().constData(),
+                                    rz_config_get_bool(rizin.core()->config, "prj.compress"));
+    });
     if (err == RZ_PROJECT_ERR_SUCCESS) {
         Config()->addRecentProject(file);
     }
@@ -835,10 +882,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
         }
     }
 
-    if (!core->currentlyDebugging) {
+    if (!session->debug()->isCurrentlyDebugging()) {
         saveSettings();
     } else {
-        core->stopDebug();
+        session->debug()->stopDebug();
     }
     QMainWindow::closeEvent(event);
 }
@@ -881,7 +928,8 @@ void MainWindow::saveSettings()
     settings.setValue("docksGroupedDragging", ui->actionGroupedDockDragging->isChecked());
     settings.setValue("geometry", saveGeometry());
 
-    layouts[Core()->currentlyDebugging ? layoutDebug : layoutDefault] = getViewLayout();
+    layouts[session->debug()->isCurrentlyDebugging() ? layoutDebug : layoutDefault] =
+            getViewLayout();
     saveLayouts(settings);
 }
 
@@ -898,7 +946,7 @@ void MainWindow::setTabLocation()
 
 void MainWindow::refreshAll()
 {
-    core->triggerRefreshAll();
+    Session()->triggerRefreshAll();
 }
 
 void MainWindow::lockDocks(bool lock)
@@ -1138,7 +1186,7 @@ MemoryDockWidget *MainWindow::getLastMemoryWidget()
 void MainWindow::showAddress(RVA addr)
 {
     if (lastMemoryWidget && lastMemoryWidget->getType() == MemoryWidgetType::Graph) {
-        const AddressTypeHint addressType = core->getAddressType(addr);
+        const AddressTypeHint addressType = LOCK(session, { return rizin->getAddressType(addr); });
 
         MemoryWidgetType targetType;
         if (addressType == AddressTypeHint::Data) {
@@ -1153,7 +1201,7 @@ void MainWindow::showAddress(RVA addr)
         memoryWidget->tryRaiseMemoryWidget();
         setCurrentMemoryWidget(memoryWidget);
     } else {
-        Core()->showMemoryWidget();
+        Session()->showMemoryWidget();
     }
 }
 
@@ -1229,7 +1277,8 @@ void MainWindow::updateHistoryMenu(QMenu *menu, bool redo)
 
     RzListIter *it;
     RzCoreSeekItem *undo;
-    RzCoreLocked core(Core());
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     const RzList *list = rz_core_seek_list(core);
 
     bool history = true;
@@ -1387,7 +1436,7 @@ void MainWindow::showDebugDocks()
         functionsDock, stringsDock, searchDock,    stackDock,      registersDock,
         backtraceDock, threadsDock, memoryMapDock, breakpointDock,
     };
-    if (QSysInfo::kernelType() == "linux" || Core()->currentlyRemoteDebugging) {
+    if (QSysInfo::kernelType() == "linux" || session->debug()->isCurrentlyRemoteDebugging()) {
         debugDocks.append(heapDock);
     }
     functionDockWidthToRestore = functionsDock->maximumWidth();
@@ -1477,7 +1526,7 @@ CutterLayout MainWindow::getViewLayout(const QString &name)
 void MainWindow::setViewLayout(const CutterLayout &layout)
 {
     const bool isDefault = layout.state.isEmpty() || layout.geometry.isEmpty();
-    const bool isDebug = Core()->currentlyDebugging;
+    const bool isDebug = session->debug()->isCurrentlyDebugging();
 
     // make a copy to avoid iterating over container from which items are being removed
     auto widgetsToClose = dockWidgets;
@@ -1597,7 +1646,7 @@ void MainWindow::saveLayouts(QSettings &settings)
 
 void MainWindow::onActionDefaultTriggered()
 {
-    if (core->currentlyDebugging) {
+    if (session->debug()->isCurrentlyDebugging()) {
         layouts[layoutDebug] = {};
         setViewLayout(layouts[layoutDebug]);
     } else {
@@ -1635,7 +1684,7 @@ void MainWindow::onActionRunScriptTriggered()
         return;
     }
 
-    auto *runScriptTask = new RunScriptTask();
+    auto *runScriptTask = new RunScriptTask(Session());
     runScriptTask->setFileName(fileName);
 
     const AsyncTask::Ptr runScriptTaskPtr(runScriptTask);
@@ -1645,7 +1694,7 @@ void MainWindow::onActionRunScriptTriggered()
     taskDialog->setAttribute(Qt::WA_DeleteOnClose);
     taskDialog->show();
 
-    Core()->getAsyncTaskManager()->start(runScriptTaskPtr);
+    Session()->getAsyncTaskManager()->start(runScriptTaskPtr);
 }
 
 void MainWindow::onActionMapTriggered()
@@ -1675,7 +1724,8 @@ void MainWindow::onActionResetSettingsTriggered()
     if (ret == QMessageBox::Ok) {
         Config()->resetAll();
         readSettings();
-        setViewLayout(getViewLayout(Core()->currentlyDebugging ? layoutDebug : layoutDefault));
+        setViewLayout(getViewLayout(session->debug()->isCurrentlyDebugging() ? layoutDebug
+                                                                             : layoutDefault));
     }
 }
 
@@ -1686,12 +1736,12 @@ void MainWindow::onActionQuitTriggered()
 
 void MainWindow::onActionBackwardTriggered()
 {
-    core->seekPrev();
+    LOCK(session, { rizin->seekPrev(); });
 }
 
 void MainWindow::onActionForwardTriggered()
 {
-    core->seekNext();
+    LOCK(session, { rizin->seekNext(); });
 }
 
 void MainWindow::onActionDisasAddCommentTriggered()
@@ -1749,7 +1799,7 @@ void MainWindow::onActionRefreshPanelsTriggered()
 
 void MainWindow::onActionAnalyzeTriggered() const
 {
-    auto *analysisTask = new AnalysisTask();
+    auto *analysisTask = new AnalysisTask(Session());
     InitialOptions options;
     options.analysisCmd = { { "aaa", QT_TRANSLATE_NOOP("InitialOptionsDialog", "Auto analysis") } };
     analysisTask->setOptions(options);
@@ -1761,7 +1811,7 @@ void MainWindow::onActionAnalyzeTriggered() const
     taskDialog->show();
     connect(analysisTask, &AnalysisTask::finished, this, &MainWindow::refreshAll);
 
-    Core()->getAsyncTaskManager()->start(analysisTaskPtr);
+    Session()->getAsyncTaskManager()->start(analysisTaskPtr);
 }
 
 void MainWindow::onActionImportPdbTriggered()
@@ -1777,8 +1827,8 @@ void MainWindow::onActionImportPdbTriggered()
     const QString &pdbFile = QDir::toNativeSeparators(dialog.selectedFiles().first());
 
     if (!pdbFile.isEmpty()) {
-        core->loadPDB(pdbFile);
-        core->message(tr("%1 loaded.").arg(pdbFile));
+        LOCK(session, { rizin->loadPDB(pdbFile); });
+        session->message(tr("%1 loaded.").arg(pdbFile));
         this->refreshAll();
     }
 }
@@ -1855,8 +1905,10 @@ void MainWindow::onActionExportAsCodeTriggered()
     TempConfig tempConfig;
     tempConfig.set("io.va", false);
     QTextStream fileOut(&file);
-    auto ps = core->seekTemp(0);
-    auto rc = core->lock();
+
+    auto rizin = session->lock();
+    auto ps = rizin->seekTemp(0);
+    auto rc = rizin.core();
     const auto size = static_cast<int>(rz_io_fd_size(rc->io, rc->file->fd));
     auto buffer = std::vector<ut8>(size);
     if (!rz_io_read_at_mapped(rc->io, 0, buffer.data(), size)) {
@@ -1887,7 +1939,7 @@ void MainWindow::onActionApplySigFromFileTriggered()
     const QString &sigfile = QDir::toNativeSeparators(dialog.selectedFiles().first());
 
     if (!sigfile.isEmpty()) {
-        core->applySignature(sigfile);
+        LOCK(session, { rizin->applySignature(sigfile); });
         this->refreshAll();
     }
 }
@@ -1911,7 +1963,7 @@ void MainWindow::onActionCreateNewSigTriggered()
     const QString &sigfile = QDir::toNativeSeparators(dialog.selectedFiles().first());
 
     if (!sigfile.isEmpty()) {
-        core->createSignature(sigfile);
+        LOCK(session, { rizin->createSignature(sigfile); });
     }
 }
 
@@ -1939,7 +1991,7 @@ void MainWindow::seekToFunctionStart()
 void MainWindow::toggleDebugView()
 {
     const MemoryWidgetType memType = getMemoryWidgetTypeToRestore();
-    if (Core()->currentlyDebugging) {
+    if (session->debug()->isCurrentlyDebugging()) {
         layouts[layoutDefault] = getViewLayout();
         setViewLayout(getViewLayout(layoutDebug));
         enableDebugWidgetsMenu(true);
@@ -1955,10 +2007,10 @@ void MainWindow::mousePressEvent(QMouseEvent *event)
 {
     switch (event->button()) {
     case Qt::BackButton:
-        core->seekPrev();
+        LOCK(session, { rizin->seekPrev(); });
         break;
     case Qt::ForwardButton:
-        core->seekNext();
+        LOCK(session, { rizin->seekNext(); });
         break;
     default:
         break;

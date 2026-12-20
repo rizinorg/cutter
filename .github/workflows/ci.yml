@@ -220,9 +220,9 @@ jobs:
             -DCUTTER_ENABLE_DEPENDENCY_DOWNLOADS=ON \
             -DCUTTER_PACKAGE_RZ_GHIDRA=ON \
             -DCUTTER_PACKAGE_JSDEC=ON \
-            -DCUTTER_PACKAGE_RZ_LIBSWIFT=ON \
             -DCUTTER_PACKAGE_RZ_LIBYARA=ON \
             -DCUTTER_PACKAGE_RZ_SILHOUETTE=ON \
+            -DCUTTER_PACKAGE_RZ_FRIDA=ON \
             -DCMAKE_INSTALL_PREFIX=appdir/usr \
             -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON \
             -DCUTTER_QT=${{ matrix.qt-major }} \
@@ -380,6 +380,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
     strategy:
       matrix:
         name: [
@@ -397,11 +398,11 @@ jobs:
             python-version: 3.12.x
             output-id: artifact_windows
           - name: macos-x86_64
-            os: macos-15-intel # Must be an x86_64 image: https://github.com/actions/runner-images#available-images
+            os: macos-26-intel # Must be an x86_64 image: https://github.com/actions/runner-images#available-images
             arch: x86_64
             package: true
           - name: macos-arm64
-            os: macos-14
+            os: macos-15
             arch: arm64
             package: true
             output-id: artifact_macos
@@ -417,12 +418,12 @@ jobs:
         python-version: ${{ matrix.python-version }}
     - name: homebrew dependencies
       if: contains(matrix.os, 'macos')
+      timeout-minutes: 30
+      env:
+        HOMEBREW_NO_INSTALL_UPGRADE: 1
       run: |
-        cd scripts
         rm /usr/local/bin/2to3* # symlink to some kind of existing python2.7 installation conflicts with brew python3 which gets installed as indirect dependency
-        brew bundle
         brew install pkg-config || brew link --overwrite pkgconf
-        brew install kadwanev/brew/retry
         brew install llvm@20 && brew link llvm@20
     - name: py dependencies
       run: |
@@ -448,7 +449,9 @@ jobs:
         source cutter-deps/env.sh
         ln -sf "$PWD/cutter-deps/pyside/share/PySide6/"* "$PWD/cutter-deps/pyside/"
         set -euo pipefail
-        export PATH=/usr/local/opt/llvm/bin:$PATH
+        export PATH="$(brew --prefix llvm@20)/bin:$PATH"
+        # llvm-ar can't read LTO objects from the newer apple clang, use apple's ar
+        export AR=/usr/bin/ar
         mkdir build
         cd build
         PACKAGE_NAME=Cutter-${PACKAGE_ID}-macOS-${{ matrix.arch }}
@@ -467,9 +470,9 @@ jobs:
                 -DCUTTER_ENABLE_DEPENDENCY_DOWNLOADS=ON \
                 -DCUTTER_PACKAGE_RZ_GHIDRA=ON \
                 -DCUTTER_PACKAGE_JSDEC=ON \
-                -DCUTTER_PACKAGE_RZ_LIBSWIFT=ON \
                 -DCUTTER_PACKAGE_RZ_LIBYARA=ON \
                 -DCUTTER_PACKAGE_RZ_SILHOUETTE=ON \
+                -DCUTTER_PACKAGE_RZ_FRIDA=ON \
                 -DCPACK_PACKAGE_FILE_NAME="$PACKAGE_NAME" \
                 -DCPACK_BUNDLE_APPLE_CERT_APP="-" \
                 .. && \
@@ -478,7 +481,7 @@ jobs:
         # https://github.com/actions/runner-images/issues/7522#issuecomment-1556766641
         echo killing XProtectBehaviorService; sudo pkill -9 XProtect >/dev/null || true;
         echo waiting for XProtectBehaviorService kill; while pgrep XProtect; do sleep 3; done;
-        retry make package
+        for i in 1 2 3; do make package && break; [ "$i" = 3 ] && exit 1; done
         export CUTTER_VERSION=$(python3 ../scripts/get_version.py)
         echo PACKAGE_NAME=${PACKAGE_NAME}.dmg >> $GITHUB_ENV
         echo PACKAGE_PATH=build/${PACKAGE_NAME}.dmg >> $GITHUB_ENV
@@ -491,6 +494,7 @@ jobs:
         scripts/fetch_deps.sh
         ln -sf "$PWD/cutter-deps/pyside/share/PySide6/"* "$PWD/cutter-deps/pyside/"
         choco install winflexbison3
+        choco install pkgconfiglite -y
         vcpkg install zlib:x64-windows
     - name: windows cmake
       if: contains(matrix.os, 'windows')
@@ -517,9 +521,9 @@ jobs:
           -DCUTTER_ENABLE_SIGDB=ON ^
           -DCUTTER_PACKAGE_DEPENDENCIES=ON ^
           -DCUTTER_PACKAGE_RZ_GHIDRA=ON ^
-          -DCUTTER_PACKAGE_RZ_LIBSWIFT=ON ^
           -DCUTTER_PACKAGE_RZ_LIBYARA=ON ^
           -DCUTTER_PACKAGE_RZ_SILHOUETTE=ON ^
+          -DCUTTER_PACKAGE_RZ_FRIDA=ON ^
           -DCUTTER_PACKAGE_JSDEC=ON ^
           -DCUTTER_ENABLE_DEPENDENCY_DOWNLOADS=ON ^
           -DCMAKE_PREFIX_PATH="%CUTTER_DEPS%\pyside" ^
@@ -574,7 +578,7 @@ jobs:
             artifact-job: build-linux
             artifact-output: artifact_linux
           - name: macos-arm64
-            os: macos-14
+            os: macos-15
             artifact-job: build
             artifact-output: artifact_macos
           - name: windows

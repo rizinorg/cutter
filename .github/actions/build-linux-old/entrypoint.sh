@@ -10,26 +10,18 @@ ls
 
 apt-get -y update
 
-# latest git and cmake
-export GIT_VERSION="git-2.36.1"
+# Install CMake.
 export CMAKE_VERSION="3.25.3"
 
-apt-get -y install wget libcurl4-gnutls-dev libexpat1-dev gettext libz-dev libssl-dev build-essential
+apt-get -y install wget libz-dev libssl-dev build-essential
 
-wget "https://www.kernel.org/pub/software/scm/git/$GIT_VERSION.tar.gz"
-tar -zxf "$GIT_VERSION.tar.gz"
-# build.
-#make -C "$GIT_VERSION" prefix=/usr install -j > "$GIT_VERSION/build.log"
-# ensure git is installed.
-#git version
 wget "https://github.com/Kitware/CMake/releases/download/v$CMAKE_VERSION/cmake-$CMAKE_VERSION-linux-x86_64.sh"
 bash ./cmake-$CMAKE_VERSION-linux-x86_64.sh --skip-license --prefix=/usr
 # ensure cmake is installed.
 cmake --version
 # cleanup dev environment.
-rm -rf "$GIT_VERSION.tar.gz" "$GIT_VERSION" cmake-$CMAKE_VERSION-linux-x86_64.sh
+rm -rf cmake-$CMAKE_VERSION-linux-x86_64.sh
 unset CMAKE_VERSION
-unset GIT_VERSION
 
 apt-get -y install libgraphviz-dev \
     mesa-common-dev \
@@ -132,9 +124,9 @@ then
     -DCUTTER_ENABLE_DEPENDENCY_DOWNLOADS=ON \
     -DCUTTER_PACKAGE_RZ_GHIDRA=ON \
     -DCUTTER_PACKAGE_JSDEC=ON \
-    -DCUTTER_PACKAGE_RZ_LIBSWIFT=ON \
     -DCUTTER_PACKAGE_RZ_LIBYARA=ON \
     -DCUTTER_PACKAGE_RZ_SILHOUETTE=ON \
+    -DCUTTER_PACKAGE_RZ_FRIDA=ON \
     -DCMAKE_INSTALL_PREFIX=appdir/usr \
     -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON \
     -DCUTTER_QT=$qt_major \

@@ -130,7 +130,7 @@ void PythonManager::shutdown()
     restoreThread();
 
 #ifdef CUTTER_ENABLE_PYTHON_BINDINGS
-    // This is necessary to prevent a segfault when the CutterCore instance is deleted after the
+    // This is necessary to prevent a segfault when the RizinWrapper instance is deleted after the
     // Shiboken::BindingManager
     Core()->setProperty("_PySideInvalidatePtr", QVariant());
 
