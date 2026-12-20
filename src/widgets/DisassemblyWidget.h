@@ -175,7 +175,8 @@ private:
     /**
      * @brief Removes the rendered lines below the bottom of the view and updates endIndex.
      *
-     * Called only if showRzil=true. Normal disassembly only draws max visible lines so it has no overflow.
+     * Called only if showRzil=true. Normal disassembly only draws max visible lines so it has no
+     * overflow.
      */
     void removeLinesThatDontFit(const QTextBlockFormat &regular);
 

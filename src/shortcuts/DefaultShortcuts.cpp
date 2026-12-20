@@ -236,7 +236,9 @@ const QHash<QString, Shortcut> &getDefaultShortcuts()
             QT_TRANSLATE_NOOP("DisassemblyWidget", "Move Cursor Up By Page"),
             "DisassemblyWidget" } },
         { "Disassembly.showRzil",
-          { { Qt::Key_I }, QT_TRANSLATE_NOOP("DisassemblyWidget", "Show RzIL"), "DisassemblyWidget" } },
+          { { Qt::Key_I },
+            QT_TRANSLATE_NOOP("DisassemblyWidget", "Show RzIL"),
+            "DisassemblyWidget" } },
 
         // Exports
         { "Exports.toggle",

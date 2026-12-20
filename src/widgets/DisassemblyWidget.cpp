@@ -170,7 +170,8 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
         showRzil = checked;
         mCtxMenu->setShowRzil(checked);
         updateWindowTitle();
-        // an instruction has a different number of visual lines (rows) in RzIL, so put the cursor at the start of line when switching between RzIL and regular disassembly
+        // an instruction has a different number of visual lines (rows) in RzIL, so put the cursor
+        // at the start of line when switching between RzIL and regular disassembly
         cursorLineOffset = 0;
         cursorCharOffset = 0;
         refreshDisasm();
@@ -294,7 +295,8 @@ void DisassemblyWidget::removeLinesThatDontFit(const QTextBlockFormat &regular)
     QTextBlock block = mDisasTextEdit->document()->begin();
     for (int i = startIndex; i < endIndex; ++i, block = block.next()) {
         const qreal height = layout->blockBoundingRect(block).height();
-        if (i > startIndex && usedHeight + qhelpers::minVisibleLineFraction * height > availableHeight) {
+        if (i > startIndex
+            && usedHeight + qhelpers::minVisibleLineFraction * height > availableHeight) {
             QTextCursor extra(block);
             extra.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
             extra.removeSelectedText();
@@ -671,8 +673,8 @@ void DisassemblyWidget::updateSelectionAnchor(const QTextCursor &cursor)
 
 bool DisassemblyWidget::updateMaxLines()
 {
-    // RzIL lines differ in height (some glyphs come from a fallback font), so take the most lines that
-    // are guaranteed to fill the entire screen. refreshDisasm() drops the ones that don't fit
+    // RzIL lines differ in height (some glyphs come from a fallback font), so take the most lines
+    // that are guaranteed to fill the entire screen. refreshDisasm() drops the ones that don't fit
     const int currentFittingLines = showRzil
             ? qCeil(mDisasTextEdit->viewport()->height() / getFontMetrics().height())
             : qhelpers::getMaxFullyDisplayedLines(mDisasTextEdit);
@@ -918,7 +920,8 @@ void DisassemblyWidget::copySelection()
         int currentEndHit = 0;
 
         while (currentRVA <= endRVA && currentRVA != RVA_INVALID) {
-            const auto fetchedLines = Core()->disassembleLines(currentRVA, maxFittingLines, showRzil);
+            const auto fetchedLines =
+                    Core()->disassembleLines(currentRVA, maxFittingLines, showRzil);
             if (fetchedLines.isEmpty()) {
                 break;
             }
@@ -990,7 +993,8 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
 
     if (page) {
         RVA offset;
-        // if the last instruction is only partly shown, start the next page with it instead of skipping
+        // if the last instruction is only partly shown, start the next page with it instead of
+        // skipping
         const bool lastCut = endIndex < lines.size() && lines[endIndex].offset == bottomOffset
                 && bottomOffset != topOffset;
         if (!up && lastCut) {
