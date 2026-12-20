@@ -990,7 +990,12 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
 
     if (page) {
         RVA offset;
-        if (!up) {
+        // if the last instruction is only partly shown, start the next page with it instead of skipping
+        const bool lastCut = endIndex < lines.size() && lines[endIndex].offset == bottomOffset
+                && bottomOffset != topOffset;
+        if (!up && lastCut) {
+            offset = bottomOffset;
+        } else if (!up) {
             offset = Core()->nextOpAddr(bottomOffset, 1);
             if (offset < bottomOffset) {
                 offset = RVA_MAX;
