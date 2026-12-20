@@ -1,6 +1,7 @@
 #include "AbstractFilterView.h"
 
 #include "common/Configuration.h"
+#include "common/Helpers.h"
 #include "shortcuts/ShortcutManager.h"
 
 #include <QAbstractItemView>
@@ -118,7 +119,7 @@ void AbstractFilterView::showCustomContextMenu(const QPoint &pos)
         optionsMenu = menu;
     }
 
-    optionsMenu->addSection(tr("Global settings"))->setEnabled(false);
+    qhelpers::addGlobalSection(optionsMenu);
     auto *showItemCountAction = optionsMenu->addAction(tr("Show item count"));
     showItemCountAction->setCheckable(true);
     showItemCountAction->setChecked(Config()->getItemCountVisible());
