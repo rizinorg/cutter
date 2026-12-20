@@ -87,7 +87,6 @@ void Dashboard::updateContents()
     setPlainText(ui->staticEdit, setBoolText(staticValue));
 
     // runs on the GUI thread, so respect bin.hashlimit like rizin does.
-    // without a limit, self:// (2^64 bytes) froze Cutter after loading.
     const ut64 hashLimit = rz_config_get_i(core->config, "bin.hashlimit");
     const bool tooLargeToHash = bf && rz_io_fd_size(core->io, bf->fd) > hashLimit;
     const auto hashes = fromOwned(bf && bf->o && !tooLargeToHash

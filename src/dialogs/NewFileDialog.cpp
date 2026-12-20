@@ -12,22 +12,10 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QSet>
 #include <QtGui>
 
 // IO plugin for plain files, every other one takes a URI argument instead of a path
 static const QString plainFileUri = QStringLiteral("file://");
-
-// IO plugins that don't work in Cutter, so they aren't shown in the IO list
-static const QSet<QString> hiddenIoUris = {
-    // cutter's own memory. Reading it is also broken in rizin
-    QStringLiteral("self://"),
-    // "fd://N" opens file descriptor N of Cutter's own process ("handle://N" on Windows).
-    // In the CLI a shell can open a file and pass its descriptor down (`rizin fd://3 3<file`).
-    // Cutter inherits no such descriptor, so N would be one of Cutter's own files
-    QStringLiteral("fd://"),
-    QStringLiteral("handle://"),
-};
 
 const int NewFileDialog::maxRecentFiles;
 
@@ -290,7 +278,7 @@ void NewFileDialog::dropEvent(QDropEvent *event)
 
 /**
  * @brief Add the existing files, and the entries of other IO plugins, from the list to the widget.
- * @return the list without missing files and hidden IO plugins
+ * @return the list without the files that no longer exist
  */
 static QList<RecentFileEntry> fillFilesList(QListWidget *widget,
                                             const QList<RecentFileEntry> &files)
@@ -303,12 +291,6 @@ static QList<RecentFileEntry> fillFilesList(QListWidget *widget,
         // Get the file name
         const RecentFileEntry &file = it.next();
         const QString &ioMode = file.ioMode;
-
-        // its IO plugin isn't listed anymore, so it can't be reopened
-        if (hiddenIoUris.contains(ioMode)) {
-            it.remove();
-            continue;
-        }
 
         // other IO plugins take a URI argument ("archive.zip//member", "host:port"), not a file
         // path, so it can't be checked on disk - show it as it was typed
@@ -381,7 +363,7 @@ void NewFileDialog::fillIOPluginsList()
         }
         const auto &uris = plugin.uris;
         for (const auto &uri : uris) {
-            if (uri == plainFileUri || hiddenIoUris.contains(uri)) {
+            if (uri == plainFileUri) {
                 continue;
             }
             ui->ioPlugin->addItem(uri);

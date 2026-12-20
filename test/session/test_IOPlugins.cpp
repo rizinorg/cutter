@@ -34,8 +34,9 @@ bool openInSession(Session *session, const QString &uri)
     QObject::connect(
             task.get(), &AsyncTask::finished, task.get(), [&finished]() { finished = true; },
             Qt::DirectConnection);
+    constexpr int openTimeoutMs = 60000;
     session->getAsyncTaskManager()->start(task);
-    if (!QTest::qWaitFor([&finished]() { return finished.load(); }, 60000)) {
+    if (!QTest::qWaitFor([&finished]() { return finished.load(); }, openTimeoutMs)) {
         task->interrupt();
         task->wait();
         return false;

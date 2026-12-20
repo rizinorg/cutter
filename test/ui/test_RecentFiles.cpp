@@ -20,7 +20,7 @@
 namespace {
 
 /**
- * @brief Opens text with the IO plugin uri and cancels the options.
+ * @brief Opens text with the IO plugin uri and cancels the @ref InitialOptionsDialog.
  * @return the new file dialog that comes back, or nullptr
  */
 NewFileDialog *openAndCancel(const QString &uri, const QString &text)
