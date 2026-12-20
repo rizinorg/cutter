@@ -1803,12 +1803,13 @@ void HexWidget::drawCursor(QPainter &painter, bool shadow)
 void HexWidget::drawAddrArea(QPainter &painter)
 {
     uint64_t offset = startAddress;
+    const RVA lastOffset = lastDrawnAddr() - startAddress;
     QString addrString;
     const QSizeF areaSize((addrCharLen + (showExAddr ? 2 : 0)) * charWidth, lineHeight);
     QRectF strRect(addrArea.topLeft(), areaSize);
 
     painter.setPen(addrColor);
-    for (int line = 0; line < drawnLines() && offset <= data->maxIndex();
+    for (int line = 0; line < drawnLines() && offset - startAddress <= lastOffset;
          ++line, strRect.translate(0, lineHeight), offset += itemRowByteLen()) {
         addrString = QString("%1").arg(offset, addrCharLen, 16, QLatin1Char('0'));
         if (showExAddr) {
@@ -1825,8 +1826,7 @@ void HexWidget::drawAddrArea(QPainter &painter)
 
 void HexWidget::fillMarks(QPainter &painter, bool ascii)
 {
-    uint64_t endAddress = startAddress + drawnLines() * itemColumns * itemGroupSize * itemByteLen;
-    endAddress = std::min(endAddress, data->maxIndex());
+    const RVA endAddress = lastDrawnAddr();
     const auto marks = Core()->getMarks();
     for (const auto &mark : marks) {
         const ut64 from = mark.from;
@@ -1867,10 +1867,11 @@ void HexWidget::drawItemArea(QPainter &painter)
     QColor editWordColor;
 
     uint64_t itemAddr = startAddress;
+    const RVA lastOffset = lastDrawnAddr() - startAddress;
     for (int line = 0; line < drawnLines(); ++line) {
         itemRect.moveLeft(itemArea.left());
         for (int j = 0; j < itemColumns; ++j) {
-            for (int k = 0; k < itemGroupSize && itemAddr <= data->maxIndex();
+            for (int k = 0; k < itemGroupSize && itemAddr - startAddress <= lastOffset;
                  ++k, itemAddr += itemByteLen) {
 
                 itemString = renderItem(itemAddr - startAddress, &itemColor);
@@ -1952,11 +1953,13 @@ void HexWidget::drawAsciiArea(QPainter &painter)
     painter.setBrush(Qt::NoBrush);
 
     uint64_t address = startAddress;
+    const RVA lastOffset = lastDrawnAddr() - startAddress;
     QChar ascii;
     QColor color;
     for (int line = 0; line < drawnLines(); ++line, charRect.translate(0, lineHeight)) {
         charRect.moveLeft(asciiArea.left());
-        for (int j = 0; j < itemRowByteLen() && address <= data->maxIndex(); ++j, ++address) {
+        for (int j = 0; j < itemRowByteLen() && address - startAddress <= lastOffset;
+             ++j, ++address) {
             ascii = renderAscii(address - startAddress, &color);
             if (selection.contains(address) && cursorOnAscii) {
                 color = palette().highlightedText().color();
@@ -2005,8 +2008,8 @@ void HexWidget::fillSelectionBackground(QPainter &painter, bool ascii)
 
 QVector<QPolygonF> HexWidget::rangePolygons(RVA start, RVA last, bool ascii)
 {
-    const uint64_t lastDrawnAddr = startAddress + itemRowByteLen() * drawnLines() - 1;
-    if (last < startAddress || start > lastDrawnAddr) {
+    const RVA lastAddr = lastDrawnAddr();
+    if (last < startAddress || start > lastAddr) {
         return {};
     }
 
@@ -2015,7 +2018,7 @@ QVector<QPolygonF> HexWidget::rangePolygons(RVA start, RVA last, bool ascii)
 
     /* Convert absolute values to relative */
     const int startOffset = std::max(uint64_t(start), startAddress) - startAddress;
-    const int endOffset = std::min(uint64_t(last), lastDrawnAddr) - startAddress;
+    const int endOffset = std::min(last, lastAddr) - startAddress;
 
     QVector<QPolygonF> parts;
 

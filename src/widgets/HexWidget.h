@@ -513,6 +513,14 @@ private:
      * counted in visibleLines
      */
     inline int drawnLines() const { return visibleLines + 1; }
+    /**
+     * @brief Returns the last drawn address, stopping at the end of the data.
+     */
+    inline RVA lastDrawnAddr() const
+    {
+        const RVA drawnBytes = itemRowByteLen() * drawnLines();
+        return startAddress + std::min<RVA>(drawnBytes - 1, data->maxIndex() - startAddress);
+    }
 
     inline qreal itemRowWidth() const { return itemRowCharLen() * charWidth; }
 
