@@ -170,6 +170,9 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
         showRzil = checked;
         mCtxMenu->setShowRzil(checked);
         updateWindowTitle();
+        // an instruction has a different number of visual lines (rows) in RzIL, so put the cursor at the start of line when switching between RzIL and regular disassembly
+        cursorLineOffset = 0;
+        cursorCharOffset = 0;
         refreshDisasm();
         // RzIL lines are taller (unicode glyphs from a fallback font), so the number of lines that
         // fit changes
@@ -1049,7 +1052,14 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
         if (up && blockNumber <= 0) {
             scrollInstructions(-1);
         } else if (op == QTextCursor::Down && blockNumber >= count - 1) {
-            scrollInstructions(1);
+            // RzIL lines differ in height, so one line scrolled may not show the next line
+            for (int i = 0; i < maxFittingLines; ++i) {
+                scrollInstructions(1);
+                const int cursorIndex = getLineIndex(seekable->getOffset(), cursorLineOffset);
+                if (cursorIndex < 0 || cursorIndex + 1 < endIndex) {
+                    break;
+                }
+            }
         }
 
         mDisasTextEdit->moveCursor(op, select ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
@@ -1247,6 +1257,10 @@ void DisassemblyWidget::onSeekChanged(RVA offset, RizinWrapper::SeekHistoryType 
     } else {
         // otherwise scroll there
         refreshDisasm(topOffsetHistory[topOffsetHistoryPos]);
+        // RzIL lines differ in height, so seeking back can leave the seek below the view
+        if (offset > bottomOffset) {
+            refreshDisasm(offset);
+        }
     }
     mCtxMenu->setOffset(offset);
     // after seek it will select curret instruction and updates renaming options

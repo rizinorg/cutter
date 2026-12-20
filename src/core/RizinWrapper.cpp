@@ -4251,16 +4251,17 @@ QList<DisassemblyLine> RizinWrapper::disassembleLines(RVA offset, int lines, boo
             core->cons->is_html = false;
             core->cons->was_html = true;
         }
+        // keep cbytes off a really zoomed out view might need to read past current block.
         if (rzil) {
             RzCoreILPrintOptions options = {};
-            options.cbytes = true;
+            options.cbytes = false;
             options.colorize = rz_config_get_i(core->config, "scr.color") > 0;
             options.unicode = true;
             options.vec = vec.get();
             rz_core_il_print_rzil(core, offset, core->block, core->blocksize, lines, &options);
         } else {
             RzCoreDisasmOptions options = {};
-            options.cbytes = 1;
+            options.cbytes = 0;
             options.vec = vec.get();
             rz_core_print_disasm(core, offset, core->block, core->blocksize, lines, nullptr,
                                  &options);
