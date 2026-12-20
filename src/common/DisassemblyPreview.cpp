@@ -82,7 +82,8 @@ bool DisassemblyPreview::showDebugValueTooltip(QWidget *parent, const QPoint &po
     }
     case DisHlp::TargetType::MMIO: {
         const int len = 8; // TODO: Determine proper len of mmio address for the cpu
-        auto core = Core()->lock();
+        auto rizin = Session()->lock();
+        RzCore *core = rizin.core();
         if (char *r = rz_core_print_hexdump_or_hexdiff_str(core, RZ_OUTPUT_MODE_STANDARD, ta.value,
                                                            len, false)) {
             msg = QString("mmio %1 %2").arg(ctx.word, QString::fromUtf8(r).trimmed());
@@ -135,7 +136,9 @@ bool DisassemblyPreview::showTooltip(QWidget *parent, const QPoint &globalPos,
         }
     }
 
-    if (Config()->getShowVarTooltips() && (Core()->currentlyDebugging || Core()->currentlyEmulating)
+    if (Config()->getShowVarTooltips()
+        && (Session()->debug()->isCurrentlyDebugging()
+            || Session()->debug()->isCurrentlyEmulating())
         && !isWordEmpty) {
         auto ta = DisHlp::resolveTarget(ctx, DisHlp::Debug);
         if (ta.type != DisHlp::TargetType::None

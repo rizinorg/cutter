@@ -9,13 +9,13 @@
 #include "common/CutterLayout.h"
 #include "common/IOModesController.h"
 #include "common/InitialOptions.h"
+#include "sessions/Session.h"
 
 #include <QList>
 #include <QMainWindow>
 
 #include <memory>
 
-class CutterCore;
 class Omnibar;
 class ProgressIndicator;
 class PreviewWidget;
@@ -165,7 +165,7 @@ public slots:
 
     void toggleResponsive(bool maybe);
 
-    void openNewFileFailed();
+    void openNewFileFailed(const QString &message);
 
     void toggleOverview(bool visibility, GraphWidget *targetGraph);
 private slots:
@@ -240,7 +240,7 @@ private slots:
     void setAvailableIOModeOptions();
 
 private:
-    CutterCore *core;
+    Session *session;
 
     bool tabsOnTop;
     ut64 hexdumpTopOffset;
@@ -307,6 +307,11 @@ private:
     void initBackForwardMenu();
     void displayInitialOptionsDialog(const InitialOptions &options = InitialOptions(),
                                      bool skipOptionsDialog = false);
+    /**
+     * @brief If the file holds several binaries (e.g. fat Mach-O), ask which one to load.
+     * @return false if the user cancelled.
+     */
+    bool askForSubBinary(InitialOptions &options);
 
     Cutter::CutterLayout getViewLayout();
     Cutter::CutterLayout getViewLayout(const QString &name);

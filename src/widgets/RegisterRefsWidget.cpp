@@ -141,20 +141,15 @@ RegisterRefsWidget::RegisterRefsWidget(MainWindow *main)
     connect(ui->registerRefTreeView->selectionModel(), &QItemSelectionModel::currentChanged, this,
             &RegisterRefsWidget::onCurrentChanged);
 
-    // Ctrl-F to show/hide the filter entry
-    QShortcut *searchShortcut = Shortcuts()->makeQShortcut("General.showFilter", this);
-    connect(searchShortcut, &QShortcut::activated, ui->quickFilterView,
-            &QuickFilterView::showFilter);
-    searchShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    ui->quickFilterView->attachTo(ui->registerRefTreeView, this);
 
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, registerRefProxyModel,
             &QSortFilterProxyModel::setFilterWildcard);
-    connect(ui->quickFilterView, &QuickFilterView::filterClosed, ui->registerRefTreeView,
-            [this]() { ui->registerRefTreeView->setFocus(); });
     setScrollMode();
-    connect(Core(), &CutterCore::refreshAll, this, &RegisterRefsWidget::refreshRegisterRef);
-    connect(Core(), &CutterCore::registersChanged, this, &RegisterRefsWidget::refreshRegisterRef);
-    connect(Core(), &CutterCore::commentsChanged, this, [this]() {
+    Session()->connect(&Session::refreshAll, this, &RegisterRefsWidget::refreshRegisterRef);
+    Session()->connect(&RizinWrapper::registersChanged, this,
+                       &RegisterRefsWidget::refreshRegisterRef);
+    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(registerRefModel, RegisterRefModel::CommentColumn);
     });
     connect(actionCopyValue, &QAction::triggered, this,
@@ -212,7 +207,7 @@ void RegisterRefsWidget::onRegisterRefTreeViewDoubleClicked(const QModelIndex &i
 {
     const auto item = index.data(RegisterRefModel::RegisterRefDescriptionRole)
                               .value<RegisterRefDescription>();
-    Core()->seekAndShow(item.value);
+    Session()->seekAndShow(item.value);
 }
 
 void RegisterRefsWidget::customMenuRequested(QPoint pos)

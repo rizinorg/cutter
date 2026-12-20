@@ -43,8 +43,8 @@ FunctionModel::FunctionModel(bool nested, const QFont &default_font, const QFont
       iconFuncLight(":/img/icons/function_light.svg")
 
 {
-    connect(Core(), &CutterCore::seekChanged, this, &FunctionModel::seekChanged);
-    connect(Core(), &CutterCore::functionRenamed, this, &FunctionModel::functionRenamed);
+    Session()->connect(&RizinWrapper::seekChanged, this, &FunctionModel::seekChanged);
+    Session()->connect(&RizinWrapper::functionRenamed, this, &FunctionModel::functionRenamed);
 }
 
 QModelIndex FunctionModel::index(int row, int column, const QModelIndex &parent) const
@@ -240,7 +240,8 @@ QVariant FunctionModel::data(const QModelIndex &index, int role) const
                 Core()->getDisassemblyPreview(function.offset, kMaxTooltipDisasmPreviewLines);
         QStringList summary {};
         {
-            auto core = Core()->lock();
+            auto rizin = Session()->lock();
+            RzCore *core = rizin.core();
             auto seeker = Core()->seekTemp(function.offset);
             auto strings = fromOwnedCharPtr(rz_core_print_disasm_strings(
                     core, RZ_CORE_DISASM_STRINGS_MODE_FUNCTION, 0, nullptr));
@@ -366,6 +367,16 @@ QString FunctionModel::name(const QModelIndex &index) const
     return function.name;
 }
 
+void FunctionModel::setFunctions(const QList<FunctionDescription> &functions)
+{
+    this->functions = functions;
+}
+
+QList<FunctionDescription> FunctionModel::getFunctions() const
+{
+    return functions;
+}
+
 void FunctionModel::seekChanged(RVA)
 {
     const int previousIndex = currentIndex;
@@ -413,9 +424,9 @@ void FunctionModel::functionRenamed(const RVA offset, const QString &new_name)
     }
 }
 
-FunctionSortFilterProxyModel::FunctionSortFilterProxyModel(FunctionModel *source_model,
+FunctionSortFilterProxyModel::FunctionSortFilterProxyModel(FunctionModel *sourceModel,
                                                            QObject *parent)
-    : AddressableFilterProxyModel(source_model, parent)
+    : AddressableFilterProxyModel(sourceModel, parent)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -522,22 +533,15 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     const QFont defaultFont = QFont(fontInfo.family(), fontInfo.pointSize());
     const QFont highlightFont = QFont(fontInfo.family(), fontInfo.pointSize(), QFont::Bold);
 
-    functionModel = new FunctionModel(false, defaultFont, highlightFont, this);
+    // Restore the layout type (horizontal/vertical) saved in the settings
+    const bool nested = Config()->getFunctionsWidgetLayout() == QStringLiteral("vertical");
+    functionModel = new FunctionModel(nested, defaultFont, highlightFont, this);
     functionProxyModel = new FunctionSortFilterProxyModel(functionModel, this);
 
     setModels(functionProxyModel);
     ui->treeView->sortByColumn(FunctionModel::NameColumn, Qt::AscendingOrder);
     ui->treeView->setExpandsOnDoubleClick(false);
-
-    auto viewTypeGroup = new QActionGroup(titleContextMenu);
-    actionHorizontal.setCheckable(true);
-    actionHorizontal.setActionGroup(viewTypeGroup);
-    connect(&actionHorizontal, &QAction::toggled, this,
-            &FunctionsWidget::onActionHorizontalToggled);
-    actionVertical.setCheckable(true);
-    actionVertical.setActionGroup(viewTypeGroup);
-    connect(&actionVertical, &QAction::toggled, this, &FunctionsWidget::onActionVerticalToggled);
-    titleContextMenu->addActions(viewTypeGroup->actions());
+    maxFunctionNameWidth = Config()->getFunctionNameColWidth();
 
     Shortcuts()->setupAction(actionRename, "Functions.rename");
     actionRename.setShortcutContext(Qt::ShortcutContext::WidgetWithChildrenShortcut);
@@ -553,23 +557,35 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     itemContextMenu->addAction(&actionUndefine);
     itemContextMenu->setWholeFunction(true);
 
+    auto *layoutGroup = new QActionGroup(this);
+    actionHorizontal.setCheckable(true);
+    actionVertical.setCheckable(true);
+    layoutGroup->addAction(&actionHorizontal);
+    layoutGroup->addAction(&actionVertical);
+    connect(&actionHorizontal, &QAction::triggered, this,
+            []() { Config()->setFunctionsWidgetLayout("horizontal"); });
+    connect(&actionVertical, &QAction::triggered, this,
+            []() { Config()->setFunctionsWidgetLayout("vertical"); });
+
     ui->treeView->addActions(itemContextMenu->actions());
 
+    qhelpers::addGlobalSection(itemContextMenu);
+    itemContextMenu->addAction(&actionHorizontal);
+    itemContextMenu->addAction(&actionVertical);
+    qhelpers::addGlobalSection(titleContextMenu);
+    titleContextMenu->addAction(&actionHorizontal);
+    titleContextMenu->addAction(&actionVertical);
     // Use a custom context menu on the dock title bar
-    if (!functionModel->isNested()) {
-        actionHorizontal.setChecked(true);
-    } else {
-        actionVertical.setChecked(true);
-    }
-    this->setContextMenuPolicy(Qt::CustomContextMenu);
+    setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this,
             &FunctionsWidget::showTitleContextMenu);
 
-    connect(Core(), &CutterCore::functionsChanged, this, &FunctionsWidget::refreshTree);
-    connect(Core(), &CutterCore::codeRebased, this, &FunctionsWidget::refreshTree);
-    connect(Core(), &CutterCore::refreshAll, this, &FunctionsWidget::refreshTree);
-    connect(Core(), &CutterCore::commentsChanged, this,
-            [this]() { qhelpers::emitColumnChanged(functionModel, FunctionModel::CommentColumn); });
+    Session()->connect(&RizinWrapper::functionsChanged, this, &FunctionsWidget::refreshTree);
+    Session()->connect(&DebugController::codeRebased, this, &FunctionsWidget::refreshTree);
+    Session()->connect(&Session::refreshAll, this, &FunctionsWidget::refreshTree);
+    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+        qhelpers::emitColumnChanged(functionModel, FunctionModel::CommentColumn);
+    });
 
     // Save the width of function name column so it's preserved when
     // switching from horizontal->vertical->horizontal layout
@@ -590,20 +606,26 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
                                truncate ? maxFunctionNameWidth : -1);
     };
     connect(Config(), &Configuration::functionsOptionsChanged, this, updateNameColumnWidth);
-    maxFunctionNameWidth = Config()->getFunctionNameColWidth();
+    connect(Config(), &Configuration::functionsWidgetLayoutChanged, this,
+            &FunctionsWidget::applyFunctionsLayout);
+    applyFunctionsLayout(Config()->getFunctionsWidgetLayout());
 }
 
 FunctionsWidget::~FunctionsWidget() {}
 
 void FunctionsWidget::refreshTree()
 {
-    if (task) {
-        task->wait();
-    }
-
+    // Don't wait for the old task to complete, if the lock is already held while this function
+    // runs, waiting can cause deadlock. This is related to "emitting signals while holding lock"
+    // issue
     task = std::shared_ptr<FunctionsTask>(new FunctionsTask());
+    const FunctionsTask *current = task.get();
     connect(task.get(), &FunctionsTask::fetchFinished, this,
-            [this](const QList<FunctionDescription> &functions) {
+            [this, current](const QList<FunctionDescription> &functions) {
+                // ignore the old task
+                if (task.get() != current) {
+                    return;
+                }
                 functionModel->beginResetModel();
 
                 functionModel->functions = functions;
@@ -614,7 +636,8 @@ void FunctionsWidget::refreshTree()
                 }
 
                 functionModel->mainAdress = RVA_INVALID;
-                RzCoreLocked core(Core());
+                auto rizin = Session()->lock();
+                RzCore *core = rizin.core();
                 const RzBinFile *bf = rz_bin_cur(core->bin);
                 if (bf) {
                     const RzBinAddr *binmain =
@@ -641,7 +664,7 @@ void FunctionsWidget::refreshTree()
                                        Config()->getTruncateFunctionNameCol() ? maxFunctionNameWidth
                                                                               : -1);
             });
-    Core()->getAsyncTaskManager()->start(task);
+    Session()->getAsyncTaskManager()->start(task);
 }
 
 void FunctionsWidget::changeSizePolicy(QSizePolicy::Policy hor, QSizePolicy::Policy ver)
@@ -668,7 +691,7 @@ void FunctionsWidget::onActionFunctionsRenameTriggered()
         Core()->renameFunction(function.offset, newName);
 
         // Seek to new renamed function
-        Core()->seekAndShow(function.offset);
+        Session()->seekAndShow(function.offset);
     }
 }
 
@@ -684,32 +707,26 @@ void FunctionsWidget::onActionFunctionsUndefineTriggered()
     }
 }
 
-void FunctionsWidget::showTitleContextMenu(const QPoint &pt)
+void FunctionsWidget::applyFunctionsLayout(const QString &layout)
 {
-    titleContextMenu->exec(this->mapToGlobal(pt));
-}
-
-void FunctionsWidget::onActionHorizontalToggled(bool enable)
-{
-    if (enable) {
-        Config()->setFunctionsWidgetLayout("horizontal");
-        functionModel->setNested(false);
+    const bool vertical = layout == "vertical";
+    (vertical ? actionVertical : actionHorizontal).setChecked(true);
+    if (functionModel->isNested() != vertical) {
+        functionModel->setNested(vertical);
+    }
+    if (vertical) {
+        ui->treeView->setIndentation(20);
+        qhelpers::adjustColumn(ui->treeView, FunctionModel::NameColumn);
+    } else {
         ui->treeView->setIndentation(8);
-
         qhelpers::adjustColumn(ui->treeView, FunctionModel::NameColumn,
                                Config()->getTruncateFunctionNameCol() ? maxFunctionNameWidth : -1);
     }
 }
 
-void FunctionsWidget::onActionVerticalToggled(bool enable)
+void FunctionsWidget::showTitleContextMenu(const QPoint &pt)
 {
-    if (enable) {
-        Config()->setFunctionsWidgetLayout("vertical");
-        functionModel->setNested(true);
-        ui->treeView->setIndentation(20);
-
-        qhelpers::adjustColumn(ui->treeView, FunctionModel::NameColumn);
-    }
+    titleContextMenu->exec(mapToGlobal(pt));
 }
 
 void FunctionsWidget::setTooltipStylesheet()

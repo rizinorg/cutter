@@ -141,6 +141,13 @@ public:
     void setNewFileLastClicked(int lastClicked);
     int getNewFileLastClicked();
 
+    /**
+     * @brief Binary last picked in SubBinarySelectorDialog, preselected the next time. In the
+     * format of @ref SubBinarySelectorDialog::subBinaryKey().
+     */
+    QString getLastSubBinary() const;
+    void setLastSubBinary(const QString &key);
+
     // Images
     QString getLogoFile();
 
@@ -178,7 +185,7 @@ public:
     bool isFirstExecution();
 
     /**
-     * @return id of the last selected decompiler (see CutterCore::getDecompilerById)
+     * @return id of the last selected decompiler (see RizinWrapper::getDecompilerById)
      */
     QString getSelectedDecompiler();
     void setSelectedDecompiler(const QString &id);
@@ -252,6 +259,9 @@ public:
      */
     void setShowRawStrings(bool enabled);
     bool getShowRawStrings() const;
+
+    void setConsoleWrapEnabled(bool enabled);
+    bool getConsoleWrapEnabled() const;
 
     // Tooltip
 
@@ -412,6 +422,10 @@ signals:
     void itemCountOptionsChanged();
     void quickFilterOptionsChanged();
     void functionsOptionsChanged();
+    void functionsWidgetLayoutChanged(const QString &layout);
+    void consoleWrapChanged(bool enabled);
+    void navBarLegendChanged(bool enabled);
+    void showRawStringsChanged(bool enabled);
 #ifdef CUTTER_ENABLE_KSYNTAXHIGHLIGHTING
     void kSyntaxHighlightingThemeChanged();
 #endif

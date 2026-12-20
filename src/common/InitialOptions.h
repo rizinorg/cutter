@@ -49,6 +49,14 @@ struct InitialOptions
     };
 
     QString shellcode;
+
+    /**
+     * Index for sub-binary picked in @ref SubBinarySelectorDialog when the file holds several
+     * binaries (e.g. fat Mach-O).
+     *
+     * -1 means "no choice made, let Rizin pick".
+     */
+    int subBinIndex = -1;
 };
 
 #endif // CUTTER_INITIALOPTIONS_H

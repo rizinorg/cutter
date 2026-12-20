@@ -37,27 +37,16 @@ ProcessesWidget::ProcessesWidget(MainWindow *main)
     modelFilter->setSourceModel(modelProcesses);
     ui->viewProcesses->setModel(modelFilter);
 
-    // CTRL+F switches to the filter view and opens it in case it's hidden
-    QShortcut *searchShortcut = Shortcuts()->makeQShortcut("General.showFilter", this);
-    connect(searchShortcut, &QShortcut::activated, ui->quickFilterView,
-            &QuickFilterView::showFilter);
-    searchShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-
-    // ESC switches back to the processes table and clears the buffer
-    QShortcut *clearShortcut = Shortcuts()->makeQShortcut("General.clearFilter", this);
-    connect(clearShortcut, &QShortcut::activated, this, [this]() {
-        ui->quickFilterView->clearFilter();
-        ui->viewProcesses->setFocus();
-    });
-    clearShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    ui->quickFilterView->attachTo(ui->viewProcesses, this);
 
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, modelFilter,
             &ProcessesFilterModel::setFilterWildcard);
-    connect(Core(), &CutterCore::refreshAll, this, &ProcessesWidget::updateContents);
-    connect(Core(), &CutterCore::registersChanged, this, &ProcessesWidget::updateContents);
-    connect(Core(), &CutterCore::debugTaskStateChanged, this, &ProcessesWidget::updateContents);
+    Session()->connect(&Session::refreshAll, this, &ProcessesWidget::updateContents);
+    Session()->connect(&RizinWrapper::registersChanged, this, &ProcessesWidget::updateContents);
+    Session()->connect(&DebugController::debugTaskStateChanged, this,
+                       &ProcessesWidget::updateContents);
     // Seek doesn't necessarily change when switching processes
-    connect(Core(), &CutterCore::switchedProcess, this, &ProcessesWidget::updateContents);
+    Session()->connect(&DebugController::switchedProcess, this, &ProcessesWidget::updateContents);
     connect(Config(), &Configuration::fontsUpdated, this, &ProcessesWidget::fontsUpdatedSlot);
     connect(ui->viewProcesses, &QTableView::activated, this, &ProcessesWidget::onActivated);
 }
@@ -70,13 +59,13 @@ void ProcessesWidget::updateContents()
         return;
     }
 
-    if (!Core()->currentlyDebugging) {
+    if (!Session()->debug()->isCurrentlyDebugging()) {
         // Remove rows from the previous debugging session
         modelProcesses->removeRows(0, modelProcesses->rowCount());
         return;
     }
 
-    if (Core()->isDebugTaskInProgress()) {
+    if (Session()->debug()->isDebugTaskInProgress()) {
         ui->viewProcesses->setDisabled(true);
     } else {
         setProcessesGrid();
@@ -170,7 +159,7 @@ void ProcessesWidget::onActivated(const QModelIndex &index)
                 msgBox.exec();
                 break;
             default:
-                Core()->setCurrentDebugProcess(pid);
+                Session()->debug()->setCurrentDebugProcess(pid);
                 break;
             }
         }

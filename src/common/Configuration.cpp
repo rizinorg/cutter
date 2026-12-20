@@ -218,6 +218,16 @@ int Configuration::getNewFileLastClicked()
     return s.value("newFileLastClicked").toInt();
 }
 
+QString Configuration::getLastSubBinary() const
+{
+    return s.value("subBinary.last").toString();
+}
+
+void Configuration::setLastSubBinary(const QString &key)
+{
+    s.setValue("subBinary.last", key);
+}
+
 void Configuration::resetAll()
 {
     // Don't reset all rizin vars, that currently breaks a bunch of stuff.
@@ -538,7 +548,8 @@ const QColor Configuration::getColor(const QString &name) const
 
 void Configuration::setColorTheme(const QString &theme)
 {
-    RzCoreLocked core = Core()->lock();
+    auto rizin = Session()->lock();
+    RzCore *core = rizin.core();
     if (theme == "default") {
         rz_cons_pal_init(core->cons->context);
         s.setValue("theme", "default");
@@ -820,11 +831,23 @@ bool Configuration::getPreviewValue() const
 void Configuration::setShowRawStrings(bool enabled)
 {
     s.setValue("showRawStrings", enabled);
+    emit showRawStringsChanged(enabled);
 }
 
 bool Configuration::getShowRawStrings() const
 {
     return s.value("showRawStrings", false).toBool();
+}
+
+void Configuration::setConsoleWrapEnabled(bool enabled)
+{
+    s.setValue("console.wrap", enabled);
+    emit consoleWrapChanged(enabled);
+}
+
+bool Configuration::getConsoleWrapEnabled() const
+{
+    return s.value("console.wrap", true).toBool();
 }
 
 void Configuration::setShowVarTooltips(bool enabled)
@@ -937,12 +960,17 @@ QString Configuration::getFunctionsWidgetLayout()
 
 void Configuration::setFunctionsWidgetLayout(const QString &layout)
 {
+    if (getFunctionsWidgetLayout() == layout) {
+        return;
+    }
     s.setValue("functionsWidgetLayout", layout);
+    emit functionsWidgetLayoutChanged(layout);
 }
 
 void Configuration::setNavBarLegendEnabled(bool enabled)
 {
     s.setValue("navBarLegend", enabled);
+    emit navBarLegendChanged(enabled);
 }
 
 bool Configuration::getNavBarLegendEnabled()

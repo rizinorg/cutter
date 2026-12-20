@@ -1,5 +1,6 @@
 #include "StringsWidget.h"
 
+#include "common/Configuration.h"
 #include "common/Helpers.h"
 #include "core/MainWindow.h"
 #include "shortcuts/ShortcutManager.h"
@@ -13,6 +14,13 @@
 #include <utility>
 
 StringsModel::StringsModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+
+void StringsModel::setStrings(const QList<StringDescription> &strings)
+{
+    beginResetModel();
+    this->strings = strings;
+    endResetModel();
+}
 
 int StringsModel::rowCount(const QModelIndex &) const
 {
@@ -194,6 +202,8 @@ StringsWidget::StringsWidget(MainWindow *main)
                                           "    padding-top: 5px;"
                                           "    padding-bottom: 0px;"
                                           "}");
+    connect(ui->rawStringsCheckBox, &QCheckBox::toggled, Config(),
+            &Configuration::setShowRawStrings);
 
     auto menu = ui->stringsTreeView->getItemContextMenu();
     menu->addAction(ui->actionCopyString);
@@ -204,51 +214,37 @@ StringsWidget::StringsWidget(MainWindow *main)
     connect(ui->quickFilterView, &ComboQuickFilterView::filterTextChanged, this,
             [this] { ui->quickFilterView->setItemCount(proxyModel->rowCount()); });
 
-    QShortcut *searchShortcut = Shortcuts()->makeQShortcut("General.showFilter", this);
-    connect(searchShortcut, &QShortcut::activated, ui->quickFilterView,
-            &ComboQuickFilterView::showFilter);
-    searchShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    ui->quickFilterView->attachTo(ui->stringsTreeView, this);
 
-    QShortcut *clearShortcut = Shortcuts()->makeQShortcut("General.clearFilter", this);
-    connect(clearShortcut, &QShortcut::activated, this, [this]() {
-        ui->quickFilterView->clearFilter();
-        ui->stringsTreeView->setFocus();
+    Session()->connect(&Session::refreshAll, this, &StringsWidget::refreshStrings);
+    Session()->connect(&DebugController::codeRebased, this, &StringsWidget::refreshStrings);
+    connect(Config(), &Configuration::showRawStringsChanged, this, [this](bool enabled) {
+        qhelpers::setCheckedWithoutSignals(ui->rawStringsCheckBox, enabled);
+        refreshStrings();
     });
-    clearShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-
-    connect(Core(), &CutterCore::refreshAll, this, &StringsWidget::refreshStrings);
-    connect(Core(), &CutterCore::codeRebased, this, &StringsWidget::refreshStrings);
-    connect(Core(), &CutterCore::commentsChanged, this,
-            [this]() { qhelpers::emitColumnChanged(model, StringsModel::CommentColumn); });
+    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+        qhelpers::emitColumnChanged(model, StringsModel::CommentColumn);
+    });
 
     connect(ui->quickFilterView->comboBox(), &QComboBox::currentTextChanged, this, [this]() {
         proxyModel->setSelectedSection(ui->quickFilterView->comboBox()->currentData().toString());
         ui->quickFilterView->setItemCount(proxyModel->rowCount());
     });
-
-    auto showRawStringsChecked = [this](bool checked) {
-        Config()->setShowRawStrings(checked);
-        refreshStrings();
-    };
-#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
-    connect(ui->rawStringsCheckBox, &QCheckBox::checkStateChanged, this, showRawStringsChecked);
-#else
-    connect(ui->rawStringsCheckBox, &QCheckBox::stateChanged, this, showRawStringsChecked);
-#endif
 }
 
 StringsWidget::~StringsWidget() {}
 
 void StringsWidget::refreshStrings()
 {
-    if (task) {
-        task->wait();
-    }
-
-    task = std::shared_ptr<StringsTask>(new StringsTask(ui->rawStringsCheckBox->isChecked()));
+    task = std::shared_ptr<StringsTask>(new StringsTask(Config()->getShowRawStrings()));
+    const StringsTask *current = task.get();
     connect(task.get(), &StringsTask::stringSearchFinished, this,
-            &StringsWidget::stringSearchFinished);
-    Core()->getAsyncTaskManager()->start(task);
+            [this, current](const QList<StringDescription> &strings) {
+                if (task.get() == current) {
+                    stringSearchFinished(strings);
+                }
+            });
+    Session()->getAsyncTaskManager()->start(task);
 
     refreshSectionCombo();
 }
@@ -269,9 +265,7 @@ void StringsWidget::refreshSectionCombo()
 
 void StringsWidget::stringSearchFinished(const QList<StringDescription> &strings)
 {
-    model->beginResetModel();
-    model->strings = strings;
-    model->endResetModel();
+    model->setStrings(strings);
 
     qhelpers::adjustColumns(ui->stringsTreeView, StringsModel::ColumnCount, 0);
 

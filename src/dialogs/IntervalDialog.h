@@ -1,11 +1,9 @@
 #ifndef INTERVALDIALOG_H
 #define INTERVALDIALOG_H
 
-#include "CutterCommon.h"
+#include "CutterDescriptions.h"
 
 #include <QDialog>
-
-Q_DECLARE_METATYPE(RzInterval)
 
 class QLineEdit;
 
