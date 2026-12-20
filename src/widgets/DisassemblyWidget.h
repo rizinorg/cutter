@@ -43,6 +43,10 @@ public:
 
     int getStartIndex() const;
     int getEndIndex() const;
+    /**
+     * @brief Returns how many lines are currently on screen.
+     */
+    int getShownLines() const { return endIndex - startIndex; }
 
     /**
      * @brief Updates the offset and character position where the cursor selection ends
@@ -107,7 +111,11 @@ protected:
 private:
     RVA topOffset;
     RVA bottomOffset;
-    int maxLines;
+    /**
+     * @brief The most lines that can fit on screen, enough to fill it. Can be more than the lines
+     * shown, see getShownLines().
+     */
+    int maxFittingLines;
 
     QString curHighlightedWord;
 
@@ -164,10 +172,6 @@ private:
     void updateCursorPosition();
 
     void connectCursorPositionChanged(bool disconnect);
-    /**
-     * @brief Returns how many lines to fetch and render.
-     */
-    int getLineCount() const;
     /**
      * @brief Removes the rendered lines below the bottom of the view and updates endIndex.
      *

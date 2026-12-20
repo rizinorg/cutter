@@ -45,7 +45,7 @@ int calculateMaxDisplayedLines(TextEditType *textEdit)
     const qreal floorValue = std::floor(exactLines);
     const qreal fractionalPart = exactLines - floorValue;
 
-    // If the last line is more than 15% visible then count it, otherwise leave it
+    // If the last line is more than "minVisibleLineFraction" visible then count it, otherwise leave it
     // avoids the issue where there is empty space at the bottom of a textedit widget
     if (fractionalPart >= qhelpers::minVisibleLineFraction) {
         return std::ceil(availableHeight / lineHeight);
