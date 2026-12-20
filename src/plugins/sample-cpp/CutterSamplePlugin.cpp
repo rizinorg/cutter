@@ -18,7 +18,8 @@ void CutterSamplePlugin::setupInterface(MainWindow *main)
     main->addPluginDockWidget(widget);
 }
 
-CutterSamplePluginWidget::CutterSamplePluginWidget(MainWindow *main) : CutterDockWidget(main)
+CutterSamplePluginWidget::CutterSamplePluginWidget(MainWindow *main)
+    : CutterDockWidget(main->getSession(), main)
 {
     this->setObjectName("CutterSamplePluginWidget");
     this->setWindowTitle("Sample C++ Plugin");
@@ -40,25 +41,25 @@ CutterSamplePluginWidget::CutterSamplePluginWidget(MainWindow *main) : CutterDoc
     layout->addWidget(button);
     layout->setAlignment(button, Qt::AlignHCenter);
 
-    Session()->connect(&RizinWrapper::seekChanged, this, &CutterSamplePluginWidget::on_seekChanged);
+    session->connect(&RizinWrapper::seekChanged, this, &CutterSamplePluginWidget::on_seekChanged);
     connect(button, &QPushButton::clicked, this, &CutterSamplePluginWidget::on_buttonClicked);
 }
 
 void CutterSamplePluginWidget::on_seekChanged(RVA addr)
 {
     Q_UNUSED(addr);
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
-    TempConfig tempConfig;
+    TempConfig tempConfig(rizin);
     tempConfig.set("scr.color", 0);
-    QString disasm = Core()->disassembleSingleInstruction(Core()->getOffset());
+    QString disasm = rizin->disassembleSingleInstruction(rizin->getOffset());
     QString res = fromOwnedCharPtr(rz_core_clippy(core, disasm.toUtf8().constData()));
     text->setText(res);
 }
 
 void CutterSamplePluginWidget::on_buttonClicked()
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     auto fortune = fromOwned(rz_core_fortune_get_random(core));
     if (!fortune) {

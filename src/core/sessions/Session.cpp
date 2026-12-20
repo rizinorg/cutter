@@ -2,6 +2,7 @@
 
 #include "common/AsyncTask.h"
 #include "common/BasicInstructionHighlighter.h"
+#include "common/Configuration.h"
 #include "common/RizinTask.h"
 
 #include <QCoreApplication>
@@ -22,31 +23,34 @@
 #include <sdb.h>
 #include <utility>
 
-// Session() is the legacy accessor macro from Cutter.h, it would expand the constructor name below
-// will be removed once Session() macro is removed
-#undef Session
-
-static Session *currentSession = nullptr;
-
-Session *Session::instance()
-{
-    if (!currentSession) {
-        currentSession = new Session();
-    }
-    return currentSession;
-}
-
-RizinWrapper *Session::getWrapper() const
+const RizinWrapper *Session::getWrapper() const
 {
     return wrapper;
 }
 
-RzCoreLocked Session::core()
+/**
+ * @brief Points rz-ghidra to the sleigh files shipped with packaged builds
+ */
+static void setBundledSleighHome(RizinLocked &rizin)
 {
-    return RzCoreLocked(this);
+#if defined(APPIMAGE)                                                                              \
+        || (defined(CUTTER_ENABLE_PACKAGING) && (defined(Q_OS_MACOS) || defined(Q_OS_WIN)))
+    // AppImage: appdir/bin, macOS: Contents/MacOS, Windows: install dir
+    QDir sleighHome(QCoreApplication::applicationDirPath());
+#    if defined(APPIMAGE) || defined(Q_OS_MACOS)
+    sleighHome.cdUp();
+#    endif
+#    ifdef Q_OS_MACOS
+    sleighHome.cd("Resources");
+#    endif
+    sleighHome.cd("lib/rizin/plugins/rz_ghidra_sleigh");
+    rizin->setConfig("ghidra.sleighhome", sleighHome.absolutePath());
+#else
+    Q_UNUSED(rizin)
+#endif
 }
 
-Session::Session(QObject *parent)
+Session::Session(bool loadRizinPlugins, QObject *parent)
     : QObject(parent)
 #if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)
       ,
@@ -54,10 +58,15 @@ Session::Session(QObject *parent)
 #endif
 {
     wrapper = new RizinWrapper(this);
+    wrapper->setSignalPoster([this](std::function<void()> emitSignal) {
+        // a background thread doesn't hold the lock, nothing to wait for
+        if (lockOwner.load() != QThread::currentThread()) {
+            emitSignal();
+            return;
+        }
+        pendingSignals.push_back(std::move(emitSignal));
+    });
     debugController = new DebugController(this);
-
-    // Legacy relay for external plugins, see Session::flagsChanged
-    QObject::connect(wrapper, &RizinWrapper::flagsChanged, this, &Session::flagsChanged);
 
     // Initialize graph node highlighter
     bbHighlighter = std::make_unique<BasicBlockHighlighter>();
@@ -86,6 +95,31 @@ Session::Session(QObject *parent)
                     }
                 });
             });
+
+    {
+        auto rizin = lock();
+        rizin->initialize(loadRizinPlugins);
+        rizin->setSettings();
+        setBundledSleighHome(rizin);
+    }
+    // the saved configuration first, so the user's cutterrc can override it
+    Config()->applySessionSettings(this);
+    loadCutterRC();
+
+    QObject::connect(Config(), &Configuration::colorThemeChanged, this,
+                     [this]() { Config()->applyColorTheme(this); });
+    QObject::connect(Config(), &Configuration::rizinConfigChanged, this,
+                     [this](const QString &key, const QVariant &value) {
+                         auto rizin = lock();
+                         rizin->setConfig(key, value);
+                     });
+    QObject::connect(Config(), &Configuration::rizinSettingsReset, this, [this]() {
+        {
+            auto rizin = lock();
+            rizin->setSettings();
+        }
+        Config()->applySessionSettings(this);
+    });
 }
 
 Session::~Session()
@@ -310,15 +344,15 @@ void RizinLocked::unlock()
     assert(session->lockDepth > 0);
     session->lockDepth--;
     if (session->lockDepth == 0) {
-        pendingSignals = std::exchange(session->wrapper->pendingSignals, {});
-        session->wrapper->lockOwner = nullptr;
+        pendingSignals = std::exchange(session->pendingSignals, {});
+        session->lockOwner = nullptr;
         // put the core to sleep so that background RzCoreTasks can run while nobody holds the lock
         session->coreBed = session->wrapper->handleSleepBegin();
     }
     locked = false;
     session->mutex.unlock();
 
-    // emit the signals posted while the lock was held, slots are free to lock again
+    // emit the signals posted while the lock was held
     for (const auto &emitSignal : pendingSignals) {
         emitSignal();
     }
@@ -339,18 +373,18 @@ void RizinLocked::lock()
             session->wrapper->handleSleepEnd(session->coreBed);
             session->coreBed = nullptr;
         }
-        session->wrapper->lockOwner = QThread::currentThread();
+        session->lockOwner = QThread::currentThread();
     }
 }
 
 RzCore *RizinLocked::core()
 {
-    assert(locked && "Cannot access RzCore after unlock(), must lock() before");
+    assert(locked && "Cannot access RzCore through a moved-from RizinLocked");
     return session->wrapper->core;
 }
 
 RizinWrapper *RizinLocked::operator->() &
 {
-    assert(locked && "Cannot access RizinWrapper after unlock(), must lock() before");
+    assert(locked && "Cannot access RizinWrapper through a moved-from RizinLocked");
     return session->wrapper;
 }

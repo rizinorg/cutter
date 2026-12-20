@@ -4,7 +4,10 @@
 #include "core/MainWindow.h"
 #include "ui_BacktraceWidget.h"
 
-BacktraceModel::BacktraceModel(QObject *parent) : QAbstractListModel(parent) {}
+BacktraceModel::BacktraceModel(Session *session, QObject *parent)
+    : QAbstractListModel(parent), session(session)
+{
+}
 
 int BacktraceModel::rowCount(const QModelIndex & /*parent*/) const
 {
@@ -54,9 +57,9 @@ QVariant BacktraceModel::headerData(int section, Qt::Orientation orientation, in
     case Column::Function:
         return tr("Function");
     case Column::PC:
-        return Core()->getRegisterName("PC");
+        return LOCK(session, { return rizin->getRegisterName("PC"); });
     case Column::SP:
-        return Core()->getRegisterName("SP");
+        return LOCK(session, { return rizin->getRegisterName("SP"); });
     case Column::FrameSize:
         return tr("Frame Size");
     case Column::Description:
@@ -73,10 +76,10 @@ void BacktraceModel::setBacktraces(const QList<BacktraceDescription> &backtraces
     endResetModel();
 }
 
-BacktraceWidget::BacktraceWidget(MainWindow *main)
-    : CutterDockWidget(main),
+BacktraceWidget::BacktraceWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::BacktraceWidget),
-      backtraceModel(new BacktraceModel(this)),
+      backtraceModel(new BacktraceModel(session, this)),
       backtraceView(new QTreeView(this))
 {
     ui->setupUi(this);
@@ -90,8 +93,8 @@ BacktraceWidget::BacktraceWidget(MainWindow *main)
 
     refreshDeferrer = createRefreshDeferrer([this]() { updateContents(); });
 
-    Session()->connect(&Session::refreshAll, this, &BacktraceWidget::updateContents);
-    Session()->connect(&RizinWrapper::registersChanged, this, &BacktraceWidget::updateContents);
+    session->connect(&Session::refreshAll, this, &BacktraceWidget::updateContents);
+    session->connect(&RizinWrapper::registersChanged, this, &BacktraceWidget::updateContents);
     connect(Config(), &Configuration::fontsUpdated, this, &BacktraceWidget::fontsUpdatedSlot);
 
     connect(Config(), &Configuration::functionsOptionsChanged, this,
@@ -102,11 +105,11 @@ BacktraceWidget::~BacktraceWidget() {}
 
 void BacktraceWidget::updateContents()
 {
-    if (!refreshDeferrer->attemptRefresh(nullptr) || Session()->debug()->isDebugTaskInProgress()) {
+    if (!refreshDeferrer->attemptRefresh(nullptr) || session->debug()->isDebugTaskInProgress()) {
         return;
     }
 
-    const auto &backtraces = Core()->getAllBacktraces();
+    const auto &backtraces = LOCK(session, { return rizin->getAllBacktraces(); });
     backtraceModel->setBacktraces(backtraces);
     qhelpers::adjustColumns(backtraceView, 1, 3, 0);
     adjustFunctionNameCol();

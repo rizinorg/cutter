@@ -1,10 +1,10 @@
 #ifndef CONFIGURATION_H
 #define CONFIGURATION_H
 
+#include "core/sessions/Session.h"
+
 #include <QFont>
 #include <QSettings>
-
-#include <core/Cutter.h>
 
 #define Config() (Configuration::instance())
 #define ConfigColor(x) Config()->getColor(x)
@@ -67,8 +67,10 @@ private:
     void loadDarkStylesheet();
     void loadMidnightStylesheet();
 
-    // Asm Options
-    void applySavedAsmOptions();
+    /**
+     * @brief Sets Cutter's colors from the given color theme
+     */
+    void loadCutterColors(const QString &theme);
 
 public:
     static const QList<CutterInterfaceTheme> &cutterInterfaceThemesList();
@@ -78,7 +80,20 @@ public:
     // Functions
     static Configuration *instance();
 
-    void loadInitial();
+    /**
+     * @brief Applies the app-wide settings: interface theme, Cutter colors and syntax highlighting
+     *
+     * Cutter's colors are read from rizin palette, so call applySessionSettings() first.
+     */
+    void applyAppSettings();
+    /**
+     * @brief Applies the rizin settings to a session: color theme and asm options
+     */
+    void applySessionSettings(Session *session);
+    /**
+     * @brief Applies the saved color theme to @p session
+     */
+    void applyColorTheme(Session *session) const;
 
     void resetAll();
 
@@ -169,14 +184,6 @@ public:
      */
     void setColor(const QString &name, const QColor &color);
     const QColor getColor(const QString &name) const;
-
-    /**
-     * @brief Get the value of a config var either from Rizin or settings, depending on the key.
-     */
-    QVariant getConfigVar(const QString &key);
-    bool getConfigBool(const QString &key);
-    int getConfigInt(const QString &key);
-    QString getConfigString(const QString &key);
 
     /**
      * @brief Set the value of a config var either to Rizin or settings, depending on the key.
@@ -422,6 +429,19 @@ signals:
     void itemCountOptionsChanged();
     void quickFilterOptionsChanged();
     void functionsOptionsChanged();
+    /**
+     * @brief The color theme changed, sessions should apply it with applyColorTheme()
+     */
+    void colorThemeChanged();
+    /**
+     * @brief A rizin config variable changed, sessions should set it on their core
+     */
+    void rizinConfigChanged(const QString &key, const QVariant &value);
+    /**
+     * @brief The settings were reset, sessions should apply Cutter's rizin defaults and
+     * call applySessionSettings()
+     */
+    void rizinSettingsReset();
     void functionsWidgetLayoutChanged(const QString &layout);
     void consoleWrapChanged(bool enabled);
     void navBarLegendChanged(bool enabled);

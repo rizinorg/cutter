@@ -1,7 +1,7 @@
 #ifndef RZTASK_H
 #define RZTASK_H
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <memory>
 
@@ -44,8 +44,6 @@ private:
 
 public:
     RizinCmdTask(Session *session, const QString &cmd, bool transient = true);
-    CUTTER_DEPRECATED("Only for external plugins, pass the session explicitly")
-    explicit RizinCmdTask(const QString &cmd, bool transient = true);
 
     QString getResult();
     CutterJson getResultJson();
@@ -64,8 +62,6 @@ private:
 
 public:
     RizinFunctionTask(Session *session, std::function<void *(RzCore *)> fcn, bool transient = true);
-    CUTTER_DEPRECATED("Only for external plugins, pass the session explicitly")
-    explicit RizinFunctionTask(std::function<void *(RzCore *)> fcn, bool transient = true);
 
     void *getResult() { return res; }
 };

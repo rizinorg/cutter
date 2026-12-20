@@ -6,6 +6,7 @@
 #include <QCompleter>
 #include <QLineEdit>
 
+class Session;
 class MainWindow;
 class QStandardItemModel;
 
@@ -34,7 +35,7 @@ class Omnibar : public QLineEdit
 {
     Q_OBJECT
 public:
-    explicit Omnibar(MainWindow *main, QWidget *parent = nullptr);
+    explicit Omnibar(Session *session, MainWindow *main, QWidget *parent = nullptr);
 
     void refresh();
 
@@ -67,6 +68,7 @@ private:
     void handleShowAll(int currentRow);
 
     MainWindow *main;
+    Session *session;
     QStringList flags;
 
     QStringList filteredFlags;

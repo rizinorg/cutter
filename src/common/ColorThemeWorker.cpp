@@ -55,8 +55,17 @@ ColorThemeWorker::ColorThemeWorker(QObject *parent) : QObject(parent)
     if (!QDir(customRzThemesLocationPath).exists()) {
         QDir().mkpath(customRzThemesLocationPath);
     }
+}
 
-    auto rizin = Session()->lock();
+void ColorThemeWorker::setSession(Session *newSession)
+{
+    if (session || !newSession) {
+        return;
+    }
+    session = newSession;
+    connect(session, &QObject::destroyed, this, [this]() { session = nullptr; });
+
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     const char *themeDir = rz_path_system(core->sys_path, RZ_THEMES);
     const QDir currDir { themeDir };
@@ -129,7 +138,7 @@ bool ColorThemeWorker::isCustomTheme(const QString &themeName) const
 
 bool ColorThemeWorker::isThemeExist(const QString &name) const
 {
-    const QStringList themes = Core()->getColorThemes();
+    const QStringList themes = LOCK(session, { return rizin->getColorThemes(); });
     return themes.contains(name);
 }
 
@@ -139,13 +148,13 @@ ColorThemeWorker::Theme ColorThemeWorker::getTheme(const QString &themeName) con
     const QString curr = Config()->getColorTheme();
 
     if (themeName != curr) {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         rz_core_theme_load(core, themeName.toUtf8().constData());
-        theme = Core()->getTheme();
+        theme = rizin->getTheme();
         rz_core_theme_load(core, curr.toUtf8().constData());
     } else {
-        theme = Core()->getTheme();
+        theme = LOCK(session, { return rizin->getTheme(); });
     }
 
     ColorFlags colorFlags = ColorFlags::DarkFlag;
@@ -268,7 +277,9 @@ bool ColorThemeWorker::isFileTheme(const QString &filePath, bool *ok) const
 
     const QString colors = "black|red|white|green|magenta|yellow|cyan|blue|gray|none";
     const QString options =
-            (Core()->getThemeKeys() << cutterSpecificOptions).join('|').replace(".", "\\.");
+            (LOCK(session, { return rizin->getThemeKeys(); }) << cutterSpecificOptions)
+                    .join('|')
+                    .replace(".", "\\.");
 
     const QString pattern =
             QString("((ec\\s+(%1)\\s+(((rgb:|#)[0-9a-fA-F]{3,8})|(%2))))\\s*").arg(options, colors);
@@ -289,7 +300,7 @@ bool ColorThemeWorker::isFileTheme(const QString &filePath, bool *ok) const
 
 QStringList ColorThemeWorker::customThemes() const
 {
-    const QStringList themes = Core()->getColorThemes();
+    const QStringList themes = LOCK(session, { return rizin->getColorThemes(); });
     QStringList ret;
     for (const auto &theme : themes) {
         if (isCustomTheme(theme)) {
@@ -302,7 +313,7 @@ QStringList ColorThemeWorker::customThemes() const
 const QStringList &ColorThemeWorker::getRizinSpecificOptions()
 {
     if (rizinSpecificOptions.isEmpty()) {
-        rizinSpecificOptions << Core()->getThemeKeys();
+        rizinSpecificOptions << LOCK(session, { return rizin->getThemeKeys(); });
     }
     return rizinSpecificOptions;
 }

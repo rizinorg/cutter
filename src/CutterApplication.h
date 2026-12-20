@@ -24,7 +24,7 @@ struct CutterCommandLineOptions
 /**
  * @brief Main application class for Cutter
  */
-class CutterApplication : public QApplication
+class CUTTER_EXPORT CutterApplication : public QApplication
 {
     Q_OBJECT
 
@@ -37,6 +37,10 @@ public:
     void launchNewInstance(const QStringList &args = {});
 
     InitialOptions getInitialOptions() const { return clOptions.fileOpenOptions; }
+    /**
+     * @brief Whether new sessions should load rizin plugins (false with --no-rizin-plugins)
+     */
+    bool rizinPluginsEnabled() const { return clOptions.enableRizinPlugins; }
     void setInitialOptions(const InitialOptions &options) { clOptions.fileOpenOptions = options; }
     QStringList getArgs() const;
 
@@ -73,7 +77,7 @@ private:
 
 private:
     bool fileAlreadyDropped;
-    MainWindow *mainWindow;
+    MainWindow *mainWindow = nullptr;
     CutterCommandLineOptions clOptions;
 
     QList<Decompiler *> decompilers;

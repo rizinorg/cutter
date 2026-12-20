@@ -1,12 +1,13 @@
 #include "EditInstructionDialog.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_EditInstructionDialog.h"
 
 #include <QCheckBox>
 
-EditInstructionDialog::EditInstructionDialog(InstructionEditMode editMode, QWidget *parent)
-    : QDialog(parent), ui(new Ui::EditInstructionDialog), editMode(editMode)
+EditInstructionDialog::EditInstructionDialog(Session *session, InstructionEditMode editMode,
+                                             QWidget *parent)
+    : QDialog(parent), ui(new Ui::EditInstructionDialog), editMode(editMode), session(session)
 {
     ui->setupUi(this);
     ui->lineEdit->setMinimumWidth(400);
@@ -66,9 +67,9 @@ void EditInstructionDialog::updatePreview(const QString &input)
         return;
     } else if (editMode == EDIT_BYTES) {
         const QByteArray data = RizinWrapper::hexStringToBytes(input);
-        result = Core()->disassemble(data).replace('\n', "; ");
+        result = LOCK(session, { return rizin->disassemble(data); }).replace('\n', "; ");
     } else if (editMode == EDIT_TEXT) {
-        const QByteArray data = Core()->assemble(input);
+        const QByteArray data = LOCK(session, { return rizin->assemble(input); });
         result = RizinWrapper::bytesToHexString(data).trimmed();
     }
 

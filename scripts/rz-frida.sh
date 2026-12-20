@@ -30,7 +30,7 @@ ver_newer() {
 cd "$SCRIPTPATH/.."
 
 if [[ ! -f rz-frida/meson.build ]]; then
-	git clone https://github.com/rizinorg/rz-frida.git --depth 1 --branch "dev" rz-frida
+	git clone https://github.com/PremadeS/rz-frida.git --depth 1 --branch "view-context" rz-frida
 fi
 
 cd rz-frida

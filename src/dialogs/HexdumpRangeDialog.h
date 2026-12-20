@@ -7,6 +7,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class HexdumpRangeDialog;
 }
@@ -16,7 +18,8 @@ class HexdumpRangeDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit HexdumpRangeDialog(QWidget *parent = nullptr, bool allowEmpty = false);
+    explicit HexdumpRangeDialog(Session *session, QWidget *parent = nullptr,
+                                bool allowEmpty = false);
     ~HexdumpRangeDialog();
     bool empty() const;
     RVA getStartAddress() const;
@@ -41,6 +44,9 @@ private:
 
 private slots:
     void onRadioButtonClicked(bool checked);
+
+private:
+    Session *session;
 };
 
 #endif // HEXDUMPRANGEDIALOG_H

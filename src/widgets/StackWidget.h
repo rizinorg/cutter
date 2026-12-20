@@ -40,7 +40,7 @@ public:
     };
     enum Role : ut16 { StackDescriptionRole = Qt::UserRole };
 
-    StackModel(QObject *parent = nullptr);
+    StackModel(Session *session, QObject *parent = nullptr);
 
     void reload();
 
@@ -56,6 +56,8 @@ public:
 
 private:
     QVector<Item> values;
+
+    Session *session;
 };
 Q_DECLARE_METATYPE(StackModel::Item)
 
@@ -67,7 +69,7 @@ class StackWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit StackWidget(MainWindow *main);
+    explicit StackWidget(Session *session, MainWindow *main);
     ~StackWidget();
 
 private slots:
@@ -82,7 +84,7 @@ private slots:
 private:
     std::unique_ptr<Ui::StackWidget> ui;
     QTableView *viewStack = new QTableView(this);
-    StackModel *modelStack = new StackModel(this);
+    StackModel *modelStack = new StackModel(session, this);
     QAction *editAction;
     QAction menuText;
     RefreshDeferrer *refreshDeferrer;

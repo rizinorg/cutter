@@ -118,12 +118,12 @@ bool FlirtProxyModel::lessThan(const QModelIndex &left, const QModelIndex &right
     return leftEntry.binName < rightEntry.binName;
 }
 
-FlirtWidget::FlirtWidget(MainWindow *main)
-    : CutterDockWidget(main),
+FlirtWidget::FlirtWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::FlirtWidget),
       model(new FlirtModel(this)),
       proxyModel(new FlirtProxyModel(model, this)),
-      blockMenu(new FlirtContextMenu(this, mainWindow))
+      blockMenu(new FlirtContextMenu(session, this, mainWindow))
 {
     ui->setupUi(this);
 
@@ -138,7 +138,7 @@ FlirtWidget::FlirtWidget(MainWindow *main)
 
     this->connect(ui->flirtTreeView->selectionModel(), &QItemSelectionModel::currentChanged, this,
                   &FlirtWidget::onSelectedItemChanged);
-    Session()->connect(&Session::refreshAll, this, &FlirtWidget::refreshFlirt);
+    session->connect(&Session::refreshAll, this, &FlirtWidget::refreshFlirt);
 
     this->addActions(this->blockMenu->actions());
 }
@@ -148,7 +148,7 @@ FlirtWidget::~FlirtWidget() {}
 void FlirtWidget::refreshFlirt()
 {
     model->beginResetModel();
-    model->sigdb = Core()->getSignaturesDB();
+    model->sigdb = LOCK(session, { return rizin->getSignaturesDB(); });
     model->endResetModel();
 
     ui->flirtTreeView->resizeColumnToContents(0);

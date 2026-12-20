@@ -7,6 +7,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class GlobalVariableDialog;
 }
@@ -19,7 +21,7 @@ class GlobalVariableDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit GlobalVariableDialog(RVA offset, QWidget *parent = nullptr);
+    explicit GlobalVariableDialog(Session *session, RVA offset, QWidget *parent = nullptr);
     ~GlobalVariableDialog();
 
 private slots:
@@ -32,6 +34,9 @@ private:
     QString globalVariableName;
     RVA globalVariableOffset;
     QString typ;
+
+private:
+    Session *session;
 };
 
 #endif // GLOBALVARIABLEDIALOG_H

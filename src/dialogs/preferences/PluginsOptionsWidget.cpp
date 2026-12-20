@@ -11,7 +11,8 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-PluginsOptionsWidget::PluginsOptionsWidget(PreferencesDialog *dialog) : QDialog(dialog)
+PluginsOptionsWidget::PluginsOptionsWidget(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog)
 {
     auto layout = new QVBoxLayout(this);
     setLayout(layout);
@@ -43,8 +44,8 @@ PluginsOptionsWidget::PluginsOptionsWidget(PreferencesDialog *dialog) : QDialog(
     auto rzPluginsButton = new QPushButton(this);
     layout->addWidget(rzPluginsButton);
     rzPluginsButton->setText(tr("Show Rizin plugin information"));
-    connect(rzPluginsButton, &QPushButton::clicked, this, [this]() {
-        RizinPluginsDialog dialog(this);
+    connect(rzPluginsButton, &QPushButton::clicked, this, [this, session]() {
+        RizinPluginsDialog dialog(session, this);
         dialog.exec();
     });
 }

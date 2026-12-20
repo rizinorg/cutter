@@ -7,6 +7,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class FlagDialog;
 }
@@ -19,7 +21,8 @@ class FlagDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit FlagDialog(RVA offset, QWidget *parent = nullptr, QString flagNameHint = {});
+    explicit FlagDialog(Session *session, RVA offset, QWidget *parent = nullptr,
+                        QString flagNameHint = {});
     ~FlagDialog();
 
 private slots:
@@ -32,6 +35,9 @@ private:
     QString flagName;
     RVA flagOffset;
     RVA flagSize = 1;
+
+private:
+    Session *session;
 };
 
 #endif // FLAGDIALOG_H

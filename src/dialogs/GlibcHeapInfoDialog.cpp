@@ -1,12 +1,17 @@
 #include "GlibcHeapInfoDialog.h"
 
-#include "Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_GlibcHeapInfoDialog.h"
 
 #include <utility>
 
-GlibcHeapInfoDialog::GlibcHeapInfoDialog(RVA offset, QString status, QWidget *parent)
-    : QDialog(parent), ui(new Ui::GlibcHeapInfoDialog), offset(offset), status(std::move(status))
+GlibcHeapInfoDialog::GlibcHeapInfoDialog(Session *session, RVA offset, QString status,
+                                         QWidget *parent)
+    : QDialog(parent),
+      ui(new Ui::GlibcHeapInfoDialog),
+      offset(offset),
+      status(std::move(status)),
+      session(session)
 {
     ui->setupUi(this);
 
@@ -27,7 +32,7 @@ GlibcHeapInfoDialog::~GlibcHeapInfoDialog() {}
 void GlibcHeapInfoDialog::updateFields()
 {
     // get data about the heap chunk from the API
-    RzHeapChunkSimple *chunk = Core()->getHeapChunk(offset);
+    RzHeapChunkSimple *chunk = LOCK(session, { return rizin->getHeapChunk(offset); });
     if (!chunk) {
         return;
     }
@@ -73,11 +78,11 @@ void GlibcHeapInfoDialog::saveChunkInfo()
     case QMessageBox::Save:
         // Save was clicked
         RzHeapChunkSimple chunkSimple;
-        chunkSimple.size = Core()->math(ui->sizeEdit->text());
-        chunkSimple.fd = Core()->math(ui->fdEdit->text());
-        chunkSimple.bk = Core()->math(ui->bkEdit->text());
-        chunkSimple.fd_nextsize = Core()->math(ui->fdnsEdit->text());
-        chunkSimple.bk_nextsize = Core()->math(ui->bknsEdit->text());
+        chunkSimple.size = LOCK(session, { return rizin->math(ui->sizeEdit->text()); });
+        chunkSimple.fd = LOCK(session, { return rizin->math(ui->fdEdit->text()); });
+        chunkSimple.bk = LOCK(session, { return rizin->math(ui->bkEdit->text()); });
+        chunkSimple.fd_nextsize = LOCK(session, { return rizin->math(ui->fdnsEdit->text()); });
+        chunkSimple.bk_nextsize = LOCK(session, { return rizin->math(ui->bknsEdit->text()); });
         chunkSimple.addr = offset;
         if (ui->rbIM->isChecked()) {
             chunkSimple.is_mmapped = true;
@@ -94,7 +99,7 @@ void GlibcHeapInfoDialog::saveChunkInfo()
         } else {
             chunkSimple.prev_inuse = false;
         }
-        if (Core()->writeHeapChunk(&chunkSimple)) {
+        if (LOCK(session, { return rizin->writeHeapChunk(&chunkSimple); })) {
             updateFields();
             QMessageBox::information(this, tr("Chunk saved"),
                                      tr("Chunk header successfully overwritten"));

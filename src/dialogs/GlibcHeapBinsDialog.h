@@ -7,6 +7,8 @@
 #include <HeapBinsGraphView.h>
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class GlibcHeapBinsDialog;
 }
@@ -15,7 +17,7 @@ class BinsModel : public QAbstractTableModel
 {
     Q_OBJECT
 public:
-    explicit BinsModel(RVA arena_addr, QObject *parent = nullptr);
+    explicit BinsModel(Session *session, RVA arena_addr, QObject *parent = nullptr);
     enum Column : ut8 {
         TypeColumn = 0,
         BinNumColumn,
@@ -37,6 +39,8 @@ public:
     QVector<RzHeapBin *> values;
 
 private:
+private:
+    Session *session;
 };
 
 /**
@@ -47,7 +51,7 @@ class GlibcHeapBinsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit GlibcHeapBinsDialog(RVA i, MainWindow *main, QWidget *parent);
+    explicit GlibcHeapBinsDialog(Session *session, RVA i, MainWindow *main, QWidget *parent);
     ~GlibcHeapBinsDialog();
     void onCurrentChanged(const QModelIndex &current, const QModelIndex &prev);
     void setChainInfo(int index);
@@ -61,6 +65,9 @@ private:
     BinsModel *binsModel {};
     HeapBinsGraphView *graphView;
     MainWindow *main;
+
+private:
+    Session *session;
 };
 
 #endif // GLIBCHEAPBINSDIALOG_H

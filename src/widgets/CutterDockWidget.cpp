@@ -7,9 +7,8 @@
 #include <QEvent>
 #include <QShortcut>
 
-CutterDockWidget::CutterDockWidget(MainWindow *parent, QAction *) : CutterDockWidget(parent) {}
-
-CutterDockWidget::CutterDockWidget(MainWindow *parent) : QDockWidget(parent), mainWindow(parent)
+CutterDockWidget::CutterDockWidget(Session *session, MainWindow *parent)
+    : QDockWidget(parent), mainWindow(parent), session(session)
 {
     // Install event filter to catch redraw widgets when needed
     installEventFilter(this);

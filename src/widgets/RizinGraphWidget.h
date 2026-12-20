@@ -37,7 +37,7 @@ class GenericRizinGraphView : public SimpleTextGraphView
 {
     Q_OBJECT
 public:
-    GenericRizinGraphView(RizinGraphWidget *parent, MainWindow *main);
+    GenericRizinGraphView(Session *session, RizinGraphWidget *parent, MainWindow *main);
     void setGraphCommand(QString cmd);
     void refreshView() override;
 
@@ -58,7 +58,7 @@ class RizinGraphWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit RizinGraphWidget(MainWindow *main);
+    explicit RizinGraphWidget(Session *session, MainWindow *main);
     ~RizinGraphWidget();
 
 private:

@@ -1,7 +1,7 @@
 #include "CutterGraphView.h"
 
 #include "common/Configuration.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "dialogs/MultitypeFileSaveDialog.h"
 #include "shortcuts/ShortcutManager.h"
 
@@ -20,13 +20,14 @@ const uint64_t bitmapExportWarningSize = 32 * 1024 * 1024;
 #    define GRAPH_GRID_DEBUG_MODES false
 #endif
 
-CutterGraphView::CutterGraphView(QWidget *parent)
+CutterGraphView::CutterGraphView(Session *session, QWidget *parent)
     : GraphView(parent),
+      session(session),
       mFontMetrics(nullptr),
       actionExportGraph(tr("Export Graph"), this),
       graphLayout(GraphView::Layout::GridMedium)
 {
-    Session()->connect(&Session::graphOptionsChanged, this, &CutterGraphView::refreshView);
+    session->connect(&Session::graphOptionsChanged, this, &CutterGraphView::refreshView);
     connect(Config(), &Configuration::colorsUpdated, this, &CutterGraphView::colorsUpdatedSlot);
     connect(Config(), &Configuration::fontsUpdated, this, &CutterGraphView::fontsUpdatedSlot);
 
@@ -342,25 +343,32 @@ void CutterGraphView::exportGraph(const QString &filePath, GraphExportType expor
         break;
 
     case GraphExportType::GVJson:
-        Core()->writeGraphvizGraphToFile(filePath, "json", graphType, address);
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "json", graphType, address); });
         break;
     case GraphExportType::GVGif:
-        Core()->writeGraphvizGraphToFile(filePath, "gif", graphType, address);
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "gif", graphType, address); });
         break;
     case GraphExportType::GVPng:
-        Core()->writeGraphvizGraphToFile(filePath, "png", graphType, address);
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "png", graphType, address); });
         break;
     case GraphExportType::GVJpeg:
-        Core()->writeGraphvizGraphToFile(filePath, "jpg", graphType, address);
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "jpg", graphType, address); });
         break;
     case GraphExportType::GVPostScript:
-        Core()->writeGraphvizGraphToFile(filePath, "ps", graphType, address);
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "ps", graphType, address); });
         break;
     case GraphExportType::GVSvg:
-        Core()->writeGraphvizGraphToFile(filePath, "svg", graphType, address);
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "svg", graphType, address); });
         break;
     case GraphExportType::GVPdf:
-        Core()->writeGraphvizGraphToFile(filePath, "pdf", graphType, address);
+        LOCK(session,
+             { return rizin->writeGraphvizGraphToFile(filePath, "pdf", graphType, address); });
         break;
     }
 }
@@ -368,7 +376,7 @@ void CutterGraphView::exportGraph(const QString &filePath, GraphExportType expor
 void CutterGraphView::exportRzTextGraph(const QString &filePath, RzCoreGraphType type,
                                         RzCoreGraphFormat format, RVA address)
 {
-    char *string = Core()->getTextualGraphAt(type, format, address);
+    char *string = LOCK(session, { return rizin->getTextualGraphAt(type, format, address); });
     if (!string) {
         return;
     }

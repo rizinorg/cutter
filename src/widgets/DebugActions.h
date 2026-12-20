@@ -5,6 +5,7 @@
 
 #include <QAction>
 
+class Session;
 class MainWindow;
 class QToolBar;
 class QToolButton;
@@ -14,7 +15,7 @@ class DebugActions : public QObject
     Q_OBJECT
 
 public:
-    explicit DebugActions(QToolBar *toolBar, MainWindow *main);
+    explicit DebugActions(Session *session, QToolBar *toolBar, MainWindow *main);
 
     void addToToolBar(QToolBar *toolBar);
 
@@ -64,6 +65,7 @@ private:
     QToolButton *continueUntilButton;
     RemoteDebugDialog *remoteDialog = nullptr;
     MainWindow *main;
+    Session *session;
     bool acceptedDebugWarning = false;
 
     // TODO: Remove once debug is stable

@@ -19,11 +19,12 @@
 #include <QStringList>
 #include <QTreeWidget>
 
-Dashboard::Dashboard(MainWindow *main) : CutterDockWidget(main), ui(new Ui::Dashboard)
+Dashboard::Dashboard(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main), ui(new Ui::Dashboard)
 {
     ui->setupUi(this);
 
-    Session()->connect(&Session::refreshAll, this, &Dashboard::updateContents);
+    session->connect(&Session::refreshAll, this, &Dashboard::updateContents);
 
     connect(ui->certificateButton, &QPushButton::clicked, this,
             &Dashboard::onCertificateButtonClicked);
@@ -35,7 +36,7 @@ Dashboard::~Dashboard() {}
 
 void Dashboard::updateContents()
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     const int fd = rz_io_fd_get_current(core->io);
     const RzIODesc *desc = rz_io_desc_get(core->io, fd);
@@ -155,10 +156,10 @@ void Dashboard::updateContents()
     }
 
     // Check if signature info and version info available
-    if (!Core()->getSignatureInfo().size()) {
+    if (!rizin->getSignatureInfo().size()) {
         ui->certificateButton->setEnabled(false);
     }
-    ui->versioninfoButton->setEnabled(Core()->existsFileInfo());
+    ui->versioninfoButton->setEnabled(rizin->existsFileInfo());
 }
 
 void Dashboard::onCertificateButtonClicked()
@@ -166,8 +167,8 @@ void Dashboard::onCertificateButtonClicked()
     QDialog dialog(this);
     auto view = new QTreeWidget(&dialog);
     view->setHeaderLabels({ tr("Key"), tr("Value") });
-    view->addTopLevelItem(Cutter::jsonTreeWidgetItem(QString("<%1>").arg(tr("root")),
-                                                     Core()->getSignatureInfo()));
+    view->addTopLevelItem(Cutter::jsonTreeWidgetItem(
+            QString("<%1>").arg(tr("root")), LOCK(session, { return rizin->getSignatureInfo(); })));
     CutterTreeView::applyCutterStyle(view);
     view->expandAll();
     view->resize(900, 600);
@@ -189,7 +190,7 @@ void Dashboard::onVersioninfoButtonClicked()
     static QDialog *infoDialog = nullptr;
 
     if (!infoDialog) {
-        infoDialog = new VersionInfoDialog(this);
+        infoDialog = new VersionInfoDialog(session, this);
     }
 
     if (!infoDialog->isVisible()) {

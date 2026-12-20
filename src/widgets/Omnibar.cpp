@@ -36,8 +36,8 @@ QString OmnibarCompleter::pathFromIndex(const QModelIndex &index) const
     return QCompleter::pathFromIndex(index);
 }
 
-Omnibar::Omnibar(MainWindow *main, QWidget *parent)
-    : QLineEdit(parent), main(main), completerModel(new QStandardItemModel(this))
+Omnibar::Omnibar(Session *session, MainWindow *main, QWidget *parent)
+    : QLineEdit(parent), main(main), session(session), completerModel(new QStandardItemModel(this))
 {
     // QLineEdit basic features
     this->setMinimumHeight(16);
@@ -69,9 +69,9 @@ Omnibar::Omnibar(MainWindow *main, QWidget *parent)
     this->setCompleter(completer);
     this->installEventFilter(this);
 
-    Session()->connect(&RizinWrapper::flagsChanged, this, &Omnibar::refresh);
-    Session()->connect(&DebugController::codeRebased, this, &Omnibar::refresh);
-    Session()->connect(&Session::refreshAll, this, &Omnibar::refresh);
+    session->connect(&RizinWrapper::flagsChanged, this, &Omnibar::refresh);
+    session->connect(&DebugController::codeRebased, this, &Omnibar::refresh);
+    session->connect(&Session::refreshAll, this, &Omnibar::refresh);
 }
 
 bool Omnibar::eventFilter(QObject *obj, QEvent *event)
@@ -125,7 +125,7 @@ bool Omnibar::eventFilter(QObject *obj, QEvent *event)
 void Omnibar::refresh()
 {
     flags.clear();
-    const auto flags = Core()->getAllFlags();
+    const auto flags = LOCK(session, { return rizin->getAllFlags(); });
     for (const auto &f : flags) {
         this->flags.append(f.name);
     }
@@ -153,11 +153,11 @@ void Omnibar::goToEntry()
     const QString str = this->text();
     if (!str.isEmpty()) {
         if (auto memoryWidget = main->getLastMemoryWidget()) {
-            const RVA offset = Core()->math(str);
+            const RVA offset = LOCK(session, { return rizin->math(str); });
             memoryWidget->getSeekable()->seek(offset);
             memoryWidget->raiseMemoryWidget();
         } else {
-            Session()->seekAndShow(str);
+            session->seekAndShow(str);
         }
     }
 

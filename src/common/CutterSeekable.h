@@ -1,6 +1,8 @@
 #pragma once
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
+
+class Session;
 
 class MainWindow;
 
@@ -12,7 +14,7 @@ class CUTTER_EXPORT CutterSeekable : public QObject
     Q_OBJECT
 
 public:
-    explicit CutterSeekable(QObject *parent = nullptr);
+    explicit CutterSeekable(Session *session, QObject *parent = nullptr);
     ~CutterSeekable();
 
     /**
@@ -38,7 +40,7 @@ public:
     /**
      * @brief getOffset returns the seekable offset.
      * If the seekable is synchronized with Core, this function
-     * is similar to Core()->getOffset.
+     * is similar to the session's getOffset().
      * If it's not synchronized, it will return the seekable current seek.
      * @return the seekable current offset.
      */
@@ -73,6 +75,8 @@ private slots:
     void onCoreSeekChanged(RVA addr, RizinWrapper::SeekHistoryType type);
 
 private:
+    Session *session;
+
     /**
      * @brief widgetOffset widget seek location.
      */

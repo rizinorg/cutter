@@ -7,15 +7,15 @@
 #include <QPen>
 #include <QTreeWidget>
 
-EntrypointWidget::EntrypointWidget(MainWindow *main)
-    : CutterDockWidget(main), ui(new Ui::EntrypointWidget)
+EntrypointWidget::EntrypointWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main), ui(new Ui::EntrypointWidget)
 {
     ui->setupUi(this);
 
     setScrollMode();
 
-    Session()->connect(&DebugController::codeRebased, this, &EntrypointWidget::fillEntrypoint);
-    Session()->connect(&Session::refreshAll, this, &EntrypointWidget::fillEntrypoint);
+    session->connect(&DebugController::codeRebased, this, &EntrypointWidget::fillEntrypoint);
+    session->connect(&Session::refreshAll, this, &EntrypointWidget::fillEntrypoint);
     connect(ui->entrypointTreeWidget, &QTreeWidget::itemDoubleClicked, this,
             &EntrypointWidget::onEntrypointTreeWidgetItemDoubleClicked);
 }
@@ -25,7 +25,7 @@ EntrypointWidget::~EntrypointWidget() {}
 void EntrypointWidget::fillEntrypoint()
 {
     ui->entrypointTreeWidget->clear();
-    for (const EntrypointDescription &i : Core()->getAllEntrypoint()) {
+    for (const EntrypointDescription &i : LOCK(session, { return rizin->getAllEntrypoint(); })) {
         auto *item = new QTreeWidgetItem();
         item->setText(0, rzAddressString(i.vaddr));
         item->setText(1, i.type);
@@ -48,5 +48,5 @@ void EntrypointWidget::onEntrypointTreeWidgetItemDoubleClicked(QTreeWidgetItem *
     }
 
     const auto ep = item->data(0, Qt::UserRole).value<EntrypointDescription>();
-    Session()->seekAndShow(ep.vaddr);
+    session->seekAndShow(ep.vaddr);
 }

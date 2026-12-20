@@ -55,8 +55,11 @@ const QHash<QString, const char *> analysisBoundaries {
     { "analysis.bb", QT_TRANSLATE_NOOP("AnalysisOptionsWidget", "Basic Block") }
 };
 }
-AnalysisOptionsWidget::AnalysisOptionsWidget(PreferencesDialog *dialog)
-    : QDialog(dialog), ui(new Ui::AnalysisOptionsWidget), mainWindow(dialog->getMainWindow())
+AnalysisOptionsWidget::AnalysisOptionsWidget(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog),
+      ui(new Ui::AnalysisOptionsWidget),
+      mainWindow(dialog->getMainWindow()),
+      session(session)
 {
     ui->setupUi(this);
 
@@ -94,8 +97,8 @@ AnalysisOptionsWidget::AnalysisOptionsWidget(PreferencesDialog *dialog)
     connect(ui->preludeLineEdit, &QLineEdit::textChanged, this,
             &AnalysisOptionsWidget::updateAnalysisPrelude);
 
-    Session()->connect(&Session::analysisOptionsChanged, this,
-                       &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
+    session->connect(&Session::analysisOptionsChanged, this,
+                     &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
 
     updateAnalysisOptionsFromVars();
 }
@@ -111,15 +114,17 @@ void AnalysisOptionsWidget::checkboxEnabler(QCheckBox *checkBox, const QString &
 void AnalysisOptionsWidget::updateAnalysisOptionsFromVars()
 {
     for (const ConfigCheckbox &confCheckbox : std::as_const(checkboxes)) {
-        qhelpers::setCheckedWithoutSignals(confCheckbox.checkBox,
-                                           Core()->getConfigb(confCheckbox.config));
+        qhelpers::setCheckedWithoutSignals(confCheckbox.checkBox, LOCK(session, {
+                                               return rizin->getConfigb(confCheckbox.config);
+                                           }));
     }
 
     // Update the rest of analysis options that are not checkboxes
-    ui->analysisInComboBox->setCurrentIndex(
-            ui->analysisInComboBox->findData(Core()->getConfig("analysis.in")));
-    ui->ptrDepthSpinBox->setValue(Core()->getConfigi("analysis.ptrdepth"));
-    ui->preludeLineEdit->setText(Core()->getConfig("analysis.prelude"));
+    ui->analysisInComboBox->setCurrentIndex(ui->analysisInComboBox->findData(
+            LOCK(session, { return rizin->getConfig("analysis.in"); })));
+    ui->ptrDepthSpinBox->setValue(
+            LOCK(session, { return rizin->getConfigi("analysis.ptrdepth"); }));
+    ui->preludeLineEdit->setText(LOCK(session, { return rizin->getConfig("analysis.prelude"); }));
 }
 
 void AnalysisOptionsWidget::updateAnalysisIn(int index)
@@ -153,9 +158,9 @@ void AnalysisOptionsWidget::createAnalysisInOptionsList()
 
 void AnalysisOptionsWidget::analysisOptionsChanged() const
 {
-    Session()->disconnect(&Session::analysisOptionsChanged, this,
-                          &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
-    Session()->triggerAnalysisOptionsChanged();
-    Session()->connect(&Session::analysisOptionsChanged, this,
-                       &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
+    session->disconnect(&Session::analysisOptionsChanged, this,
+                        &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
+    session->triggerAnalysisOptionsChanged();
+    session->connect(&Session::analysisOptionsChanged, this,
+                     &AnalysisOptionsWidget::updateAnalysisOptionsFromVars);
 }

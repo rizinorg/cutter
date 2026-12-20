@@ -1,7 +1,7 @@
 #include "common/AnalysisTask.h"
 
-#include "core/Cutter.h"
 #include "core/MainWindow.h"
+#include "core/sessions/Session.h"
 #include "dialogs/InitialOptionsDialog.h"
 
 #include <QCheckBox>

@@ -7,7 +7,10 @@
 
 #include <QShortcut>
 
-ExportsModel::ExportsModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+ExportsModel::ExportsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int ExportsModel::rowCount(const QModelIndex &) const
 {
@@ -39,7 +42,7 @@ QVariant ExportsModel::data(const QModelIndex &index, int role) const
         case ExportsModel::NameColumn:
             return exp.name;
         case ExportsModel::CommentColumn:
-            return Core()->getCommentAt(exp.vaddr);
+            return LOCK(session, { return rizin->getCommentAt(exp.vaddr); });
         default:
             return QVariant();
         }
@@ -85,8 +88,8 @@ QString ExportsModel::name(const QModelIndex &index) const
     return exp.name;
 }
 
-ExportsProxyModel::ExportsProxyModel(ExportsModel *source_model, QObject *parent)
-    : AddressableFilterProxyModel(source_model, parent)
+ExportsProxyModel::ExportsProxyModel(Session *session, ExportsModel *source_model, QObject *parent)
+    : AddressableFilterProxyModel(source_model, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -127,7 +130,9 @@ bool ExportsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
         }
     // fallthrough
     case ExportsModel::CommentColumn:
-        return Core()->getCommentAt(leftExp.vaddr) < Core()->getCommentAt(rightExp.vaddr);
+        return LOCK(session, {
+            return rizin->getCommentAt(leftExp.vaddr) < rizin->getCommentAt(rightExp.vaddr);
+        });
     default:
         break;
     }
@@ -136,10 +141,10 @@ bool ExportsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return leftExp.vaddr < rightExp.vaddr;
 }
 
-ExportsWidget::ExportsWidget(MainWindow *main)
-    : ListDockWidget(main),
-      exportsModel(new ExportsModel(this)),
-      exportsProxyModel(new ExportsProxyModel(exportsModel, this))
+ExportsWidget::ExportsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
+      exportsModel(new ExportsModel(session, this)),
+      exportsProxyModel(new ExportsProxyModel(session, exportsModel, this))
 {
     setWindowTitle(tr("Exports"));
     setObjectName("ExportsWidget");
@@ -165,9 +170,9 @@ ExportsWidget::ExportsWidget(MainWindow *main)
     const QShortcut *toggleShortcut = Shortcuts()->makeQShortcut("Exports.toggle", main);
     connect(toggleShortcut, &QShortcut::activated, this, [=, this]() { toggleDockWidget(true); });
 
-    Session()->connect(&DebugController::codeRebased, this, &ExportsWidget::refreshExports);
-    Session()->connect(&Session::refreshAll, this, &ExportsWidget::refreshExports);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&DebugController::codeRebased, this, &ExportsWidget::refreshExports);
+    session->connect(&Session::refreshAll, this, &ExportsWidget::refreshExports);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(exportsModel, ExportsModel::CommentColumn);
     });
 }
@@ -177,7 +182,7 @@ ExportsWidget::~ExportsWidget() {}
 void ExportsWidget::refreshExports()
 {
     exportsModel->beginResetModel();
-    exportsModel->exports = Core()->getAllExports();
+    exportsModel->exports = LOCK(session, { return rizin->getAllExports(); });
     exportsModel->endResetModel();
 
     qhelpers::adjustColumns(ui->treeView, 3, 0);

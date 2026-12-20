@@ -20,7 +20,7 @@ class SimpleTextGraphView : public CutterGraphView
 {
     Q_OBJECT
 public:
-    SimpleTextGraphView(QWidget *parent, MainWindow *mainWindow);
+    SimpleTextGraphView(Session *session, QWidget *parent, MainWindow *mainWindow);
     ~SimpleTextGraphView() override;
     virtual void drawBlock(QPainter &p, GraphView::GraphBlock &block, bool interactive) override;
     virtual GraphView::EdgeConfiguration edgeConfiguration(GraphView::GraphBlock &from,

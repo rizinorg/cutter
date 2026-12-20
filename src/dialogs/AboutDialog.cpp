@@ -4,7 +4,7 @@
 #include "RizinPluginsDialog.h"
 #include "common/BugReporting.h"
 #include "common/Configuration.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_AboutDialog.h"
 
 #include <QEventLoop>
@@ -18,7 +18,8 @@
 
 #include <UpdateWorker.h>
 
-AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui(new Ui::AboutDialog)
+AboutDialog::AboutDialog(Session *session, QWidget *parent)
+    : QDialog(parent), ui(new Ui::AboutDialog), session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
@@ -26,8 +27,8 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui(new Ui::AboutDia
 
     const QString aboutString(
             tr("Version") + " " CUTTER_VERSION_FULL "<br/>" + tr("Using rizin ")
-            + Core()->getRizinVersionReadable() + "<br/>" + buildQtVersionString() + "<p><b>"
-            + tr("Optional Features:") + "</b><br/>"
+            + LOCK(session, { return rizin->getRizinVersionReadable(); }) + "<br/>"
+            + buildQtVersionString() + "<p><b>" + tr("Optional Features:") + "</b><br/>"
             + tr("Python: %1")
                       .arg(
 #ifdef CUTTER_ENABLE_PYTHON
@@ -95,19 +96,19 @@ void AboutDialog::onShowVersionButtonClicked()
     QMessageBox popup(this);
     popup.setWindowTitle(tr("Rizin version information"));
     popup.setTextInteractionFlags(Qt::TextSelectableByMouse);
-    auto versionInformation = Core()->getVersionInformation();
+    auto versionInformation = LOCK(session, { return rizin->getVersionInformation(); });
     popup.setText(versionInformation);
     popup.exec();
 }
 
 void AboutDialog::onShowPluginsButtonClicked()
 {
-    RizinPluginsDialog dialog(this);
+    RizinPluginsDialog dialog(session, this);
     dialog.exec();
 }
 void AboutDialog::onIssueClicked()
 {
-    openIssue();
+    openIssue(session);
 }
 
 void AboutDialog::onCheckForUpdatesButtonClicked()

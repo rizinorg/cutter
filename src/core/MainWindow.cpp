@@ -8,6 +8,7 @@
 #include "RizinWrapper.h"
 #include "common/AnalysisTask.h"
 #include "common/BugReporting.h"
+#include "common/ColorThemeWorker.h"
 #include "common/Helpers.h"
 #include "common/PythonManager.h"
 #include "common/RunScriptTask.h"
@@ -119,26 +120,35 @@
 #include "tools/basefind/BaseFindDialog.h"
 
 template<class T>
-T *getNewInstance(MainWindow *m)
+T *getNewInstance(Session *session, MainWindow *m)
 {
-    return new T(m);
+    return new T(session, m);
 }
 
 using namespace Cutter;
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
-      session(Session()),
+      session(new Session(static_cast<CutterApplication *>(qApp)->rizinPluginsEnabled())),
       tabsOnTop(false),
       ui(new Ui::MainWindow),
-      ioModesController(this),
+      ioModesController(session, this),
       configuration(Config())
 {
-
-    initUI();
+    ThemeWorker().setSession(session);
 }
 
-MainWindow::~MainWindow() {}
+MainWindow::~MainWindow()
+{
+    // like ~QWidget does, so no focus handler runs on a half destroyed dock below
+    if (QWidget *focused = QApplication::focusWidget(); focused && isAncestorOf(focused)) {
+        focused->clearFocus();
+    }
+    // docks use the session until they are destroyed, so destroy them first
+    qDeleteAll(findChildren<QDockWidget *>(QString(), Qt::FindDirectChildrenOnly));
+    delete takeCentralWidget();
+    delete session;
+}
 
 void MainWindow::initUI()
 {
@@ -154,10 +164,9 @@ void MainWindow::initUI()
             &MainWindow::addExtraDisassembly);
     connect(ui->actionExtraHexdump, &QAction::triggered, this, &MainWindow::addExtraHexdump);
     connect(ui->actionCommitChanges, &QAction::triggered, this,
-            []() { Core()->commitWriteCache(); });
+            [this]() { LOCK(session, { rizin->commitWriteCache(); }); });
     ui->actionCommitChanges->setEnabled(false);
-    Session()->connect(&RizinWrapper::ioCacheChanged, ui->actionCommitChanges,
-                       &QAction::setEnabled);
+    session->connect(&RizinWrapper::ioCacheChanged, ui->actionCommitChanges, &QAction::setEnabled);
 
     widgetTypeToConstructorMap.insert(GraphWidget::getWidgetType(), getNewInstance<GraphWidget>);
     widgetTypeToConstructorMap.insert(DisassemblyWidget::getWidgetType(),
@@ -290,7 +299,7 @@ void MainWindow::initToolBar()
     spacer3->setMaximumWidth(100);
     ui->mainToolBar->addWidget(spacer3);
 
-    const auto *debugActions = new DebugActions(ui->mainToolBar, this);
+    const auto *debugActions = new DebugActions(session, ui->mainToolBar, this);
     // Debug menu
     auto debugViewAction = ui->menuDebug->addAction(tr("View"));
     debugViewAction->setMenu(ui->menuAddDebugWidgets);
@@ -322,7 +331,7 @@ void MainWindow::initToolBar()
     ui->mainToolBar->addWidget(spacer4);
 
     // Omnibar LineEdit
-    this->omnibar = new Omnibar(this);
+    this->omnibar = new Omnibar(session, this);
     ui->mainToolBar->addWidget(this->omnibar);
 
     // Add special separators to the toolbar that expand to separate groups of elements
@@ -352,7 +361,7 @@ void MainWindow::initToolBar()
     ui->mainToolBar->addWidget(spacerEnd);
 
     // Visual navigation tool bar
-    this->visualNavbar = new VisualNavbar(this);
+    this->visualNavbar = new VisualNavbar(session, this);
     this->visualNavbar->setMovable(false);
     addToolBarBreak(Qt::TopToolBarArea);
     addToolBar(visualNavbar);
@@ -405,9 +414,9 @@ void MainWindow::initToolBar()
 void MainWindow::initDocks()
 {
     dockWidgets.reserve(20);
-    consoleDock = new ConsoleWidget(this);
+    consoleDock = new ConsoleWidget(session, this);
 
-    overviewDock = new OverviewWidget(this);
+    overviewDock = new OverviewWidget(session, this);
     overviewDock->hide();
     actionOverview = overviewDock->toggleViewAction();
     connect(overviewDock, &OverviewWidget::isAvailableChanged, this,
@@ -415,42 +424,44 @@ void MainWindow::initDocks()
     actionOverview->setEnabled(overviewDock->getIsAvailable());
     actionOverview->setChecked(overviewDock->getUserOpened());
 
-    dashboardDock = new Dashboard(this);
-    functionsDock = new FunctionsWidget(this);
-    typesDock = new TypesWidget(this);
-    searchDock = new SearchWidget(this);
-    commentsDock = new CommentsWidget(this);
-    stringsDock = new StringsWidget(this);
+    dashboardDock = new Dashboard(session, this);
+    functionsDock = new FunctionsWidget(session, this);
+    typesDock = new TypesWidget(session, this);
+    searchDock = new SearchWidget(session, this);
+    commentsDock = new CommentsWidget(session, this);
+    stringsDock = new StringsWidget(session, this);
 
-    const QList<CutterDockWidget *> debugDocks = { stackDock = new StackWidget(this),
-                                                   threadsDock = new ThreadsWidget(this),
-                                                   processesDock = new ProcessesWidget(this),
-                                                   backtraceDock = new BacktraceWidget(this),
-                                                   registersDock = new RegistersWidget(this),
-                                                   memoryMapDock = new MemoryMapWidget(this),
-                                                   breakpointDock = new BreakpointWidget(this),
-                                                   registerRefsDock = new RegisterRefsWidget(this),
-                                                   heapDock = new HeapDockWidget(this) };
+    const QList<CutterDockWidget *> debugDocks = {
+        stackDock = new StackWidget(session, this),
+        threadsDock = new ThreadsWidget(session, this),
+        processesDock = new ProcessesWidget(session, this),
+        backtraceDock = new BacktraceWidget(session, this),
+        registersDock = new RegistersWidget(session, this),
+        memoryMapDock = new MemoryMapWidget(session, this),
+        breakpointDock = new BreakpointWidget(session, this),
+        registerRefsDock = new RegisterRefsWidget(session, this),
+        heapDock = new HeapDockWidget(session, this)
+    };
 
     const QList<CutterDockWidget *> infoDocks = {
-        classesDock = new ClassesWidget(this),
-        entrypointDock = new EntrypointWidget(this),
-        exportsDock = new ExportsWidget(this),
-        flagsDock = new FlagsWidget(this),
-        headersDock = new HeadersWidget(this),
-        importsDock = new ImportsWidget(this),
-        relocsDock = new RelocsWidget(this),
-        resourcesDock = new ResourcesWidget(this),
-        sdbDock = new SdbWidget(this),
-        sectionsDock = new SectionsWidget(this),
-        segmentsDock = new SegmentsWidget(this),
-        symbolsDock = new SymbolsWidget(this),
-        globalsDock = new GlobalsWidget(this),
-        vTablesDock = new VTablesWidget(this),
-        flirtDock = new FlirtWidget(this),
-        rzGraphDock = new RizinGraphWidget(this),
-        callGraphDock = new CallGraphWidget(this, false),
-        globalCallGraphDock = new CallGraphWidget(this, true),
+        classesDock = new ClassesWidget(session, this),
+        entrypointDock = new EntrypointWidget(session, this),
+        exportsDock = new ExportsWidget(session, this),
+        flagsDock = new FlagsWidget(session, this),
+        headersDock = new HeadersWidget(session, this),
+        importsDock = new ImportsWidget(session, this),
+        relocsDock = new RelocsWidget(session, this),
+        resourcesDock = new ResourcesWidget(session, this),
+        sdbDock = new SdbWidget(session, this),
+        sectionsDock = new SectionsWidget(session, this),
+        segmentsDock = new SegmentsWidget(session, this),
+        symbolsDock = new SymbolsWidget(session, this),
+        globalsDock = new GlobalsWidget(session, this),
+        vTablesDock = new VTablesWidget(session, this),
+        flirtDock = new FlirtWidget(session, this),
+        rzGraphDock = new RizinGraphWidget(session, this),
+        callGraphDock = new CallGraphWidget(session, this, false),
+        globalCallGraphDock = new CallGraphWidget(session, this, true),
     };
 
     auto makeActionList = [this](const QList<CutterDockWidget *> &docks) {
@@ -507,25 +518,25 @@ void MainWindow::updateTasksIndicator()
 
 void MainWindow::addExtraGraph()
 {
-    auto *extraDock = new GraphWidget(this);
+    auto *extraDock = new GraphWidget(session, this);
     addExtraWidget(extraDock);
 }
 
 void MainWindow::addExtraHexdump()
 {
-    auto *extraDock = new HexdumpWidget(this);
+    auto *extraDock = new HexdumpWidget(session, this);
     addExtraWidget(extraDock);
 }
 
 void MainWindow::addExtraDisassembly()
 {
-    auto *extraDock = new DisassemblyWidget(this);
+    auto *extraDock = new DisassemblyWidget(session, this);
     addExtraWidget(extraDock);
 }
 
 void MainWindow::addExtraDecompiler()
 {
-    auto *extraDock = new DecompilerWidget(this);
+    auto *extraDock = new DecompilerWidget(session, this);
     addExtraWidget(extraDock);
 }
 
@@ -648,13 +659,13 @@ void MainWindow::openNewFileFailed(const QString &message)
 
 void MainWindow::displayWelcomeDialog()
 {
-    WelcomeDialog w;
+    WelcomeDialog w(session);
     w.exec();
 }
 
 void MainWindow::displayNewFileDialog()
 {
-    auto *n = new NewFileDialog(this);
+    auto *n = new NewFileDialog(session, this);
     newFileDialog = n;
     n->setAttribute(Qt::WA_DeleteOnClose);
     n->show();
@@ -670,7 +681,7 @@ void MainWindow::closeNewFileDialog()
 
 void MainWindow::displayInitialOptionsDialog(const InitialOptions &options, bool skipOptionsDialog)
 {
-    auto o = new InitialOptionsDialog(this);
+    auto o = new InitialOptionsDialog(session, this);
     o->setAttribute(Qt::WA_DeleteOnClose);
     o->loadOptions(options);
 
@@ -692,7 +703,7 @@ bool MainWindow::openProject(const QString &file)
     RzProjectErr err;
     RzList *res = rz_list_new();
     {
-        auto rizin = Session()->lock();
+        auto rizin = session->lock();
         RzCore *core = rizin.core();
         err = rz_project_load_file(core, file.toUtf8().constData(), true, res);
     }
@@ -946,7 +957,7 @@ void MainWindow::setTabLocation()
 
 void MainWindow::refreshAll()
 {
-    Session()->triggerRefreshAll();
+    session->triggerRefreshAll();
 }
 
 void MainWindow::lockDocks(bool lock)
@@ -1092,7 +1103,7 @@ void MainWindow::showMemoryWidget(MemoryWidgetType type)
             }
         }
     }
-    auto memoryDockWidget = addNewMemoryWidget(type, Core()->getOffset());
+    auto memoryDockWidget = addNewMemoryWidget(type, LOCK(session, { return rizin->getOffset(); }));
     memoryDockWidget->raiseMemoryWidget();
 }
 
@@ -1100,7 +1111,7 @@ MemoryDockWidget *MainWindow::getOrCreateMemoryWidget(MemoryWidgetType type, RVA
                                                       bool synchronized)
 {
     if (address == RVA_INVALID) {
-        address = Core()->getOffset();
+        address = LOCK(session, { return rizin->getOffset(); });
     }
 
     for (auto &dock : dockWidgets) {
@@ -1201,7 +1212,7 @@ void MainWindow::showAddress(RVA addr)
         memoryWidget->tryRaiseMemoryWidget();
         setCurrentMemoryWidget(memoryWidget);
     } else {
-        Session()->showMemoryWidget();
+        session->showMemoryWidget();
     }
 }
 
@@ -1211,22 +1222,22 @@ MemoryDockWidget *MainWindow::addNewMemoryWidget(MemoryWidgetType type, RVA addr
     MemoryDockWidget *memoryWidget = nullptr;
     switch (type) {
     case MemoryWidgetType::Graph:
-        memoryWidget = new GraphWidget(this);
+        memoryWidget = new GraphWidget(session, this);
         break;
     case MemoryWidgetType::Hexdump:
-        memoryWidget = new HexdumpWidget(this);
+        memoryWidget = new HexdumpWidget(session, this);
         break;
     case MemoryWidgetType::Disassembly:
-        memoryWidget = new DisassemblyWidget(this);
+        memoryWidget = new DisassemblyWidget(session, this);
         break;
     case MemoryWidgetType::Decompiler:
-        memoryWidget = new DecompilerWidget(this);
+        memoryWidget = new DecompilerWidget(session, this);
         break;
     case MemoryWidgetType::CallGraph:
-        memoryWidget = new CallGraphWidget(this, false);
+        memoryWidget = new CallGraphWidget(session, this, false);
         break;
     case MemoryWidgetType::GlobalCallGraph:
-        memoryWidget = new CallGraphWidget(this, true);
+        memoryWidget = new CallGraphWidget(session, this, true);
         break;
     }
     auto seekable = memoryWidget->getSeekable();
@@ -1277,7 +1288,7 @@ void MainWindow::updateHistoryMenu(QMenu *menu, bool redo)
 
     RzListIter *it;
     RzCoreSeekItem *undo;
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     const RzList *list = rz_core_seek_list(core);
 
@@ -1329,15 +1340,17 @@ void MainWindow::updateHistoryMenu(QMenu *menu, bool redo)
     int steps = 0;
     for (const QAction *item : menu->actions()) {
         if (redo) {
-            connect(item, &QAction::triggered, item, [steps]() {
+            connect(item, &QAction::triggered, item, [this, steps]() {
+                auto rizin = session->lock();
                 for (int i = 0; i < steps; i++) {
-                    Core()->seekNext();
+                    rizin->seekNext();
                 }
             });
         } else {
-            connect(item, &QAction::triggered, item, [steps]() {
+            connect(item, &QAction::triggered, item, [this, steps]() {
+                auto rizin = session->lock();
                 for (int i = 0; i < steps; i++) {
-                    Core()->seekPrev();
+                    rizin->seekPrev();
                 }
             });
         }
@@ -1552,7 +1565,7 @@ void MainWindow::setViewLayout(const CutterLayout &layout)
                          [&it](QDockWidget *w) { return w->objectName() == it; })) {
             auto className = it.split(';').at(0);
             if (widgetTypeToConstructorMap.contains(className)) {
-                auto widget = widgetTypeToConstructorMap[className](this);
+                auto widget = widgetTypeToConstructorMap[className](session, this);
                 widget->setObjectName(it);
                 addExtraWidget(widget);
             }
@@ -1684,7 +1697,7 @@ void MainWindow::onActionRunScriptTriggered()
         return;
     }
 
-    auto *runScriptTask = new RunScriptTask(Session());
+    auto *runScriptTask = new RunScriptTask(session);
     runScriptTask->setFileName(fileName);
 
     const AsyncTask::Ptr runScriptTaskPtr(runScriptTask);
@@ -1694,12 +1707,12 @@ void MainWindow::onActionRunScriptTriggered()
     taskDialog->setAttribute(Qt::WA_DeleteOnClose);
     taskDialog->show();
 
-    Session()->getAsyncTaskManager()->start(runScriptTaskPtr);
+    session->getAsyncTaskManager()->start(runScriptTaskPtr);
 }
 
 void MainWindow::onActionMapTriggered()
 {
-    MapFileDialog dialog(this);
+    MapFileDialog dialog(session, this);
     dialog.exec();
 }
 
@@ -1758,7 +1771,7 @@ void MainWindow::onActionRefreshContentsTriggered()
 void MainWindow::onActionPreferencesTriggered()
 {
     if (!findChild<PreferencesDialog *>()) {
-        auto dialog = new PreferencesDialog(this);
+        auto dialog = new PreferencesDialog(session, this);
         dialog->show();
     }
 }
@@ -1771,20 +1784,20 @@ void MainWindow::onActionTabsTriggered()
 
 void MainWindow::onActionBaseFindTriggered()
 {
-    auto dialog = new BaseFindDialog(this);
+    auto dialog = new BaseFindDialog(session, this);
     dialog->show();
 }
 
 void MainWindow::onActionAboutTriggered()
 {
-    auto *a = new AboutDialog(this);
+    auto *a = new AboutDialog(session, this);
     a->setAttribute(Qt::WA_DeleteOnClose);
     a->open();
 }
 
 void MainWindow::onActionIssueTriggered()
 {
-    openIssue();
+    openIssue(session);
 }
 
 void MainWindow::documentationClicked()
@@ -1799,7 +1812,7 @@ void MainWindow::onActionRefreshPanelsTriggered()
 
 void MainWindow::onActionAnalyzeTriggered() const
 {
-    auto *analysisTask = new AnalysisTask(Session());
+    auto *analysisTask = new AnalysisTask(session);
     InitialOptions options;
     options.analysisCmd = { { "aaa", QT_TRANSLATE_NOOP("InitialOptionsDialog", "Auto analysis") } };
     analysisTask->setOptions(options);
@@ -1811,7 +1824,7 @@ void MainWindow::onActionAnalyzeTriggered() const
     taskDialog->show();
     connect(analysisTask, &AnalysisTask::finished, this, &MainWindow::refreshAll);
 
-    Session()->getAsyncTaskManager()->start(analysisTaskPtr);
+    session->getAsyncTaskManager()->start(analysisTaskPtr);
 }
 
 void MainWindow::onActionImportPdbTriggered()
@@ -1837,7 +1850,7 @@ void MainWindow::onActionExportAsCodeTriggered()
 {
     QStringList filters;
     QMap<QString, RzLangByteArrayType> typMap;
-    const bool bigEndian = Core()->getConfigb("big_endian");
+    const bool bigEndian = LOCK(session, { return rizin->getConfigb("big_endian"); });
 
     filters << tr("C uin8_t array (*.c)");
     typMap[filters.last()] = RZ_LANG_BYTE_ARRAY_C_CPP_BYTES;
@@ -1902,23 +1915,25 @@ void MainWindow::onActionExportAsCodeTriggered()
         return;
     }
 
-    TempConfig tempConfig;
-    tempConfig.set("io.va", false);
-    QTextStream fileOut(&file);
-
-    auto rizin = session->lock();
-    auto ps = rizin->seekTemp(0);
-    auto rc = rizin.core();
-    const auto size = static_cast<int>(rz_io_fd_size(rc->io, rc->file->fd));
-    auto buffer = std::vector<ut8>(size);
-    if (!rz_io_read_at_mapped(rc->io, 0, buffer.data(), size)) {
+    const auto string = LOCK(session, {
+        TempConfig tempConfig(rizin);
+        tempConfig.set("io.va", false);
+        auto ps = rizin->seekTemp(0);
+        auto rc = rizin.core();
+        const auto size = static_cast<int>(rz_io_fd_size(rc->io, rc->file->fd));
+        auto buffer = std::vector<ut8>(size);
+        if (!rz_io_read_at_mapped(rc->io, 0, buffer.data(), size)) {
+            return fromOwned(static_cast<char *>(nullptr));
+        }
+        return fromOwned(dialog.selectedNameFilter() != instructionsInComments
+                                 ? rz_lang_byte_array(buffer.data(), size,
+                                                      typMap[dialog.selectedNameFilter()])
+                                 : rz_core_print_bytes_with_inst(rc, buffer.data(), 0, size));
+    });
+    if (!string) {
         return;
     }
-
-    auto string = fromOwned(
-            dialog.selectedNameFilter() != instructionsInComments
-                    ? rz_lang_byte_array(buffer.data(), size, typMap[dialog.selectedNameFilter()])
-                    : rz_core_print_bytes_with_inst(rc, buffer.data(), 0, size));
+    QTextStream fileOut(&file);
     fileOut << string.get();
 }
 
@@ -1980,12 +1995,12 @@ void MainWindow::onActionGroupedDockDraggingTriggered(bool checked)
 
 void MainWindow::seekToFunctionLastInstruction()
 {
-    Core()->seek(Core()->getLastFunctionInstruction(Core()->getOffset()));
+    LOCK(session, { rizin->seek(rizin->getLastFunctionInstruction(rizin->getOffset())); });
 }
 
 void MainWindow::seekToFunctionStart()
 {
-    Core()->seek(Core()->getFunctionStart(Core()->getOffset()));
+    LOCK(session, { rizin->seek(rizin->getFunctionStart(rizin->getOffset())); });
 }
 
 void MainWindow::toggleDebugView()

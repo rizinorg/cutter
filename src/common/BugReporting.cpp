@@ -1,15 +1,15 @@
 #include "BugReporting.h"
 
-#include "Cutter.h"
 #include "CutterConfig.h"
+#include "core/sessions/Session.h"
 
 #include <QDesktopServices>
 #include <QJsonObject>
 #include <QUrl>
 
-void openIssue()
+void openIssue(Session *session)
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     RzBinFile *bf = rz_bin_cur(core->bin);
     RzBinObject *bobj = rz_bin_cur_object(core->bin);

@@ -6,6 +6,8 @@
 
 #include <QTextBlockUserData>
 
+class Session;
+
 class QWidget;
 
 /**
@@ -23,19 +25,21 @@ QString getToolTipStyleSheet();
  * It works for GraphWidget and DisassemblyWidget
  * @return True if the tooltip is shown
  */
-bool showDisasPreview(QWidget *parent, const QPoint &pointOfEvent, const RVA offsetFromk);
+bool showDisasPreview(Session *session, QWidget *parent, const QPoint &pointOfEvent,
+                      const RVA offsetFromk);
 
 /**
  * @brief Show a QToolTip that previews the disassembly at a specific address
  * @return True if the tooltip is shown
  */
-bool showDisasPreviewAt(QWidget *parent, const QPoint &pointOfEvent, const RVA offset);
+bool showDisasPreviewAt(Session *session, QWidget *parent, const QPoint &pointOfEvent,
+                        const RVA offset);
 
 /**
  * @brief Show a QToolTip that shows the value of the highlighted register, variable, or memory
  * @return True if the tooltip is shown
  */
-bool showDebugValueTooltip(QWidget *parent, const QPoint &pointOfEvent,
+bool showDebugValueTooltip(Session *session, QWidget *parent, const QPoint &pointOfEvent,
                            const DisassemblyHelper::TargetAction &ta,
                            const DisassemblyHelper::TargetContext &ctx);
 
@@ -47,7 +51,7 @@ bool showDebugValueTooltip(QWidget *parent, const QPoint &pointOfEvent,
  * @param hasPreview The config value indicating whether preview should be shown for the widget
  * @return True if a tooltip was shown or the event was handled, false otherwise
  */
-bool showTooltip(QWidget *parent, const QPoint &globalPos,
+bool showTooltip(Session *session, QWidget *parent, const QPoint &globalPos,
                  const DisassemblyHelper::TargetContext &ctx, bool hasPreview);
 }
 #endif

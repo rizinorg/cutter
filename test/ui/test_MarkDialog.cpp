@@ -88,7 +88,7 @@ void TestMarkDialog::renameOntoTakenNameIsRejected()
     CutterTest::core()->addMark(from, from + markLength, name, QString(), Qt::black);
     CutterTest::MessageBoxWatcher warnings;
 
-    MarkDialog dialog(from, from + markLength, nullptr, name);
+    MarkDialog dialog(CutterTest::session(), from, from + markLength, nullptr, name);
     QVERIFY(CutterTest::setLineEditText(&dialog, "nameEdit", otherName));
     QVERIFY(CutterTest::clickStandardButton(&dialog, QDialogButtonBox::Ok));
 
@@ -107,7 +107,7 @@ void TestMarkDialog::addWithTakenNameIsRejected()
 {
     CutterTest::MessageBoxWatcher warnings;
 
-    MarkDialog dialog(from, from + markLength);
+    MarkDialog dialog(CutterTest::session(), from, from + markLength);
     QVERIFY(CutterTest::setLineEditText(&dialog, "nameEdit", otherName));
     QVERIFY(CutterTest::clickStandardButton(&dialog, QDialogButtonBox::Ok));
 

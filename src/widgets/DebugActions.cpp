@@ -15,8 +15,8 @@
 #include <QToolBar>
 #include <QToolButton>
 
-DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main)
-    : QObject(main), continueUntilButton(new QToolButton), main(main)
+DebugActions::DebugActions(Session *session, QToolBar *toolBar, MainWindow *main)
+    : QObject(main), continueUntilButton(new QToolButton), main(main), session(session)
 {
     setObjectName("DebugActions");
     // setIconSize(QSize(16, 16));
@@ -137,15 +137,15 @@ DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main)
     toggleConnectionActions = { actionAttach, actionStartRemote };
     reverseActions = { actionStepBack, actionContinueBack };
 
-    Session()->connect(&RizinWrapper::debugProcessFinished, this, [=](int pid) {
+    session->connect(&RizinWrapper::debugProcessFinished, this, [=](int pid) {
         QMessageBox msgBox(main);
         msgBox.setText(tr("Debugged process exited (") + QString::number(pid) + ")");
         msgBox.exec();
     });
 
-    Session()->connect(&DebugController::debugTaskStateChanged, this, [=, this]() {
-        const bool disableToolbar = Session()->debug()->isDebugTaskInProgress();
-        if (Session()->debug()->isCurrentlyDebugging()) {
+    session->connect(&DebugController::debugTaskStateChanged, this, [=, this]() {
+        const bool disableToolbar = session->debug()->isDebugTaskInProgress();
+        if (session->debug()->isCurrentlyDebugging()) {
             for (auto a : std::as_const(toggleActions)) {
                 a->setDisabled(disableToolbar);
             }
@@ -158,7 +158,7 @@ DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main)
                 actionContinue->setIcon(continueIcon);
             }
             for (auto a : std::as_const(reverseActions)) {
-                a->setVisible(Session()->debug()->isCurrentlyTracing());
+                a->setVisible(session->debug()->isCurrentlyTracing());
                 a->setDisabled(disableToolbar);
             }
         } else {
@@ -168,7 +168,7 @@ DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main)
         }
     });
 
-    connect(actionStop, &QAction::triggered, Session()->debug(), &DebugController::stopDebug);
+    connect(actionStop, &QAction::triggered, session->debug(), &DebugController::stopDebug);
     connect(actionStop, &QAction::triggered, [=, this]() {
         actionStart->setVisible(true);
         actionStartEmul->setVisible(true);
@@ -184,17 +184,16 @@ DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main)
         setAllActionsVisible(false);
     });
 
-    connect(actionStep, &QAction::triggered, Session()->debug(), &DebugController::stepDebug);
-    connect(actionStepBack, &QAction::triggered, Session()->debug(),
-            &DebugController::stepBackDebug);
+    connect(actionStep, &QAction::triggered, session->debug(), &DebugController::stepDebug);
+    connect(actionStepBack, &QAction::triggered, session->debug(), &DebugController::stepBackDebug);
 
     connect(actionStart, &QAction::triggered, this, &DebugActions::startDebug);
 
     connect(actionAttach, &QAction::triggered, this, &DebugActions::attachProcessDialog);
     connect(actionStartRemote, &QAction::triggered, this, &DebugActions::attachRemoteDialog);
-    Session()->connect(&DebugController::attachedRemote, this,
-                       &DebugActions::onAttachedRemoteDebugger);
-    connect(actionStartEmul, &QAction::triggered, Session()->debug(),
+    session->connect(&DebugController::attachedRemote, this,
+                     &DebugActions::onAttachedRemoteDebugger);
+    connect(actionStartEmul, &QAction::triggered, session->debug(),
             &DebugController::startEmulation);
     connect(actionStartEmul, &QAction::triggered, [=, this]() {
         setAllActionsVisible(true);
@@ -212,33 +211,32 @@ DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main)
             a->setVisible(false);
         }
     });
-    connect(actionStepOver, &QAction::triggered, Session()->debug(),
-            &DebugController::stepOverDebug);
-    connect(actionStepOut, &QAction::triggered, Session()->debug(), &DebugController::stepOutDebug);
+    connect(actionStepOver, &QAction::triggered, session->debug(), &DebugController::stepOverDebug);
+    connect(actionStepOut, &QAction::triggered, session->debug(), &DebugController::stepOutDebug);
     connect(actionContinueUntilMain, &QAction::triggered, this, &DebugActions::continueUntilMain);
-    connect(actionContinueUntilCall, &QAction::triggered, Session()->debug(),
+    connect(actionContinueUntilCall, &QAction::triggered, session->debug(),
             &DebugController::continueUntilCall);
-    connect(actionContinueUntilSyscall, &QAction::triggered, Session()->debug(),
+    connect(actionContinueUntilSyscall, &QAction::triggered, session->debug(),
             &DebugController::continueUntilSyscall);
-    connect(actionContinueBack, &QAction::triggered, Session()->debug(),
+    connect(actionContinueBack, &QAction::triggered, session->debug(),
             &DebugController::continueBackDebug);
-    connect(actionContinue, &QAction::triggered, Session(), [=]() {
+    connect(actionContinue, &QAction::triggered, session, [=]() {
         // Switch between continue and suspend depending on the debugger's state
-        if (Session()->debug()->isDebugTaskInProgress()) {
-            Session()->debug()->suspendDebug();
+        if (session->debug()->isDebugTaskInProgress()) {
+            session->debug()->suspendDebug();
         } else {
-            Session()->debug()->continueDebug();
+            session->debug()->continueDebug();
         }
     });
 
-    connect(actionTrace, &QAction::triggered, Session(), [=, this]() {
+    connect(actionTrace, &QAction::triggered, session, [=, this]() {
         // Check if a debug session was created to switch between start and stop
-        if (!Session()->debug()->isCurrentlyTracing()) {
-            Session()->debug()->startTraceSession();
+        if (!session->debug()->isCurrentlyTracing()) {
+            session->debug()->startTraceSession();
             actionTrace->setText(stopTraceLabel);
             actionTrace->setIcon(stopTraceIcon);
         } else {
-            Session()->debug()->stopTraceSession();
+            session->debug()->stopTraceSession();
             actionTrace->setText(startTraceLabel);
             actionTrace->setIcon(startTraceIcon);
         }
@@ -250,7 +248,7 @@ DebugActions::DebugActions(QToolBar *toolBar, MainWindow *main)
 
 void DebugActions::setButtonVisibleIfMainExists()
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     // if main is not a flag we hide the continue until main button
     if (!rz_flag_get(core->flags, "sym.main") && !rz_flag_get(core->flags, "main")) {
@@ -274,7 +272,7 @@ void DebugActions::showDebugWarning()
 
 void DebugActions::continueUntilMain()
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     const RzFlagItem *mainFlag = rz_flag_get(core->flags, "sym.main");
     if (!mainFlag) {
@@ -283,7 +281,7 @@ void DebugActions::continueUntilMain()
             return;
         }
     }
-    Session()->debug()->continueUntilDebug(mainFlag->offset);
+    session->debug()->continueUntilDebug(mainFlag->offset);
 }
 
 void DebugActions::attachRemoteDebugger()
@@ -339,7 +337,7 @@ void DebugActions::attachRemoteDialog()
                 continue;
             }
 
-            Session()->debug()->attachRemote(remoteDialog->getUri());
+            session->debug()->attachRemote(remoteDialog->getUri());
         }
     }
 }
@@ -348,7 +346,7 @@ void DebugActions::attachProcessDialog()
 {
     showDebugWarning();
 
-    AttachProcDialog dialog(main);
+    AttachProcDialog dialog(session, main);
     bool success = false;
     while (!success) {
         success = true;
@@ -377,16 +375,16 @@ void DebugActions::attachProcess(int pid)
     actionStop->setText(stopAttachLabel);
     actionStop->setIcon(detachIcon);
     // attach
-    Session()->debug()->attachDebug(pid);
+    session->debug()->attachDebug(pid);
 }
 
 void DebugActions::startDebug()
 {
     // check if file is executable before starting debug
-    const QString filename = Core()->getConfig("file.path");
+    const QString filename = LOCK(session, { return rizin->getConfig("file.path"); });
 
     const QFileInfo info(filename);
-    if (!Session()->debug()->isCurrentlyDebugging() && !info.isExecutable()) {
+    if (!session->debug()->isCurrentlyDebugging() && !info.isExecutable()) {
         QMessageBox msgBox(main);
         msgBox.setText(tr("File '%1' does not have executable permissions.").arg(filename));
         msgBox.exec();
@@ -396,24 +394,26 @@ void DebugActions::startDebug()
     showDebugWarning();
 
     NativeDebugDialog dialog(main);
-    dialog.setArgs(Core()->getConfig("dbg.args"));
-    dialog.setProfilePath(Core()->getConfig("dbg.profile"));
+    dialog.setArgs(LOCK(session, { return rizin->getConfig("dbg.args"); }));
+    dialog.setProfilePath(LOCK(session, { return rizin->getConfig("dbg.profile"); }));
     if (!dialog.exec()) {
         return;
     }
 
     switch (dialog.getSelectedMethod()) {
     case DebugConfigMethod::CommandLine: {
-        Core()->setConfig("dbg.args", dialog.getArgs());
-        Core()->setConfig("dbg.profile", ""); // profile overrides args, so remove it
+        LOCK(session, { rizin->setConfig("dbg.args", dialog.getArgs()); });
+        LOCK(session, {
+            return rizin->setConfig("dbg.profile", "");
+        }); // profile overrides args, so remove it
         break;
     }
     case DebugConfigMethod::RzRunProfile: {
-        Core()->setConfig("dbg.profile", dialog.getProfilePath());
+        LOCK(session, { rizin->setConfig("dbg.profile", dialog.getProfilePath()); });
         break;
     }
     case DebugConfigMethod::RzRunDirectives: {
-        Core()->setProfileDirectives(dialog.getDirectives());
+        LOCK(session, { rizin->setProfileDirectives(dialog.getDirectives()); });
         break;
     }
     default:
@@ -435,7 +435,7 @@ void DebugActions::startDebug()
     actionTrace->setText(startTraceLabel);
     actionTrace->setIcon(startTraceIcon);
 
-    Session()->debug()->startDebug();
+    session->debug()->startDebug();
 }
 
 void DebugActions::setAllActionsVisible(bool visible)

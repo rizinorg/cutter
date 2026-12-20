@@ -6,7 +6,10 @@
 
 #include <QShortcut>
 
-SymbolsModel::SymbolsModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+SymbolsModel::SymbolsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int SymbolsModel::rowCount(const QModelIndex &) const
 {
@@ -36,7 +39,7 @@ QVariant SymbolsModel::data(const QModelIndex &index, int role) const
         case SymbolsModel::NameColumn:
             return symbol.name;
         case SymbolsModel::CommentColumn:
-            return Core()->getCommentAt(symbol.vaddr);
+            return LOCK(session, { return rizin->getCommentAt(symbol.vaddr); });
         default:
             return QVariant();
         }
@@ -80,8 +83,8 @@ QString SymbolsModel::name(const QModelIndex &index) const
     return symbol.name;
 }
 
-SymbolsProxyModel::SymbolsProxyModel(SymbolsModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+SymbolsProxyModel::SymbolsProxyModel(Session *session, SymbolsModel *sourceModel, QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -108,7 +111,9 @@ bool SymbolsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case SymbolsModel::NameColumn:
         return leftSymbol.name < rightSymbol.name;
     case SymbolsModel::CommentColumn:
-        return Core()->getCommentAt(leftSymbol.vaddr) < Core()->getCommentAt(rightSymbol.vaddr);
+        return LOCK(session, {
+            return rizin->getCommentAt(leftSymbol.vaddr) < rizin->getCommentAt(rightSymbol.vaddr);
+        });
     default:
         break;
     }
@@ -116,10 +121,10 @@ bool SymbolsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return false;
 }
 
-SymbolsWidget::SymbolsWidget(MainWindow *main)
-    : ListDockWidget(main),
-      symbolsModel(new SymbolsModel(this)),
-      symbolsProxyModel(new SymbolsProxyModel(symbolsModel, this))
+SymbolsWidget::SymbolsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
+      symbolsModel(new SymbolsModel(session, this)),
+      symbolsProxyModel(new SymbolsProxyModel(session, symbolsModel, this))
 {
     setWindowTitle(tr("Symbols"));
     setObjectName("SymbolsWidget");
@@ -127,9 +132,9 @@ SymbolsWidget::SymbolsWidget(MainWindow *main)
     setModels(symbolsProxyModel);
     ui->treeView->sortByColumn(SymbolsModel::AddressColumn, Qt::AscendingOrder);
 
-    Session()->connect(&DebugController::codeRebased, this, &SymbolsWidget::refreshSymbols);
-    Session()->connect(&Session::refreshAll, this, &SymbolsWidget::refreshSymbols);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&DebugController::codeRebased, this, &SymbolsWidget::refreshSymbols);
+    session->connect(&Session::refreshAll, this, &SymbolsWidget::refreshSymbols);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(symbolsModel, SymbolsModel::CommentColumn);
     });
 }
@@ -139,7 +144,7 @@ SymbolsWidget::~SymbolsWidget() {}
 void SymbolsWidget::refreshSymbols()
 {
     symbolsModel->beginResetModel();
-    symbolsModel->symbols = Core()->getAllSymbols();
+    symbolsModel->symbols = LOCK(session, { return rizin->getAllSymbols(); });
     symbolsModel->endResetModel();
 
     qhelpers::adjustColumns(ui->treeView, SymbolsModel::ColumnCount, 0);

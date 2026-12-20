@@ -9,8 +9,8 @@
 #include <QShortcut>
 #include <QtCore>
 
-FlirtContextMenu::FlirtContextMenu(QWidget *parent, MainWindow *mainWindow)
-    : QMenu(parent), mainWindow(mainWindow)
+FlirtContextMenu::FlirtContextMenu(Session *session, QWidget *parent, MainWindow *mainWindow)
+    : QMenu(parent), mainWindow(mainWindow), session(session)
 {
     actionCopyLine = new QAction(tr("Copy Line"), this);
     actionApplySignature = new QAction(tr("Apply Signature File"), this);
@@ -50,7 +50,7 @@ void FlirtContextMenu::onActionCopyLine() const
 void FlirtContextMenu::onActionApplySignature() const
 {
     if (this->hasTarget) {
-        Core()->applySignature(entry.filePath);
+        LOCK(session, { rizin->applySignature(entry.filePath); });
     }
 }
 

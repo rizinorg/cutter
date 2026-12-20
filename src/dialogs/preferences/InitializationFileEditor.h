@@ -6,6 +6,7 @@
 
 #include <memory>
 
+class Session;
 class PreferencesDialog;
 
 namespace Ui {
@@ -20,13 +21,16 @@ class InitializationFileEditor : public QDialog
     Q_OBJECT
 
 public:
-    explicit InitializationFileEditor(PreferencesDialog *dialog);
+    explicit InitializationFileEditor(Session *session, PreferencesDialog *dialog);
     ~InitializationFileEditor();
     void saveCutterRC();
     void executeCutterRC();
 
 private:
     std::unique_ptr<Ui::InitializationFileEditor> ui;
+
+private:
+    Session *session;
 };
 
 #endif // INITIALIZATIONFILEEDITOR_H

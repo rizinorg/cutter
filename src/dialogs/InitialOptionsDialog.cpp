@@ -4,8 +4,8 @@
 #include "common/AnalysisTask.h"
 #include "common/AsyncTask.h"
 #include "common/Helpers.h"
-#include "core/Cutter.h"
 #include "core/MainWindow.h"
+#include "core/sessions/Session.h"
 #include "dialogs/AsyncTaskDialog.h"
 #include "dialogs/NewFileDialog.h"
 #include "ui_InitialOptionsDialog.h"
@@ -20,19 +20,22 @@ QString CommandDescription::translatedDescription() const
     return QCoreApplication::translate("InitialOptionsDialog", description);
 }
 
-InitialOptionsDialog::InitialOptionsDialog(MainWindow *main)
+InitialOptionsDialog::InitialOptionsDialog(Session *session, MainWindow *main)
     : QDialog(nullptr), // parent must not be main
       ui(new Ui::InitialOptionsDialog),
-      main(main)
+      main(main),
+      session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
     ui->logoSvgWidget->load(Config()->getLogoFile());
-    ui->debuginfodCheckBox->setChecked(Core()->getConfigb("bin.dbginfo.debuginfod"));
-    ui->debuginfodLineEdit->setText(Core()->getConfig("bin.dbginfo.debuginfod_urls"));
+    ui->debuginfodCheckBox->setChecked(
+            LOCK(session, { return rizin->getConfigb("bin.dbginfo.debuginfod"); }));
+    ui->debuginfodLineEdit->setText(
+            LOCK(session, { return rizin->getConfig("bin.dbginfo.debuginfod_urls"); }));
 
     // Fill the plugins combo
-    asmPlugins = Core()->getRAsmPluginDescriptions();
+    asmPlugins = LOCK(session, { return rizin->getRAsmPluginDescriptions(); });
     for (const auto &plugin : std::as_const(asmPlugins)) {
         ui->archComboBox->addItem(plugin.name, plugin.name);
     }
@@ -46,14 +49,15 @@ InitialOptionsDialog::InitialOptionsDialog(MainWindow *main)
     updateCPUComboBox();
 
     // os combo box
-    for (const auto &plugin : Core()->getConfigOptions("asm.os")) {
+    for (const auto &plugin : LOCK(session, { return rizin->getConfigOptions("asm.os"); })) {
         ui->kernelComboBox->addItem(plugin, plugin);
     }
 
     setTooltipWithConfigHelp(ui->kernelComboBox, "asm.os");
     setTooltipWithConfigHelp(ui->bitsComboBox, "asm.bits");
 
-    for (const auto &plugin : Core()->getBinPluginDescriptions(true, false)) {
+    for (const auto &plugin :
+         LOCK(session, { return rizin->getBinPluginDescriptions(true, false); })) {
         ui->formatComboBox->addItem(plugin.name, QVariant::fromValue(plugin));
     }
 
@@ -303,7 +307,9 @@ void InitialOptionsDialog::loadOptions(const InitialOptions &options)
 
 void InitialOptionsDialog::setTooltipWithConfigHelp(QWidget *w, const char *config)
 {
-    w->setToolTip(QString("%1 (%2)").arg(Core()->getConfigDescription(config)).arg(config));
+    w->setToolTip(QString("%1 (%2)")
+                          .arg(LOCK(session, { return rizin->getConfigDescription(config); }))
+                          .arg(config));
 }
 
 QString InitialOptionsDialog::getSelectedArch() const
@@ -375,11 +381,12 @@ void InitialOptionsDialog::setupAndStartAnalysis()
 
     // Where the bin header is located in the file (-B)
     if (ui->entryLoadOffset->text().length() > 0) {
-        options.binLoadAddr = Core()->math(ui->entryLoadOffset->text());
+        options.binLoadAddr = LOCK(session, { return rizin->math(ui->entryLoadOffset->text()); });
     }
 
-    options.mapAddr =
-            Core()->math(ui->entryMapOffset->text()); // Where to map the file once loaded (-m)
+    options.mapAddr = LOCK(session, {
+        return rizin->math(ui->entryMapOffset->text());
+    }); // Where to map the file once loaded (-m)
     options.arch = getSelectedArch();
     options.cpu = getSelectedCPU();
     options.bits = getSelectedBits();
@@ -401,8 +408,9 @@ void InitialOptionsDialog::setupAndStartAnalysis()
         options.script = ui->scriptLineEdit->text();
     }
     if (ui->debuginfodCheckBox->isChecked()) {
-        Core()->setConfig("bin.dbginfo.debuginfod", true);
-        Core()->setConfig("bin.dbginfo.debuginfod_urls", ui->debuginfodLineEdit->text());
+        LOCK(session, { rizin->setConfig("bin.dbginfo.debuginfod", true); });
+        LOCK(session,
+             { rizin->setConfig("bin.dbginfo.debuginfod_urls", ui->debuginfodLineEdit->text()); });
     }
 
     options.endian = getSelectedEndianness();
@@ -426,7 +434,7 @@ void InitialOptionsDialog::setupAndStartAnalysis()
         break;
     }
 
-    auto *analysisTask = new AnalysisTask(Session());
+    auto *analysisTask = new AnalysisTask(session);
     analysisTask->setOptions(options);
 
     MainWindow *main = this->main;
@@ -446,7 +454,7 @@ void InitialOptionsDialog::setupAndStartAnalysis()
     taskDialog->setAttribute(Qt::WA_DeleteOnClose);
     taskDialog->show();
 
-    Session()->getAsyncTaskManager()->start(analysisTaskPtr);
+    session->getAsyncTaskManager()->start(analysisTaskPtr);
 
     done(0);
 

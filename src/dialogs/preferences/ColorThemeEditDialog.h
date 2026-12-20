@@ -5,7 +5,9 @@
 
 #include <memory>
 
+class ColorThemeListView;
 class DisassemblyWidget;
+class Session;
 
 namespace Ui {
 class ColorThemeEditDialog;
@@ -19,7 +21,7 @@ class ColorThemeEditDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit ColorThemeEditDialog(QWidget *parent = nullptr);
+    explicit ColorThemeEditDialog(Session *session, QWidget *parent = nullptr);
     ~ColorThemeEditDialog() override;
 
 public slots:
@@ -52,7 +54,11 @@ private:
     std::unique_ptr<Ui::ColorThemeEditDialog> ui;
     QSignalBlocker configSignalBlocker;
     DisassemblyWidget *previewDisasmWidget;
+    ColorThemeListView *colorThemeListView;
     QString colorTheme;
+
+private:
+    Session *session;
 };
 
 #endif // COLORTHEMEEDITDIALOG_H

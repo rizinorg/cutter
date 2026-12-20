@@ -4,7 +4,7 @@
 #include "CutterDockWidget.h"
 #include "CutterTreeView.h"
 #include "common/AddressableItemModel.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "menus/AddressableItemContextMenu.h"
 
 #include <QAbstractItemModel>
@@ -46,10 +46,11 @@ public:
         this->connect(this->selectionModel(), &QItemSelectionModel::currentChanged, this,
                       &AddressableItemList<BaseListWidget>::onSelectedItemChanged);
     }
-    void setMainWindow(MainWindow *mainWindow)
+    void setMainWindow(Session *session, MainWindow *mainWindow)
     {
         this->mainWindow = mainWindow;
-        setItemContextMenu(new AddressableItemContextMenu(this, mainWindow));
+        this->session = session;
+        setItemContextMenu(new AddressableItemContextMenu(session, this, mainWindow));
         this->addActions(this->getItemContextMenu()->actions());
     }
 
@@ -95,7 +96,7 @@ protected:
         }
 
         auto offset = addressableModel->address(index);
-        Session()->seekAndShow(offset);
+        session->seekAndShow(offset);
     }
     virtual void onSelectedItemChanged(const QModelIndex &index) { updateMenuFromItem(index); }
     void updateMenuFromItem(const QModelIndex &index)
@@ -114,6 +115,7 @@ private:
     AddressableItemModelI *addressableModel = nullptr;
     AddressableItemContextMenu *itemContextMenu = nullptr;
     MainWindow *mainWindow = nullptr;
+    Session *session = nullptr;
 };
 
 /**

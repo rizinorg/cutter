@@ -14,7 +14,7 @@ if (-not $dist) {
 $FRIDA_VERSION = "17.17.0"
 
 if (-not (Test-Path -Path 'rz-frida\meson.build' -PathType Leaf)) {
-    git clone https://github.com/rizinorg/rz-frida.git --depth 1 --branch "dev" rz-frida
+    git clone https://github.com/PremadeS/rz-frida.git --depth 1 --branch "view-context" rz-frida
 }
 cd rz-frida
 if (-not (Test-Path -Path 'frida-core-devkit\frida-core.h' -PathType Leaf)) {

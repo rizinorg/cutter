@@ -1,12 +1,15 @@
 #ifndef BASEFIND_SEARCH_DIALOG_H
 #define BASEFIND_SEARCH_DIALOG_H
 
+#include "core/sessions/Session.h"
+
 #include <QDialog>
 #include <QListWidgetItem>
 #include <QProgressBar>
 
-#include <core/Cutter.h>
 #include <memory>
+
+class Session;
 
 namespace Ui {
 class BaseFindSearchDialog;
@@ -22,7 +25,7 @@ class BaseFindSearchDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit BaseFindSearchDialog(QWidget *parent = nullptr);
+    explicit BaseFindSearchDialog(Session *session, QWidget *parent = nullptr);
     ~BaseFindSearchDialog();
 
     void show(RzBaseFindOpt *opts);

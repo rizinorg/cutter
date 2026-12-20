@@ -2,7 +2,7 @@
 
 #include "common/ColorThemeWorker.h"
 #include "common/Configuration.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 ColorThemeComboBox::ColorThemeComboBox(QWidget *parent) : QComboBox(parent), showOnlyCustom(false)
 {
@@ -16,8 +16,9 @@ void ColorThemeComboBox::updateFromConfig(bool interfaceThemeChanged)
     const QSignalBlocker signalBlockerColorBox(this);
 
     const int curInterfaceThemeIndex = Config()->getInterfaceTheme();
-    const QList<QString> themes(showOnlyCustom ? ThemeWorker().customThemes()
-                                               : Core()->getColorThemes());
+    const QList<QString> themes(
+            showOnlyCustom ? ThemeWorker().customThemes()
+                           : LOCK(ThemeWorker().getSession(), { return rizin->getColorThemes(); }));
 
     clear();
     for (const QString &theme : themes) {

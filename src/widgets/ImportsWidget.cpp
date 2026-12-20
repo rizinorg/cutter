@@ -10,7 +10,10 @@
 #include <QShortcut>
 #include <QTreeWidget>
 
-ImportsModel::ImportsModel(QObject *parent) : AddressableItemModel(parent) {}
+ImportsModel::ImportsModel(Session *session, QObject *parent)
+    : AddressableItemModel(parent), session(session)
+{
+}
 
 int ImportsModel::rowCount(const QModelIndex &parent) const
 {
@@ -51,7 +54,7 @@ QVariant ImportsModel::data(const QModelIndex &index, int role) const
         case ImportsModel::NameColumn:
             return import.name;
         case ImportsModel::CommentColumn:
-            return Core()->getCommentAt(import.plt);
+            return LOCK(session, { return rizin->getCommentAt(import.plt); });
         default:
             break;
         }
@@ -110,12 +113,12 @@ QString ImportsModel::libname(const QModelIndex &index) const
 void ImportsModel::reload()
 {
     beginResetModel();
-    imports = Core()->getAllImports();
+    imports = LOCK(session, { return rizin->getAllImports(); });
     endResetModel();
 }
 
-ImportsProxyModel::ImportsProxyModel(ImportsModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+ImportsProxyModel::ImportsProxyModel(Session *session, ImportsModel *sourceModel, QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -157,7 +160,9 @@ bool ImportsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     case ImportsModel::NameColumn:
         return leftImport.name < rightImport.name;
     case ImportsModel::CommentColumn:
-        return Core()->getCommentAt(leftImport.plt) < Core()->getCommentAt(rightImport.plt);
+        return LOCK(session, {
+            return rizin->getCommentAt(leftImport.plt) < rizin->getCommentAt(rightImport.plt);
+        });
 
     default:
         break;
@@ -170,10 +175,10 @@ bool ImportsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
  * Imports Widget
  */
 
-ImportsWidget::ImportsWidget(MainWindow *main)
-    : ListDockWidget(main),
-      importsModel(new ImportsModel(this)),
-      importsProxyModel(new ImportsProxyModel(importsModel, this))
+ImportsWidget::ImportsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
+      importsModel(new ImportsModel(session, this)),
+      importsProxyModel(new ImportsProxyModel(session, importsModel, this))
 {
     setWindowTitle(tr("Imports"));
     setObjectName("ImportsWidget");
@@ -184,9 +189,9 @@ ImportsWidget::ImportsWidget(MainWindow *main)
     const QShortcut *toggleShortcut = Shortcuts()->makeQShortcut("Imports.toggle", main);
     connect(toggleShortcut, &QShortcut::activated, this, [=, this]() { toggleDockWidget(true); });
 
-    Session()->connect(&DebugController::codeRebased, this, &ImportsWidget::refreshImports);
-    Session()->connect(&Session::refreshAll, this, &ImportsWidget::refreshImports);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&DebugController::codeRebased, this, &ImportsWidget::refreshImports);
+    session->connect(&Session::refreshAll, this, &ImportsWidget::refreshImports);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(importsModel, ImportsModel::CommentColumn);
     });
 }

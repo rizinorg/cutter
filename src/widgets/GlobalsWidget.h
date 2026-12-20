@@ -37,7 +37,7 @@ public:
     enum Column : ut8 { AddressColumn = 0, TypeColumn, NameColumn, CommentColumn, ColumnCount };
     enum Role : ut16 { GlobalDescriptionRole = Qt::UserRole };
 
-    GlobalsModel(QObject *parent = nullptr);
+    GlobalsModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -48,6 +48,9 @@ public:
 
     RVA address(const QModelIndex &index) const override;
     QString name(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -58,11 +61,14 @@ class GlobalsProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    GlobalsProxyModel(GlobalsModel *sourceModel, QObject *parent = nullptr);
+    GlobalsProxyModel(Session *session, GlobalsModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -73,7 +79,7 @@ class GlobalsWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit GlobalsWidget(MainWindow *main);
+    explicit GlobalsWidget(Session *session, MainWindow *main);
     ~GlobalsWidget();
 
 private slots:

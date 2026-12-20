@@ -1,7 +1,7 @@
 #ifndef CUTTER_INITIALOPTIONS_H
 #define CUTTER_INITIALOPTIONS_H
 
-#include "core/Cutter.h" // IWYU pragma: keep
+#include "core/sessions/Session.h"
 
 /**
  * @brief The CommandDescription struct is a pair of a Rizin command and its description

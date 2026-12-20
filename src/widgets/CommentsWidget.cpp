@@ -8,7 +8,10 @@
 #include <QMenu>
 #include <QShortcut>
 
-CommentsModel::CommentsModel(QObject *parent) : AddressableItemModel<>(parent), nested(false) {}
+CommentsModel::CommentsModel(Session *session, QObject *parent)
+    : AddressableItemModel<>(parent), nested(false), session(session)
+{
+}
 
 bool CommentsModel::isNested() const
 {
@@ -124,7 +127,7 @@ QVariant CommentsModel::data(const QModelIndex &index, int role) const
             case CommentsModel::OffsetColumn:
                 return rzAddressString(comment.offset);
             case CommentsModel::FunctionColumn:
-                return Core()->flagAt(comment.offset);
+                return LOCK(session, { return rizin->flagAt(comment.offset); });
             case CommentsModel::CommentColumn:
                 return comment.name;
             default:
@@ -173,8 +176,9 @@ QVariant CommentsModel::headerData(int section, Qt::Orientation, int role) const
     return QVariant();
 }
 
-CommentsProxyModel::CommentsProxyModel(CommentsModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+CommentsProxyModel::CommentsProxyModel(Session *session, CommentsModel *sourceModel,
+                                       QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -218,7 +222,9 @@ bool CommentsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     case CommentsModel::OffsetColumn:
         return leftComment.offset < rightComment.offset;
     case CommentsModel::FunctionColumn:
-        return Core()->flagAt(leftComment.offset) < Core()->flagAt(rightComment.offset);
+        return LOCK(session, {
+            return rizin->flagAt(leftComment.offset) < rizin->flagAt(rightComment.offset);
+        });
     case CommentsModel::CommentColumn:
         return leftComment.name < rightComment.name;
     default:
@@ -228,10 +234,10 @@ bool CommentsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     return false;
 }
 
-CommentsWidget::CommentsWidget(MainWindow *main)
-    : ListDockWidget(main),
-      commentsModel(new CommentsModel(this)),
-      commentsProxyModel(new CommentsProxyModel(commentsModel, this)),
+CommentsWidget::CommentsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
+      commentsModel(new CommentsModel(session, this)),
+      commentsProxyModel(new CommentsProxyModel(session, commentsModel, this)),
       actionHorizontal(tr("Horizontal"), this),
       actionVertical(tr("Vertical"), this),
       titleContextMenu(new QMenu(this))
@@ -256,9 +262,9 @@ CommentsWidget::CommentsWidget(MainWindow *main)
     connect(this, &QWidget::customContextMenuRequested, this,
             &CommentsWidget::showTitleContextMenu);
 
-    Session()->connect(&DebugController::codeRebased, this, &CommentsWidget::refreshTree);
-    Session()->connect(&RizinWrapper::commentsChanged, this, &CommentsWidget::refreshTree);
-    Session()->connect(&Session::refreshAll, this, &CommentsWidget::refreshTree);
+    session->connect(&DebugController::codeRebased, this, &CommentsWidget::refreshTree);
+    session->connect(&RizinWrapper::commentsChanged, this, &CommentsWidget::refreshTree);
+    session->connect(&Session::refreshAll, this, &CommentsWidget::refreshTree);
 }
 
 CommentsWidget::~CommentsWidget() {}
@@ -288,12 +294,13 @@ void CommentsWidget::refreshTree()
 {
     commentsModel->beginResetModel();
 
-    commentsModel->comments = Core()->getAllComments("CCu");
+    commentsModel->comments = LOCK(session, { return rizin->getAllComments("CCu"); });
     commentsModel->nestedComments.clear();
     QMap<QString, size_t> nestedCommentMapping;
     for (const CommentDescription &comment : commentsModel->comments) {
         RVA offset = RVA_INVALID;
-        const QString fcnName = Core()->nearestFlag(comment.offset, &offset);
+        const QString fcnName =
+                LOCK(session, { return rizin->nearestFlag(comment.offset, &offset); });
         auto nestedCommentIt = nestedCommentMapping.find(fcnName);
         if (nestedCommentIt == nestedCommentMapping.end()) {
             nestedCommentMapping.insert(fcnName, commentsModel->nestedComments.size());

@@ -88,7 +88,10 @@ static const SearchKindInfo &searchKindInfo(SearchKind kind)
     return searchKinds[1];
 }
 
-SearchModel::SearchModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+SearchModel::SearchModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int SearchModel::rowCount(const QModelIndex &) const
 {
@@ -140,12 +143,15 @@ QVariant SearchModel::data(const QModelIndex &index, int role) const
         QString previewContent = QString();
         // if result is CODE, show disassembly
         if (!exp.code.isEmpty()) {
-            previewContent =
-                    Core()->getDisassemblyPreview(exp.offset, kMaxTooltipDisasmPreviewLines)
-                            .join("<br>");
+            previewContent = LOCK(session, {
+                                 return rizin->getDisassemblyPreview(exp.offset,
+                                                                     kMaxTooltipDisasmPreviewLines);
+                             }).join("<br>");
             // if result is DATA or Disassembly is N/A
         } else if (!exp.data.isEmpty() || previewContent.isEmpty()) {
-            previewContent = Core()->getHexdumpPreview(exp.offset, kMaxTooltipHexdumpBytes);
+            previewContent = LOCK(session, {
+                return rizin->getHexdumpPreview(exp.offset, kMaxTooltipHexdumpBytes);
+            });
         }
 
         const QFont &fnt = Config()->getBaseFont();
@@ -238,10 +244,10 @@ bool SearchSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelI
     return leftSearch.offset < rightSearch.offset;
 }
 
-SearchWidget::SearchWidget(MainWindow *main)
-    : CutterDockWidget(main),
+SearchWidget::SearchWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::SearchWidget),
-      searchModel(new SearchModel(this)),
+      searchModel(new SearchModel(session, this)),
       searchProxyModel(new SearchSortFilterProxyModel(searchModel, this))
 {
     ui->setupUi(this);
@@ -250,17 +256,16 @@ SearchWidget::SearchWidget(MainWindow *main)
     updateSearchBoundaries();
 
     ui->searchTreeView->setModel(static_cast<AddressableItemModelI *>(searchProxyModel));
-    ui->searchTreeView->setMainWindow(main);
+    ui->searchTreeView->setMainWindow(session, main);
     ui->searchTreeView->sortByColumn(SearchModel::OFFSET, Qt::AscendingOrder);
 
     setScrollMode();
 
-    Session()->connect(&DebugController::toggleDebugView, this,
-                       &SearchWidget::updateSearchBoundaries);
-    Session()->connect(&Session::refreshAll, this, &SearchWidget::refreshSearchspaces);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
-        qhelpers::emitColumnChanged(searchModel, SearchModel::COMMENT);
-    });
+    session->connect(&DebugController::toggleDebugView, this,
+                     &SearchWidget::updateSearchBoundaries);
+    session->connect(&Session::refreshAll, this, &SearchWidget::refreshSearchspaces);
+    session->connect(&RizinWrapper::commentsChanged, this,
+                     [this]() { qhelpers::emitColumnChanged(searchModel, SearchModel::COMMENT); });
 
     connect(ui->filterLineEdit, &QLineEdit::returnPressed, this, &SearchWidget::runSearch);
     connect(ui->searchButton, &QAbstractButton::clicked, this, &SearchWidget::runSearch);
@@ -279,7 +284,7 @@ void SearchWidget::updateSearchBoundaries()
 {
     QVector<std::pair<QString, const char *>> boundaries;
 
-    if (Session()->debug()->isCurrentlyDebugging() && !Session()->debug()->isCurrentlyEmulating()) {
+    if (session->debug()->isCurrentlyDebugging() && !session->debug()->isCurrentlyEmulating()) {
         boundaries = searchBoundariesDebug;
     } else {
         boundaries = searchBoundaries;
@@ -336,7 +341,8 @@ void SearchWidget::refreshSearch()
     const QString searchIn = ui->searchInCombo->currentData().toString();
 
     searchModel->beginResetModel();
-    searchModel->search = Core()->getAllSearch(searchFor, searchSpace, searchIn);
+    searchModel->search =
+            LOCK(session, { return rizin->getAllSearch(searchFor, searchSpace, searchIn); });
     searchModel->endResetModel();
 
     qhelpers::adjustColumns(ui->searchTreeView, 3, 0);

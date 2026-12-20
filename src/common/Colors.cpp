@@ -4,7 +4,8 @@
 
 #include <utility>
 
-void Colors::colorizeAssembly(RichTextPainter::List &list, QString opcode, ut64 typeNum)
+void Colors::colorizeAssembly(Session *session, RichTextPainter::List &list, QString opcode,
+                              ut64 typeNum)
 {
     RichTextPainter::CustomRichText assembly;
     assembly.highlight = false;
@@ -13,7 +14,7 @@ void Colors::colorizeAssembly(RichTextPainter::List &list, QString opcode, ut64 
     // TODO cut opcode and use op["ptr"] to colorate registers and immediate values
     assembly.text = std::move(opcode);
 
-    const QString colorName = Core()->getColorNameFromOp(typeNum);
+    const QString colorName = LOCK(session, { return rizin->getColorNameFromOp(typeNum); });
     assembly.textColor = ConfigColor(colorName);
     list.push_back(assembly);
 }

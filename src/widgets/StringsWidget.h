@@ -44,7 +44,7 @@ public:
     };
     static const int stringDescriptionRole = Qt::UserRole;
 
-    StringsModel(QObject *parent = nullptr);
+    StringsModel(Session *session, QObject *parent = nullptr);
 
     void setStrings(const QList<StringDescription> &strings);
 
@@ -57,6 +57,9 @@ public:
 
     RVA address(const QModelIndex &index) const override;
     const StringDescription *description(const QModelIndex &index) const;
+
+private:
+    Session *session;
 };
 
 /**
@@ -67,7 +70,7 @@ class StringsProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    StringsProxyModel(StringsModel *sourceModel, QObject *parent = nullptr);
+    StringsProxyModel(Session *session, StringsModel *sourceModel, QObject *parent = nullptr);
     void setSelectedSection(QString section);
 
 protected:
@@ -75,6 +78,9 @@ protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 
     QString selectedSection;
+
+private:
+    Session *session;
 };
 
 /**
@@ -85,7 +91,7 @@ class StringsWidget : public CutterDockWidget
     Q_OBJECT
 
 public:
-    explicit StringsWidget(MainWindow *main);
+    explicit StringsWidget(Session *session, MainWindow *main);
     ~StringsWidget();
 
 private slots:

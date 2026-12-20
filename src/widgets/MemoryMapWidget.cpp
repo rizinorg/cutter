@@ -6,7 +6,8 @@
 
 #include <QShortcut>
 
-MemoryMapModel::MemoryMapModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent)
+MemoryMapModel::MemoryMapModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
 {
 }
 
@@ -40,7 +41,7 @@ QVariant MemoryMapModel::data(const QModelIndex &index, int role) const
         case PermColumn:
             return memoryMap.permission;
         case CommentColumn:
-            return Core()->getCommentAt(memoryMap.addrStart);
+            return LOCK(session, { return rizin->getCommentAt(memoryMap.addrStart); });
         default:
             return QVariant();
         }
@@ -80,8 +81,8 @@ RVA MemoryMapModel::address(const QModelIndex &index) const
     return memoryMap.addrStart;
 }
 
-MemoryProxyModel::MemoryProxyModel(MemoryMapModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+MemoryProxyModel::MemoryProxyModel(Session *session, MemoryMapModel *sourceModel, QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
 }
 
@@ -110,8 +111,10 @@ bool MemoryProxyModel::lessThan(const QModelIndex &left, const QModelIndex &righ
     case MemoryMapModel::PermColumn:
         return leftMemMap.permission < rightMemMap.permission;
     case MemoryMapModel::CommentColumn:
-        return Core()->getCommentAt(leftMemMap.addrStart)
-                < Core()->getCommentAt(rightMemMap.addrStart);
+        return LOCK(session, {
+            return rizin->getCommentAt(leftMemMap.addrStart)
+                    < rizin->getCommentAt(rightMemMap.addrStart);
+        });
     default:
         break;
     }
@@ -119,10 +122,10 @@ bool MemoryProxyModel::lessThan(const QModelIndex &left, const QModelIndex &righ
     return leftMemMap.addrStart < rightMemMap.addrStart;
 }
 
-MemoryMapWidget::MemoryMapWidget(MainWindow *main)
-    : ListDockWidget(main),
-      memoryModel(new MemoryMapModel(this)),
-      memoryProxyModel(new MemoryProxyModel(memoryModel, this)),
+MemoryMapWidget::MemoryMapWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
+      memoryModel(new MemoryMapModel(session, this)),
+      memoryProxyModel(new MemoryProxyModel(session, memoryModel, this)),
       refreshDeferrer(createRefreshDeferrer([this]() { refreshMemoryMap(); }))
 {
     setWindowTitle(tr("Memory Map"));
@@ -131,9 +134,9 @@ MemoryMapWidget::MemoryMapWidget(MainWindow *main)
     setModels(memoryProxyModel);
     ui->treeView->sortByColumn(MemoryMapModel::AddrStartColumn, Qt::AscendingOrder);
 
-    Session()->connect(&Session::refreshAll, this, &MemoryMapWidget::refreshMemoryMap);
-    Session()->connect(&RizinWrapper::registersChanged, this, &MemoryMapWidget::refreshMemoryMap);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&Session::refreshAll, this, &MemoryMapWidget::refreshMemoryMap);
+    session->connect(&RizinWrapper::registersChanged, this, &MemoryMapWidget::refreshMemoryMap);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(memoryModel, MemoryMapModel::CommentColumn);
     });
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,
@@ -148,11 +151,11 @@ void MemoryMapWidget::refreshMemoryMap()
         return;
     }
 
-    if (Session()->debug()->isCurrentlyEmulating()) {
+    if (session->debug()->isCurrentlyEmulating()) {
         return;
     }
     memoryModel->beginResetModel();
-    memoryModel->memoryMaps = Core()->getMemoryMap();
+    memoryModel->memoryMaps = LOCK(session, { return rizin->getMemoryMap(); });
     memoryModel->endResetModel();
 
     ui->treeView->resizeColumnToContents(0);

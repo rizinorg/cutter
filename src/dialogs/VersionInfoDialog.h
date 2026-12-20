@@ -8,6 +8,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class VersionInfoDialog;
 }
@@ -17,7 +19,7 @@ class VersionInfoDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit VersionInfoDialog(QWidget *parent = nullptr);
+    explicit VersionInfoDialog(Session *session, QWidget *parent = nullptr);
     ~VersionInfoDialog();
 
     enum Column : ut8 { KeyColumn = 0, ValueColumn = 1 };
@@ -47,6 +49,9 @@ private:
     std::unique_ptr<Ui::VersionInfoDialog> ui;
 
     void fillVersionInfo();
+
+private:
+    Session *session;
 };
 
 #endif // VERSIONINFODIALOG_H

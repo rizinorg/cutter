@@ -15,7 +15,10 @@
 
 #include <utility>
 
-TypesModel::TypesModel(QObject *parent) : QAbstractListModel(parent) {}
+TypesModel::TypesModel(Session *session, QObject *parent)
+    : QAbstractListModel(parent), session(session)
+{
+}
 
 QVariant TypesModel::toolTipValue(const QModelIndex &index) const
 {
@@ -25,7 +28,7 @@ QVariant TypesModel::toolTipValue(const QModelIndex &index) const
         return QVariant();
     }
 
-    return Core()->getTypeAsC(t.type).trimmed();
+    return LOCK(session, { return rizin->getTypeAsC(t.type); }).trimmed();
 }
 
 int TypesModel::rowCount(const QModelIndex &) const
@@ -96,7 +99,7 @@ QVariant TypesModel::headerData(int section, Qt::Orientation, int role) const
 
 bool TypesModel::removeRows(int row, int count, const QModelIndex &parent)
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     rz_type_db_del(rz_analysis_get_type_db(core->analysis),
                    types.at(row).type.toUtf8().constData());
@@ -157,10 +160,10 @@ bool TypesSortFilterProxyModel::lessThan(const QModelIndex &left, const QModelIn
     return leftExp.size < rightExp.size;
 }
 
-TypesWidget::TypesWidget(MainWindow *main)
-    : CutterDockWidget(main),
+TypesWidget::TypesWidget(Session *session, MainWindow *main)
+    : CutterDockWidget(session, main),
       ui(new Ui::TypesWidget),
-      typesModel(new TypesModel(this)),
+      typesModel(new TypesModel(session, this)),
       typesProxyModel(new TypesSortFilterProxyModel(typesModel, this))
 {
     ui->setupUi(this);
@@ -190,7 +193,7 @@ TypesWidget::TypesWidget(MainWindow *main)
 
     ui->quickFilterView->attachTo(ui->typesTreeView, this);
 
-    Session()->connect(&Session::refreshAll, this, &TypesWidget::refreshTypes);
+    session->connect(&Session::refreshAll, this, &TypesWidget::refreshTypes);
 
     connect(ui->quickFilterView->comboBox(), &QComboBox::currentTextChanged, this, [this]() {
         typesProxyModel->setCategory(ui->quickFilterView->comboBox()->currentData().toString());
@@ -244,7 +247,7 @@ TypesWidget::~TypesWidget() {}
 void TypesWidget::refreshTypes()
 {
     typesModel->beginResetModel();
-    typesModel->types = Core()->getAllTypes();
+    typesModel->types = LOCK(session, { return rizin->getAllTypes(); });
     typesModel->endResetModel();
 
     QStringList categories;
@@ -305,7 +308,7 @@ void TypesWidget::showTypesContextMenu(const QPoint &pt)
         }
 
         auto *typeClassMenu = new QMenu(tr("Set Type Class"), this);
-        for (const auto &typeClass : Core()->getAllTypeClasses()) {
+        for (const auto &typeClass : LOCK(session, { return rizin->getAllTypeClasses(); })) {
             auto action = new QAction(typeClass, this);
             connect(action, &QAction::triggered, this, [t, typeClass, index, this] {
                 const QModelIndex sourceIndex = typesProxyModel->mapToSource(index);
@@ -313,10 +316,10 @@ void TypesWidget::showTypesContextMenu(const QPoint &pt)
                     return;
                 }
 
-                Core()->setTypeClass(t.type, typeClass);
+                LOCK(session, { rizin->setTypeClass(t.type, typeClass); });
                 auto newType = t;
                 newType.typeClass = typeClass;
-                typesModel->types[sourceIndex.row()] = newType;
+                typesModel->types[sourceIndex.row()] = std::move(newType);
                 emit typesModel->dataChanged(index, index);
             });
             typeClassMenu->addAction(action);
@@ -340,7 +343,7 @@ void TypesWidget::showTypesContextMenu(const QPoint &pt)
 
 void TypesWidget::onActionExportTypesTriggered()
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     char *str = rz_core_types_as_c_all(core, true);
     if (!str) {
@@ -373,7 +376,7 @@ void TypesWidget::onActionLoadNewTypesTriggered()
 
     const auto t = index.data(TypesModel::typeDescriptionRole).value<TypeDescription>();
 
-    TypesInteractionDialog dialog(this);
+    TypesInteractionDialog dialog(session, this);
     connect(&dialog, &TypesInteractionDialog::newTypesLoaded, this, &TypesWidget::refreshTypes);
     dialog.setWindowTitle(tr("Load New Types"));
     dialog.exec();
@@ -388,7 +391,7 @@ void TypesWidget::viewType(bool readOnly)
         return;
     }
 
-    TypesInteractionDialog dialog(this, readOnly);
+    TypesInteractionDialog dialog(session, this, readOnly);
     const auto t = index.data(TypesModel::typeDescriptionRole).value<TypeDescription>();
     if (!readOnly) {
         dialog.setWindowTitle(tr("Edit Type: ") + t.type);
@@ -396,7 +399,7 @@ void TypesWidget::viewType(bool readOnly)
     } else {
         dialog.setWindowTitle(tr("View Type: ") + t.type + tr(" (Read Only)"));
     }
-    dialog.fillTextArea(Core()->getTypeAsC(t.type));
+    dialog.fillTextArea(LOCK(session, { return rizin->getTypeAsC(t.type); }));
     dialog.setTypeName(t.type);
     dialog.exec();
 }
@@ -454,9 +457,9 @@ void TypesWidget::onActionRenameTypeTriggered()
         if (result.isEmpty() || result == exp.type) {
             return;
         }
-        Core()->renameType(exp.type, result);
+        LOCK(session, { rizin->renameType(exp.type, result); });
         exp.type = result;
-        typesModel->types[index.row()] = exp;
+        typesModel->types[index.row()] = std::move(exp);
         emit typesModel->dataChanged(index, index);
     }
 }
@@ -467,12 +470,12 @@ void TypesWidget::typeItemDoubleClicked(const QModelIndex &index)
         return;
     }
 
-    TypesInteractionDialog dialog(this, true);
+    TypesInteractionDialog dialog(session, this, true);
     const auto t = index.data(TypesModel::typeDescriptionRole).value<TypeDescription>();
     if (t.category == "Primitive") {
         return;
     }
-    dialog.fillTextArea(Core()->getTypeAsC(t.type));
+    dialog.fillTextArea(LOCK(session, { return rizin->getTypeAsC(t.type); }));
     dialog.setWindowTitle(tr("View Type: ") + t.type + tr(" (Read Only)"));
     dialog.setTypeName(t.type);
     dialog.exec();
@@ -487,7 +490,7 @@ void TypesWidget::showUsages()
     }
     const auto t = index.data(TypesModel::typeDescriptionRole).value<TypeDescription>();
 
-    TypesVariablesDialog tvd(this, t.type);
+    TypesVariablesDialog tvd(session, this, t.type);
     tvd.exec();
 }
 

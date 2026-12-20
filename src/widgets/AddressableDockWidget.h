@@ -14,7 +14,7 @@ class AddressableDockWidget : public CutterDockWidget
 {
     Q_OBJECT
 public:
-    AddressableDockWidget(MainWindow *parent);
+    AddressableDockWidget(Session *session, MainWindow *parent);
     ~AddressableDockWidget() override {}
 
     CutterSeekable *getSeekable() const;

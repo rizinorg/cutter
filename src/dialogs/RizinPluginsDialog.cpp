@@ -3,18 +3,18 @@
 #include "Configuration.h"
 #include "common/DisassemblyPreview.h"
 #include "common/Helpers.h"
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_RizinPluginsDialog.h"
 
 #include <QString>
 #include <QTreeWidgetItem>
 
-RizinPluginsDialog::RizinPluginsDialog(QWidget *parent)
+RizinPluginsDialog::RizinPluginsDialog(Session *session, QWidget *parent)
     : QDialog(parent), ui(new Ui::RizinPluginsDialog)
 {
     ui->setupUi(this);
 
-    for (const auto &plugin : Core()->getBinPluginDescriptions()) {
+    for (const auto &plugin : LOCK(session, { return rizin->getBinPluginDescriptions(); })) {
         auto *item = new QTreeWidgetItem();
         item->setText(0, plugin.name);
         item->setText(1, plugin.description);
@@ -25,7 +25,7 @@ RizinPluginsDialog::RizinPluginsDialog(QWidget *parent)
     ui->rzBinTreeWidget->sortByColumn(0, Qt::AscendingOrder);
     qhelpers::adjustColumns(ui->rzBinTreeWidget, 0);
 
-    for (const auto &plugin : Core()->getRIOPluginDescriptions()) {
+    for (const auto &plugin : LOCK(session, { return rizin->getRIOPluginDescriptions(); })) {
         auto *item = new QTreeWidgetItem();
         item->setText(0, plugin.name);
         item->setText(1, plugin.description);
@@ -36,7 +36,7 @@ RizinPluginsDialog::RizinPluginsDialog(QWidget *parent)
     ui->rzIOTreeWidget->sortByColumn(0, Qt::AscendingOrder);
     qhelpers::adjustColumns(ui->rzIOTreeWidget, 0);
 
-    for (const auto &plugin : Core()->getRCorePluginDescriptions()) {
+    for (const auto &plugin : LOCK(session, { return rizin->getRCorePluginDescriptions(); })) {
         auto *item = new QTreeWidgetItem();
         item->setText(0, plugin.name);
         item->setText(1, plugin.description);
@@ -46,7 +46,7 @@ RizinPluginsDialog::RizinPluginsDialog(QWidget *parent)
     ui->rzCoreTreeWidget->sortByColumn(0, Qt::AscendingOrder);
     qhelpers::adjustColumns(ui->rzCoreTreeWidget, 0);
 
-    for (const auto &plugin : Core()->getRAsmPluginDescriptions()) {
+    for (const auto &plugin : LOCK(session, { return rizin->getRAsmPluginDescriptions(); })) {
         auto *item = new QTreeWidgetItem();
         item->setText(0, plugin.name);
         item->setText(1, plugin.architecture);

@@ -7,7 +7,10 @@
 #include <QShortcut>
 #include <QVBoxLayout>
 
-SegmentsModel::SegmentsModel(QObject *parent) : AddressableItemModel<QAbstractListModel>(parent) {}
+SegmentsModel::SegmentsModel(Session *session, QObject *parent)
+    : AddressableItemModel<QAbstractListModel>(parent), session(session)
+{
+}
 
 int SegmentsModel::rowCount(const QModelIndex &) const
 {
@@ -56,7 +59,7 @@ QVariant SegmentsModel::data(const QModelIndex &index, int role) const
         case SegmentsModel::PermColumn:
             return segment.perm;
         case SegmentsModel::CommentColumn:
-            return Core()->getCommentAt(segment.vaddr);
+            return LOCK(session, { return rizin->getCommentAt(segment.vaddr); });
         default:
             return QVariant();
         }
@@ -109,8 +112,9 @@ QString SegmentsModel::name(const QModelIndex &index) const
     return segment.name;
 }
 
-SegmentsProxyModel::SegmentsProxyModel(SegmentsModel *sourceModel, QObject *parent)
-    : AddressableFilterProxyModel(sourceModel, parent)
+SegmentsProxyModel::SegmentsProxyModel(Session *session, SegmentsModel *sourceModel,
+                                       QObject *parent)
+    : AddressableFilterProxyModel(sourceModel, parent), session(session)
 {
     setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -130,17 +134,19 @@ bool SegmentsProxyModel::lessThan(const QModelIndex &left, const QModelIndex &ri
     case SegmentsModel::EndAddressColumn:
         return leftSegment.vaddr < rightSegment.vaddr;
     case SegmentsModel::CommentColumn:
-        return Core()->getCommentAt(leftSegment.vaddr) < Core()->getCommentAt(rightSegment.vaddr);
+        return LOCK(session, {
+            return rizin->getCommentAt(leftSegment.vaddr) < rizin->getCommentAt(rightSegment.vaddr);
+        });
     default:
         break;
     }
     return false;
 }
 
-SegmentsWidget::SegmentsWidget(MainWindow *main)
-    : ListDockWidget(main),
-      segmentsModel(new SegmentsModel(this)),
-      proxyModel(new SegmentsProxyModel(segmentsModel, this))
+SegmentsWidget::SegmentsWidget(Session *session, MainWindow *main)
+    : ListDockWidget(session, main),
+      segmentsModel(new SegmentsModel(session, this)),
+      proxyModel(new SegmentsProxyModel(session, segmentsModel, this))
 {
     setObjectName("SegmentsWidget");
     setWindowTitle(tr("Segments"));
@@ -149,9 +155,9 @@ SegmentsWidget::SegmentsWidget(MainWindow *main)
 
     ui->treeView->sortByColumn(SegmentsModel::NameColumn, Qt::AscendingOrder);
 
-    Session()->connect(&Session::refreshAll, this, &SegmentsWidget::refreshSegments);
-    Session()->connect(&DebugController::codeRebased, this, &SegmentsWidget::refreshSegments);
-    Session()->connect(&RizinWrapper::commentsChanged, this, [this]() {
+    session->connect(&Session::refreshAll, this, &SegmentsWidget::refreshSegments);
+    session->connect(&DebugController::codeRebased, this, &SegmentsWidget::refreshSegments);
+    session->connect(&RizinWrapper::commentsChanged, this, [this]() {
         qhelpers::emitColumnChanged(segmentsModel, SegmentsModel::CommentColumn);
     });
     connect(ui->quickFilterView, &QuickFilterView::filterTextChanged, this,
@@ -163,7 +169,7 @@ SegmentsWidget::~SegmentsWidget() {}
 void SegmentsWidget::refreshSegments()
 {
     segmentsModel->beginResetModel();
-    segmentsModel->segments = Core()->getAllSegments();
+    segmentsModel->segments = LOCK(session, { return rizin->getAllSegments(); });
     segmentsModel->endResetModel();
 
     qhelpers::adjustColumns(ui->treeView, SegmentsModel::ColumnCount, 0);

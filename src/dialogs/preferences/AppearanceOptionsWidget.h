@@ -1,13 +1,14 @@
 #ifndef AppearanceOptionsWidget_H
 #define AppearanceOptionsWidget_H
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <QDialog>
 #include <QPushButton>
 
 #include <memory>
 
+class Session;
 class PreferencesDialog;
 
 namespace Ui {
@@ -22,7 +23,7 @@ class AppearanceOptionsWidget : public QDialog
     Q_OBJECT
 
 public:
-    explicit AppearanceOptionsWidget(PreferencesDialog *dialog);
+    explicit AppearanceOptionsWidget(Session *session, PreferencesDialog *dialog);
     ~AppearanceOptionsWidget();
 
 private:
@@ -73,6 +74,9 @@ private:
      */
     QIcon getIconFromSvg(const QString &fileName, const QColor &after,
                          const QColor &before = QColor());
+
+private:
+    Session *session;
 };
 
 #endif // ASMOPTIONSDIALOG_H

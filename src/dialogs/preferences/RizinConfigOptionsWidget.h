@@ -12,6 +12,8 @@
 
 #include <memory>
 
+class Session;
+
 namespace Ui {
 class RizinConfigOptionsWidget;
 }
@@ -33,7 +35,7 @@ public:
     enum Column : ut8 { NameColumn = 0, ValueColumn, DescColumn, ColumnCount };
     enum Role : ut16 { EvaluableVarRole = Qt::UserRole + 1 };
 
-    RizinConfigOptionsModel(QObject *parent = nullptr);
+    RizinConfigOptionsModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -58,6 +60,9 @@ public:
 
     void refresh();
     QList<QString> getCategories() const;
+
+private:
+    Session *session;
 };
 
 /**
@@ -137,7 +142,7 @@ class RizinConfigOptionsWidget : public QDialog
     Q_OBJECT
 
 public:
-    explicit RizinConfigOptionsWidget(PreferencesDialog *parent = nullptr);
+    explicit RizinConfigOptionsWidget(Session *session, PreferencesDialog *parent = nullptr);
     ~RizinConfigOptionsWidget();
 
 private:
@@ -169,6 +174,9 @@ private:
                                    const QVector<int> &roles);
     OptionChanged getOptionChangedFromEvalVar(const QString &name);
     void triggerOptionsChanged(int option) const;
+
+private:
+    Session *session;
 };
 
 #endif // RIZINCONFIGOPTIONSWIDGET_H

@@ -1,7 +1,7 @@
 #include "VersionInfoDialog.h"
 
-#include "Cutter.h"
 #include "common/Helpers.h"
+#include "core/sessions/Session.h"
 #include "ui_VersionInfoDialog.h"
 
 #include <QClipboard>
@@ -12,8 +12,8 @@
 #include <QStringList>
 #include <QTreeWidget>
 
-VersionInfoDialog::VersionInfoDialog(QWidget *parent)
-    : QDialog(parent), ui(new Ui::VersionInfoDialog)
+VersionInfoDialog::VersionInfoDialog(Session *session, QWidget *parent)
+    : QDialog(parent), ui(new Ui::VersionInfoDialog), session(session)
 {
     ui->setupUi(this);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint));
@@ -155,7 +155,7 @@ void VersionInfoDialog::onCopyVersionInfoButtonClicked()
 
 void VersionInfoDialog::fillVersionInfo()
 {
-    auto rizin = Session()->lock();
+    auto rizin = session->lock();
     RzCore *core = rizin.core();
     RzBinObject *bobj = rz_bin_cur_object(core->bin);
     if (!bobj) {

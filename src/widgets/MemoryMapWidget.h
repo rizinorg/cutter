@@ -42,7 +42,7 @@ public:
     };
     enum Role : ut16 { MemoryDescriptionRole = Qt::UserRole };
 
-    MemoryMapModel(QObject *parent = nullptr);
+    MemoryMapModel(Session *session, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -52,6 +52,9 @@ public:
                         int role = Qt::DisplayRole) const override;
 
     RVA address(const QModelIndex &index) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -62,11 +65,14 @@ class MemoryProxyModel : public AddressableFilterProxyModel
     Q_OBJECT
 
 public:
-    MemoryProxyModel(MemoryMapModel *sourceModel, QObject *parent = nullptr);
+    MemoryProxyModel(Session *session, MemoryMapModel *sourceModel, QObject *parent = nullptr);
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
+
+private:
+    Session *session;
 };
 
 /**
@@ -77,7 +83,7 @@ class MemoryMapWidget : public ListDockWidget
     Q_OBJECT
 
 public:
-    explicit MemoryMapWidget(MainWindow *main);
+    explicit MemoryMapWidget(Session *session, MainWindow *main);
     ~MemoryMapWidget();
 
 private slots:

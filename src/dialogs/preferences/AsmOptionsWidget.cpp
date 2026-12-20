@@ -8,14 +8,14 @@
 #include <QFontDialog>
 #include <QLabel>
 
-AsmOptionsWidget::AsmOptionsWidget(PreferencesDialog *dialog)
-    : QDialog(dialog), ui(new Ui::AsmOptionsWidget)
+AsmOptionsWidget::AsmOptionsWidget(Session *session, PreferencesDialog *dialog)
+    : QDialog(dialog), ui(new Ui::AsmOptionsWidget), session(session)
 {
 
     ui->setupUi(this);
 
     ui->syntaxComboBox->blockSignals(true);
-    for (const auto &syntax : Core()->getConfigOptions("asm.syntax")) {
+    for (const auto &syntax : LOCK(session, { return rizin->getConfigOptions("asm.syntax"); })) {
         ui->syntaxComboBox->addItem(syntax, syntax);
     }
     ui->syntaxComboBox->blockSignals(false);
@@ -68,8 +68,8 @@ AsmOptionsWidget::AsmOptionsWidget(PreferencesDialog *dialog)
             &AsmOptionsWidget::offsetCheckBoxToggled);
     connect(ui->relOffsetCheckBox, &QCheckBox::toggled, this,
             &AsmOptionsWidget::relOffCheckBoxToggled);
-    Session()->connect(&Session::asmOptionsChanged, this,
-                       &AsmOptionsWidget::updateAsmOptionsFromVars);
+    session->connect(&Session::asmOptionsChanged, this,
+                     &AsmOptionsWidget::updateAsmOptionsFromVars);
 
     connect(ui->varTooltipsCheckBox, &QCheckBox::toggled, [this](bool checked) {
         Config()->setShowVarTooltips(checked);
@@ -106,40 +106,41 @@ AsmOptionsWidget::~AsmOptionsWidget() {}
 
 void AsmOptionsWidget::updateAsmOptionsFromVars()
 {
-    const bool cmtRightEnabled = Config()->getConfigBool("asm.cmt.right");
+    const bool cmtRightEnabled = LOCK(session, { return rizin->getConfigb("asm.cmt.right"); });
     ui->cmtcolSpinBox->blockSignals(true);
-    ui->cmtcolSpinBox->setValue(Config()->getConfigInt("asm.cmt.col"));
+    ui->cmtcolSpinBox->setValue(LOCK(session, { return rizin->getConfigi("asm.cmt.col"); }));
     ui->cmtcolSpinBox->blockSignals(false);
     ui->cmtcolSpinBox->setEnabled(cmtRightEnabled);
 
-    const bool offsetsEnabled = Config()->getConfigBool("asm.offset");
+    const bool offsetsEnabled = LOCK(session, { return rizin->getConfigb("asm.offset"); });
     ui->relOffsetLabel->setEnabled(offsetsEnabled);
     ui->relOffsetCheckBox->setEnabled(offsetsEnabled);
-    ui->relOffFlagsCheckBox->setEnabled(Config()->getConfigBool("asm.offset")
-                                        && Config()->getConfigBool("asm.reloff"));
+    ui->relOffFlagsCheckBox->setEnabled(
+            LOCK(session, { return rizin->getConfigb("asm.offset"); })
+            && LOCK(session, { return rizin->getConfigb("asm.reloff"); }));
 
-    const bool bytesEnabled = Config()->getConfigBool("asm.bytes");
+    const bool bytesEnabled = LOCK(session, { return rizin->getConfigb("asm.bytes"); });
     ui->bytespaceCheckBox->setEnabled(bytesEnabled);
     ui->lbytesCheckBox->setEnabled(bytesEnabled);
     ui->nbytesSpinBox->blockSignals(true);
-    ui->nbytesSpinBox->setValue(Config()->getConfigInt("asm.nbytes"));
+    ui->nbytesSpinBox->setValue(LOCK(session, { return rizin->getConfigi("asm.nbytes"); }));
     ui->nbytesSpinBox->blockSignals(false);
     ui->nbytesLabel->setEnabled(bytesEnabled);
     ui->nbytesSpinBox->setEnabled(bytesEnabled);
-    const bool varsubEnabled = Config()->getConfigBool("asm.sub.var");
+    const bool varsubEnabled = LOCK(session, { return rizin->getConfigb("asm.sub.var"); });
     ui->varsubOnlyCheckBox->setEnabled(varsubEnabled);
 
     ui->asmComboBox->blockSignals(true);
-    if (Config()->getConfigBool("asm.esil")) {
+    if (LOCK(session, { return rizin->getConfigb("asm.esil"); })) {
         ui->asmComboBox->setCurrentIndex(1);
-    } else if (Config()->getConfigBool("asm.pseudo")) {
+    } else if (LOCK(session, { return rizin->getConfigb("asm.pseudo"); })) {
         ui->asmComboBox->setCurrentIndex(2);
     } else {
         ui->asmComboBox->setCurrentIndex(0);
     }
     ui->asmComboBox->blockSignals(false);
 
-    const QString currentSyntax = Config()->getConfigString("asm.syntax");
+    const QString currentSyntax = LOCK(session, { return rizin->getConfig("asm.syntax"); });
     for (int i = 0; i < ui->syntaxComboBox->count(); i++) {
         if (ui->syntaxComboBox->itemData(i) == currentSyntax) {
             ui->syntaxComboBox->blockSignals(true);
@@ -150,9 +151,9 @@ void AsmOptionsWidget::updateAsmOptionsFromVars()
     }
 
     ui->caseComboBox->blockSignals(true);
-    if (Config()->getConfigBool("asm.ucase")) {
+    if (LOCK(session, { return rizin->getConfigb("asm.ucase"); })) {
         ui->caseComboBox->setCurrentIndex(1);
-    } else if (Config()->getConfigBool("asm.capitalize")) {
+    } else if (LOCK(session, { return rizin->getConfigb("asm.capitalize"); })) {
         ui->caseComboBox->setCurrentIndex(2);
     } else {
         ui->caseComboBox->setCurrentIndex(0);
@@ -160,11 +161,11 @@ void AsmOptionsWidget::updateAsmOptionsFromVars()
     ui->caseComboBox->blockSignals(false);
 
     ui->asmTabsSpinBox->blockSignals(true);
-    ui->asmTabsSpinBox->setValue(Config()->getConfigInt("asm.tabs"));
+    ui->asmTabsSpinBox->setValue(LOCK(session, { return rizin->getConfigi("asm.tabs"); }));
     ui->asmTabsSpinBox->blockSignals(false);
 
     ui->asmTabsOffSpinBox->blockSignals(true);
-    ui->asmTabsOffSpinBox->setValue(Config()->getConfigInt("asm.tabs.off"));
+    ui->asmTabsOffSpinBox->setValue(LOCK(session, { return rizin->getConfigi("asm.tabs.off"); }));
     ui->asmTabsOffSpinBox->blockSignals(false);
 
     ui->previewCheckBox->blockSignals(true);
@@ -176,9 +177,10 @@ void AsmOptionsWidget::updateAsmOptionsFromVars()
     QList<ConfigCheckbox>::iterator confCheckbox;
 
     // Set the value for each checkbox in "checkboxes" as it exists in the configuration
+    auto rizin = session->lock();
     for (confCheckbox = checkboxes.begin(); confCheckbox != checkboxes.end(); ++confCheckbox) {
         qhelpers::setCheckedWithoutSignals(confCheckbox->checkBox,
-                                           Config()->getConfigBool(confCheckbox->config));
+                                           rizin->getConfigb(confCheckbox->config));
     }
 }
 
@@ -191,11 +193,11 @@ void AsmOptionsWidget::resetToDefault()
 
 void AsmOptionsWidget::triggerAsmOptionsChanged() const
 {
-    Session()->disconnect(&Session::asmOptionsChanged, this,
-                          &AsmOptionsWidget::updateAsmOptionsFromVars);
-    Session()->triggerAsmOptionsChanged();
-    Session()->connect(&Session::asmOptionsChanged, this,
-                       &AsmOptionsWidget::updateAsmOptionsFromVars);
+    session->disconnect(&Session::asmOptionsChanged, this,
+                        &AsmOptionsWidget::updateAsmOptionsFromVars);
+    session->triggerAsmOptionsChanged();
+    session->connect(&Session::asmOptionsChanged, this,
+                     &AsmOptionsWidget::updateAsmOptionsFromVars);
 }
 
 void AsmOptionsWidget::onCmtcolSpinBoxValueChanged(int value)
@@ -325,12 +327,14 @@ void AsmOptionsWidget::offsetCheckBoxToggled(bool checked)
 {
     ui->relOffsetLabel->setEnabled(checked);
     ui->relOffsetCheckBox->setEnabled(checked);
-    ui->relOffFlagsCheckBox->setEnabled(checked && Config()->getConfigBool("asm.reloff"));
+    ui->relOffFlagsCheckBox->setEnabled(
+            checked && LOCK(session, { return rizin->getConfigb("asm.reloff"); }));
 }
 
 void AsmOptionsWidget::relOffCheckBoxToggled(bool checked)
 {
-    ui->relOffFlagsCheckBox->setEnabled(checked && Config()->getConfigBool("asm.offset"));
+    ui->relOffFlagsCheckBox->setEnabled(
+            checked && LOCK(session, { return rizin->getConfigb("asm.offset"); }));
 }
 
 void AsmOptionsWidget::checkboxEnabler(QCheckBox *checkBox, const QString &config)

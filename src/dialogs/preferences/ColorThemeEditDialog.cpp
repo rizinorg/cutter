@@ -10,17 +10,25 @@
 #include <QScreen>
 #include <QSortFilterProxyModel>
 
-ColorThemeEditDialog::ColorThemeEditDialog(QWidget *parent)
+ColorThemeEditDialog::ColorThemeEditDialog(Session *session, QWidget *parent)
     : QDialog(parent),
       ui(new Ui::ColorThemeEditDialog),
       configSignalBlocker(
               Config()), // Blocks signals from Config to avoid updating of widgets during editing
-      previewDisasmWidget(new DisassemblyWidget(nullptr)),
-      colorTheme(Config()->getColorTheme())
+      previewDisasmWidget(new DisassemblyWidget(session, nullptr)),
+      colorTheme(Config()->getColorTheme()),
+      session(session)
 {
     showAlphaOptions = { "gui.overview.border", "gui.overview.fill", "wordHighlight",
                          "lineHighlight",       "searchCurrent",     "searchHighlight" };
     ui->setupUi(this);
+
+    colorThemeListView = new ColorThemeListView(session, this);
+    colorThemeListView->setObjectName("colorThemeListView");
+    colorThemeListView->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+    colorThemeListView->setMinimumSize(400, 400);
+    ui->verticalLayout_5->addWidget(colorThemeListView);
+
     ui->colorComboBox->setShowOnlyCustom(true);
 
     previewDisasmWidget->setObjectName("Preview Disasm");
@@ -35,13 +43,13 @@ ColorThemeEditDialog::ColorThemeEditDialog(QWidget *parent)
     previewDisasmWidget->setFeatures(QDockWidget::NoDockWidgetFeatures);
     ui->colorPickerAndPreviewLayout->addWidget(previewDisasmWidget);
 
-    connect(ui->colorThemeListView, &ColorThemeListView::blink, previewDisasmWidget,
+    connect(colorThemeListView, &ColorThemeListView::blink, previewDisasmWidget,
             &DisassemblyWidget::colorsUpdatedSlot);
 
-    connect(ui->colorThemeListView, &ColorThemeListView::itemChanged, this,
+    connect(colorThemeListView, &ColorThemeListView::itemChanged, this,
             [this](const QColor &color) {
                 ui->colorPicker->updateColor(color);
-                const QString optionName = ui->colorThemeListView->currentIndex()
+                const QString optionName = colorThemeListView->currentIndex()
                                                    .data(Qt::UserRole)
                                                    .value<ColorOption>()
                                                    .optionName;
@@ -49,11 +57,10 @@ ColorThemeEditDialog::ColorThemeEditDialog(QWidget *parent)
             });
 
     connect(ui->filterLineEdit, &QLineEdit::textChanged, this, [this](const QString &s) {
-        static_cast<QSortFilterProxyModel *>(ui->colorThemeListView->model())
-                ->setFilterFixedString(s);
+        static_cast<QSortFilterProxyModel *>(colorThemeListView->model())->setFilterFixedString(s);
     });
 
-    ui->colorThemeListView->setCurrentIndex(ui->colorThemeListView->model()->index(0, 0));
+    colorThemeListView->setCurrentIndex(colorThemeListView->model()->index(0, 0));
 
     connect(ui->colorPicker, &ColorPicker::colorChanged, this,
             &ColorThemeEditDialog::colorOptionChanged);
@@ -70,7 +77,7 @@ ColorThemeEditDialog::~ColorThemeEditDialog()
 void ColorThemeEditDialog::accept()
 {
     colorTheme = Config()->getColorTheme();
-    const ColorThemeWorker::Theme sch = ui->colorThemeListView->colorSettingsModel()->getTheme();
+    const ColorThemeWorker::Theme sch = colorThemeListView->colorSettingsModel()->getTheme();
     if (ThemeWorker().isCustomTheme(colorTheme)) {
         const QString err = ThemeWorker().save(sch, colorTheme);
         if (!err.isEmpty()) {
@@ -118,7 +125,7 @@ void ColorThemeEditDialog::keyPressEvent(QKeyEvent *event)
 
 void ColorThemeEditDialog::colorOptionChanged(const QColor &newColor)
 {
-    const QModelIndex currIndex = ui->colorThemeListView->currentIndex();
+    const QModelIndex currIndex = colorThemeListView->currentIndex();
 
     if (!currIndex.isValid()) {
         return;
@@ -127,11 +134,11 @@ void ColorThemeEditDialog::colorOptionChanged(const QColor &newColor)
     auto currOption = currIndex.data(Qt::UserRole).value<ColorOption>();
     currOption.color = newColor;
     currOption.changed = true;
-    ui->colorThemeListView->model()->setData(currIndex, QVariant::fromValue(currOption));
+    colorThemeListView->model()->setData(currIndex, QVariant::fromValue(currOption));
 
     Config()->setColor(currOption.optionName, currOption.color);
     if (!ColorThemeWorker::cutterSpecificOptions.contains(currOption.optionName)) {
-        Core()->setColor(currOption.optionName, currOption.color.name());
+        LOCK(session, { rizin->setColor(currOption.optionName, currOption.color.name()); });
     }
     previewDisasmWidget->colorsUpdatedSlot();
 }
@@ -152,13 +159,13 @@ void ColorThemeEditDialog::editThemeChanged(const QString &newTheme)
         }
     }
     colorTheme = newTheme;
-    ui->colorThemeListView->colorSettingsModel()->updateTheme();
+    colorThemeListView->colorSettingsModel()->updateTheme();
     previewDisasmWidget->colorsUpdatedSlot();
     setWindowTitle(tr("Theme Editor - <%1>").arg(colorTheme));
 }
 
 bool ColorThemeEditDialog::themeWasEdited(const QString &theme) const
 {
-    auto model = ui->colorThemeListView->colorSettingsModel();
+    auto model = colorThemeListView->colorSettingsModel();
     return ThemeWorker().getTheme(theme) != model->getTheme();
 }

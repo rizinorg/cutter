@@ -6,6 +6,7 @@
 
 #include <memory>
 
+class Session;
 class PreferencesDialog;
 
 namespace Ui {
@@ -20,7 +21,7 @@ class GraphOptionsWidget : public QDialog
     Q_OBJECT
 
 public:
-    explicit GraphOptionsWidget(PreferencesDialog *dialog);
+    explicit GraphOptionsWidget(Session *session, PreferencesDialog *dialog);
     ~GraphOptionsWidget();
 
 private:
@@ -39,6 +40,9 @@ private slots:
     void bitmapGraphScaleValueChanged(double value);
     void checkGraphBlockEntryOffsetChanged(bool checked);
     void layoutSpacingChanged();
+
+private:
+    Session *session;
 };
 
 #endif // GRAPHOPTIONSWIDGET_H

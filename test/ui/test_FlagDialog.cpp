@@ -94,7 +94,7 @@ void TestFlagDialog::cleanup()
  */
 void TestFlagDialog::editingFlagAppliesNewSize()
 {
-    FlagDialog dialog(address);
+    FlagDialog dialog(CutterTest::session(), address);
     QCOMPARE(fieldText(dialog, "sizeEdit"), QString("4"));
 
     QVERIFY(CutterTest::setLineEditText(&dialog, "sizeEdit", "16"));
@@ -110,7 +110,7 @@ void TestFlagDialog::editingFlagAppliesNewSize()
  */
 void TestFlagDialog::renameIsSanitizedLikeAdd()
 {
-    FlagDialog dialog(address);
+    FlagDialog dialog(CutterTest::session(), address);
     QVERIFY(CutterTest::setLineEditText(&dialog, "nameEdit", "cutter;test@renamed"));
     QVERIFY(CutterTest::clickStandardButton(&dialog, QDialogButtonBox::Ok));
 

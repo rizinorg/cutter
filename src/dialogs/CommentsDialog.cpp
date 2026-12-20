@@ -1,6 +1,6 @@
 #include "CommentsDialog.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 #include "ui_CommentsDialog.h"
 
 #include <QErrorMessage>
@@ -37,9 +37,9 @@ void CommentsDialog::setComment(const QString &comment)
     ui->textEdit->document()->setPlainText(comment);
 }
 
-void CommentsDialog::addOrEditComment(RVA offset, QWidget *parent)
+void CommentsDialog::addOrEditComment(Session *session, RVA offset, QWidget *parent)
 {
-    const QString comment = Core()->getCommentAt(offset);
+    const QString comment = LOCK(session, { return rizin->getCommentAt(offset); });
     CommentsDialog dialog(parent);
 
     if (comment.isNull() || comment.isEmpty()) {
@@ -59,9 +59,9 @@ void CommentsDialog::addOrEditComment(RVA offset, QWidget *parent)
     }
 
     if (newComment.isEmpty()) {
-        Core()->delComment(offset);
+        LOCK(session, { rizin->delComment(offset); });
     } else {
-        Core()->setComment(offset, newComment);
+        LOCK(session, { rizin->setComment(offset, newComment); });
     }
 }
 
