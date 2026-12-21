@@ -149,9 +149,6 @@
     <addaction name="actionBackward"/>
     <addaction name="actionForward"/>
     <addaction name="separator"/>
-    <addaction name="actionFindNext"/>
-    <addaction name="actionFindPrevious"/>
-    <addaction name="separator"/>
     <addaction name="actionPreferences"/>
    </widget>
    <widget class="QMenu" name="menuWindows">
@@ -331,22 +328,6 @@
   <action name="actionFind">
    <property name="text">
     <string>Find</string>
-   </property>
-  </action>
-  <action name="actionFindNext">
-   <property name="text">
-    <string>Find Next</string>
-   </property>
-   <property name="toolTip">
-    <string>Find Next</string>
-   </property>
-  </action>
-  <action name="actionFindPrevious">
-   <property name="text">
-    <string>Find Previous</string>
-   </property>
-   <property name="toolTip">
-    <string>Find Previous</string>
    </property>
   </action>
   <action name="actionBackward">

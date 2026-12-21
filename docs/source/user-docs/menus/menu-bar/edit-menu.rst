@@ -23,19 +23,19 @@ Redo Seek
 
 **Shortcut:** :kbd:`Alt` + :kbd:`Right`  
 
-Find Next
+Seek to Next Search Result
 ----------------------------------------
 **Description:** Seek to the next result of the Search widget. Wraps around to the first result.  
 
-**Steps:** Edit -> Find Next  
+**Steps:** Edit -> Seek to Next Search Result  
 
 **Shortcut:** :kbd:`F3` (macOS: :kbd:`Cmd` + :kbd:`G`)  
 
-Find Previous
+Seek to Previous Search Result
 ----------------------------------------
 **Description:** Seek to the previous result of the Search widget. Wraps around to the last result.  
 
-**Steps:** Edit -> Find Previous  
+**Steps:** Edit -> Seek to Previous Search Result  
 
 **Shortcut:** :kbd:`Shift` + :kbd:`F3` (macOS: :kbd:`Cmd` + :kbd:`Shift` + :kbd:`G`)  
 
