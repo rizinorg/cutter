@@ -27,285 +27,395 @@
     <number>0</number>
    </property>
    <item>
-    <widget class="QScrollArea" name="scrollArea">
-     <property name="frameShape">
-      <enum>QFrame::Shape::NoFrame</enum>
+    <widget class="QTabWidget" name="interfaceOptionsTab">
+     <property name="currentIndex">
+      <number>0</number>
      </property>
-     <property name="widgetResizable">
-      <bool>true</bool>
-     </property>
-     <widget class="QWidget" name="scrollAreaWidgetContents">
-      <property name="geometry">
-       <rect>
-        <x>0</x>
-        <y>0</y>
-        <width>678</width>
-        <height>417</height>
-       </rect>
-      </property>
-      <layout class="QVBoxLayout" name="scrollLayout">
+     <widget class="QWidget" name="generalTab">
+      <attribute name="title">
+       <string>General</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="generalTabLayout">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
        <item>
-        <widget class="QGroupBox" name="commentsGroupBox">
-         <property name="title">
-          <string>Comments</string>
+        <widget class="QScrollArea" name="generalScrollArea">
+         <property name="frameShape">
+          <enum>QFrame::Shape::NoFrame</enum>
          </property>
-         <layout class="QVBoxLayout" name="commentsGroupLayout">
-          <property name="topMargin">
-           <number>24</number>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="generalScrollContents">
+          <property name="geometry">
+           <rect>
+            <x>0</x>
+            <y>0</y>
+            <width>678</width>
+            <height>417</height>
+           </rect>
           </property>
-          <item>
-           <layout class="QHBoxLayout" name="commentsLayoutRow">
-            <item>
-             <widget class="QLabel" name="commentsLayoutLabel">
-              <property name="text">
-               <string>Layout</string>
+          <layout class="QVBoxLayout" name="generalGroupsLayout">
+           <property name="spacing">
+            <number>12</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>12</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>12</number>
+           </property>
+           <item>
+            <widget class="QGroupBox" name="navbarGroupBox">
+             <property name="title">
+              <string>Navigation bar</string>
+             </property>
+             <layout class="QVBoxLayout" name="navbarGroupLayout">
+              <property name="topMargin">
+               <number>24</number>
               </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QComboBox" name="commentsLayoutComboBox"/>
-            </item>
-           </layout>
-          </item>
-         </layout>
+              <item>
+               <widget class="QCheckBox" name="navbarLegendCheckBox">
+                <property name="text">
+                 <string>Show legend</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QGroupBox" name="omnibarGroupBox">
+             <property name="title">
+              <string>Omnibar</string>
+             </property>
+             <layout class="QVBoxLayout" name="verticalLayout_3">
+              <property name="topMargin">
+               <number>24</number>
+              </property>
+              <item>
+               <layout class="QHBoxLayout" name="itemCountLayout">
+                <item>
+                 <widget class="QCheckBox" name="omnibarCountCheckBox">
+                  <property name="toolTip">
+                   <string>Only show the number of entries equal to set value when searching inside omnibar. If unchecked all entries will be shown</string>
+                  </property>
+                  <property name="text">
+                   <string>Limit entries by default to</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QSpinBox" name="omnibarCountSpinBox">
+                  <property name="minimum">
+                   <number>1</number>
+                  </property>
+                  <property name="maximum">
+                   <number>999999</number>
+                  </property>
+                  <property name="singleStep">
+                   <number>10</number>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+              <item>
+               <layout class="QHBoxLayout" name="itemCountIncrementLayout">
+                <property name="leftMargin">
+                 <number>0</number>
+                </property>
+                <item>
+                 <widget class="QLabel" name="omnibarIncrementLabel">
+                  <property name="toolTip">
+                   <string>Number of entries to add when clicking &quot;Show More&quot; inside omnibar</string>
+                  </property>
+                  <property name="text">
+                   <string>On &quot;Show More&quot; increment entries by</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QSpinBox" name="omnibarIncrementSpinBox">
+                  <property name="minimum">
+                   <number>1</number>
+                  </property>
+                  <property name="maximum">
+                   <number>999999</number>
+                  </property>
+                  <property name="singleStep">
+                   <number>10</number>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QGroupBox" name="quickFilterGroupBox">
+             <property name="title">
+              <string>Quick Filter</string>
+             </property>
+             <layout class="QVBoxLayout" name="verticalLayout_2">
+              <property name="topMargin">
+               <number>24</number>
+              </property>
+              <item>
+               <widget class="QCheckBox" name="quickFilterCheckBox">
+                <property name="text">
+                 <string>Show Quick Filter by default</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QCheckBox" name="itemCountCheckBox">
+                <property name="text">
+                 <string>Show Item Count in Quick Filter</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QCheckBox" name="hideItemCountCheckBox">
+                <property name="text">
+                 <string>Hide Item Count on overflow</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="generalVerticalSpacer">
+             <property name="orientation">
+              <enum>Qt::Orientation::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>0</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
         </widget>
        </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="widgetsTab">
+      <attribute name="title">
+       <string>Widgets</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="widgetsTabLayout">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
        <item>
-        <widget class="QGroupBox" name="consoleGroupBox">
-         <property name="title">
-          <string>Console</string>
+        <widget class="QScrollArea" name="widgetsScrollArea">
+         <property name="frameShape">
+          <enum>QFrame::Shape::NoFrame</enum>
          </property>
-         <layout class="QVBoxLayout" name="consoleGroupLayout">
-          <property name="topMargin">
-           <number>24</number>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="widgetsScrollContents">
+          <property name="geometry">
+           <rect>
+            <x>0</x>
+            <y>0</y>
+            <width>678</width>
+            <height>417</height>
+           </rect>
           </property>
-          <item>
-           <widget class="QCheckBox" name="consoleWrapCheckBox">
-            <property name="text">
-             <string>Wrap lines</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
+          <layout class="QVBoxLayout" name="widgetsGroupsLayout">
+           <property name="spacing">
+            <number>12</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>12</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>12</number>
+           </property>
+           <item>
+            <widget class="QGroupBox" name="commentsGroupBox">
+             <property name="title">
+              <string>Comments</string>
+             </property>
+             <layout class="QVBoxLayout" name="commentsGroupLayout">
+              <property name="topMargin">
+               <number>24</number>
+              </property>
+              <item>
+               <layout class="QHBoxLayout" name="commentsLayoutRow">
+                <item>
+                 <widget class="QLabel" name="commentsLayoutLabel">
+                  <property name="text">
+                   <string>Layout</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QComboBox" name="commentsLayoutComboBox"/>
+                </item>
+               </layout>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QGroupBox" name="consoleGroupBox">
+             <property name="title">
+              <string>Console</string>
+             </property>
+             <layout class="QVBoxLayout" name="consoleGroupLayout">
+              <property name="topMargin">
+               <number>24</number>
+              </property>
+              <item>
+               <widget class="QCheckBox" name="consoleWrapCheckBox">
+                <property name="text">
+                 <string>Wrap lines</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QGroupBox" name="fcnWidgetGroupBox">
+             <property name="title">
+              <string>Functions</string>
+             </property>
+             <layout class="QVBoxLayout" name="verticalLayout">
+              <property name="topMargin">
+               <number>24</number>
+              </property>
+              <item>
+               <layout class="QHBoxLayout" name="fcnTruncateLayout" stretch="0,0">
+                <item>
+                 <widget class="QCheckBox" name="fcnTruncateCheckBox">
+                  <property name="toolTip">
+                   <string>Sets the default width for function name columns in widgets. In Functions widget the width is only applied if in Horizontal view</string>
+                  </property>
+                  <property name="text">
+                   <string>Limit function name column width to</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QSpinBox" name="fcnTruncateSpinBox">
+                  <property name="minimumSize">
+                   <size>
+                    <width>0</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="toolTip">
+                   <string>Sets the default width for function name columns in widgets. In Functions widget the width is only applied if in Horizontal view</string>
+                  </property>
+                  <property name="suffix">
+                   <string>px</string>
+                  </property>
+                  <property name="maximum">
+                   <number>9999</number>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+              <item>
+               <layout class="QHBoxLayout" name="functionsLayoutRow">
+                <item>
+                 <widget class="QLabel" name="functionsLayoutLabel">
+                  <property name="text">
+                   <string>Layout</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QComboBox" name="functionsLayoutComboBox"/>
+                </item>
+               </layout>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QGroupBox" name="stringsGroupBox">
+             <property name="title">
+              <string>Strings</string>
+             </property>
+             <layout class="QVBoxLayout" name="stringsGroupLayout">
+              <property name="topMargin">
+               <number>24</number>
+              </property>
+              <item>
+               <widget class="QCheckBox" name="showRawStringsCheckBox">
+                <property name="text">
+                 <string>Show raw strings</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <spacer name="widgetsVerticalSpacer">
+             <property name="orientation">
+              <enum>Qt::Orientation::Vertical</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>0</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
         </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="fcnWidgetGroupBox">
-         <property name="title">
-          <string>Functions</string>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout">
-          <property name="topMargin">
-           <number>24</number>
-          </property>
-          <item>
-           <layout class="QHBoxLayout" name="fcnTruncateLayout" stretch="0,0">
-            <item>
-             <widget class="QCheckBox" name="fcnTruncateCheckBox">
-              <property name="toolTip">
-               <string>Sets the default width for function name columns in widgets. In Functions widget the width is only applied if in Horizontal view</string>
-              </property>
-              <property name="text">
-               <string>Limit function name column width to</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QSpinBox" name="fcnTruncateSpinBox">
-              <property name="minimumSize">
-               <size>
-                <width>0</width>
-                <height>0</height>
-               </size>
-              </property>
-              <property name="toolTip">
-               <string>Sets the default width for function name columns in widgets. In Functions widget the width is only applied if in Horizontal view</string>
-              </property>
-              <property name="suffix">
-               <string>px</string>
-              </property>
-              <property name="maximum">
-               <number>9999</number>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </item>
-          <item>
-           <layout class="QHBoxLayout" name="functionsLayoutRow">
-            <item>
-             <widget class="QLabel" name="functionsLayoutLabel">
-              <property name="text">
-               <string>Layout</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QComboBox" name="functionsLayoutComboBox"/>
-            </item>
-           </layout>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="navbarGroupBox">
-         <property name="title">
-          <string>Navigation bar</string>
-         </property>
-         <layout class="QVBoxLayout" name="navbarGroupLayout">
-          <property name="topMargin">
-           <number>24</number>
-          </property>
-          <item>
-           <widget class="QCheckBox" name="navbarLegendCheckBox">
-            <property name="text">
-             <string>Show legend</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="omnibarGroupBox">
-         <property name="title">
-          <string>Omnibar</string>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout_3">
-          <property name="topMargin">
-           <number>24</number>
-          </property>
-          <item>
-           <layout class="QHBoxLayout" name="itemCountLayout">
-            <item>
-             <widget class="QCheckBox" name="omnibarCountCheckBox">
-              <property name="toolTip">
-               <string>Only show the number of entries equal to set value when searching inside omnibar. If unchecked all entries will be shown</string>
-              </property>
-              <property name="text">
-               <string>Limit entries by default to</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QSpinBox" name="omnibarCountSpinBox">
-              <property name="minimum">
-               <number>1</number>
-              </property>
-              <property name="maximum">
-               <number>999999</number>
-              </property>
-              <property name="singleStep">
-               <number>10</number>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </item>
-          <item>
-           <layout class="QHBoxLayout" name="itemCountIncrementLayout">
-            <property name="leftMargin">
-             <number>0</number>
-            </property>
-            <item>
-             <widget class="QLabel" name="omnibarIncrementLabel">
-              <property name="toolTip">
-               <string>Number of entries to add when clicking &quot;Show More&quot; inside omnibar</string>
-              </property>
-              <property name="text">
-               <string>On &quot;Show More&quot; increment entries by</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QSpinBox" name="omnibarIncrementSpinBox">
-              <property name="minimum">
-               <number>1</number>
-              </property>
-              <property name="maximum">
-               <number>999999</number>
-              </property>
-              <property name="singleStep">
-               <number>10</number>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="quickFilterGroupBox">
-         <property name="title">
-          <string>Quick FIlter</string>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout_2">
-          <property name="topMargin">
-           <number>24</number>
-          </property>
-          <item>
-           <widget class="QCheckBox" name="quickFilterCheckBox">
-            <property name="text">
-             <string>Show Quick Filter by default</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="itemCountCheckBox">
-            <property name="text">
-             <string>Show Item Count in Quick Filter</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="hideItemCountCheckBox">
-            <property name="text">
-             <string>Hide Item Count on overflow</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="stringsGroupBox">
-         <property name="title">
-          <string>Strings</string>
-         </property>
-         <layout class="QVBoxLayout" name="stringsGroupLayout">
-          <property name="topMargin">
-           <number>24</number>
-          </property>
-          <item>
-           <widget class="QCheckBox" name="showRawStringsCheckBox">
-            <property name="text">
-             <string>Show raw strings</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <spacer name="verticalSpacer">
-         <property name="orientation">
-          <enum>Qt::Orientation::Vertical</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>20</width>
-           <height>40</height>
-          </size>
-         </property>
-        </spacer>
        </item>
       </layout>
      </widget>
