@@ -312,6 +312,18 @@ public:
     // Interface
 
     /**
+     * @brief Get the layout of the Comments widget.
+     * @return The layout, either horizontal or vertical.
+     */
+    QString getCommentsWidgetLayout();
+
+    /**
+     * @brief Set the layout of the Comments widget.
+     * @param layout The layout, either horizontal or vertical.
+     */
+    void setCommentsWidgetLayout(const QString &layout);
+
+    /**
      * @brief Get the layout of the Functions widget.
      * @return The layout.
      */
@@ -422,6 +434,7 @@ signals:
     void itemCountOptionsChanged();
     void quickFilterOptionsChanged();
     void functionsOptionsChanged();
+    void commentsWidgetLayoutChanged(const QString &layout);
     void functionsWidgetLayoutChanged(const QString &layout);
     void consoleWrapChanged(bool enabled);
     void navBarLegendChanged(bool enabled);

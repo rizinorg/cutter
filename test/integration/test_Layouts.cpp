@@ -9,6 +9,7 @@
 #include "TestEnv.h"
 #include "UiHelpers.h"
 
+#include "common/Configuration.h"
 #include "common/CutterSeekable.h"
 #include "core/MainWindow.h"
 #include "widgets/CommentsWidget.h"
@@ -125,6 +126,7 @@ private slots:
     void cleanup();
 
     void complexLayoutIsRestored();
+    void commentsLayoutIsGlobal();
 
 private:
     template<class Dock>
@@ -144,6 +146,45 @@ void TestLayouts::initTestCase()
 void TestLayouts::cleanup()
 {
     triggerAction(main, "actionDefaultLayout");
+}
+
+void TestLayouts::commentsLayoutIsGlobal()
+{
+    const QString originalLayout = Config()->getCommentsWidgetLayout();
+    Config()->setCommentsWidgetLayout("horizontal");
+
+    auto *first = dock<CommentsWidget>();
+    QVERIFY(first);
+    auto *second = new CommentsWidget(main);
+    auto *firstModel = first->findChild<CommentsModel *>();
+    auto *secondModel = second->findChild<CommentsModel *>();
+    QVERIFY(firstModel && secondModel);
+
+    auto actions = first->findChildren<QAction *>();
+    auto vertical = std::find_if(actions.begin(), actions.end(),
+                                 [](QAction *action) { return action->text() == "Vertical"; });
+    QVERIFY(vertical != actions.end());
+    (*vertical)->trigger();
+    QCOMPARE(Config()->getCommentsWidgetLayout(), QString("vertical"));
+    QCOMPARE(firstModel->columnCount(), int(CommentsModel::NestedColumnCount));
+    QCOMPARE(secondModel->columnCount(), int(CommentsModel::NestedColumnCount));
+
+    auto *third = new CommentsWidget(main);
+    QCOMPARE(third->findChild<CommentsModel *>()->columnCount(),
+             int(CommentsModel::NestedColumnCount));
+
+    auto secondActions = second->findChildren<QAction *>();
+    auto horizontal = std::find_if(secondActions.begin(), secondActions.end(),
+                                   [](QAction *action) { return action->text() == "Horizontal"; });
+    QVERIFY(horizontal != secondActions.end());
+    (*horizontal)->trigger();
+    QCOMPARE(firstModel->columnCount(), int(CommentsModel::ColumnCount));
+    QCOMPARE(secondModel->columnCount(), int(CommentsModel::ColumnCount));
+    QCOMPARE(third->findChild<CommentsModel *>()->columnCount(), int(CommentsModel::ColumnCount));
+
+    delete third;
+    delete second;
+    Config()->setCommentsWidgetLayout(originalLayout);
 }
 
 template<class Dock>

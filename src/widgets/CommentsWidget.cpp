@@ -1,5 +1,6 @@
 #include "CommentsWidget.h"
 
+#include "common/Configuration.h"
 #include "common/Helpers.h"
 #include "core/MainWindow.h"
 #include "ui_ListDockWidget.h"
@@ -245,16 +246,21 @@ CommentsWidget::CommentsWidget(MainWindow *main)
     auto viewTypeGroup = new QActionGroup(titleContextMenu);
     actionHorizontal.setCheckable(true);
     actionHorizontal.setActionGroup(viewTypeGroup);
-    connect(&actionHorizontal, &QAction::toggled, this, &CommentsWidget::onActionHorizontalToggled);
+    connect(&actionHorizontal, &QAction::triggered, this,
+            []() { Config()->setCommentsWidgetLayout("horizontal"); });
     actionVertical.setCheckable(true);
     actionVertical.setActionGroup(viewTypeGroup);
-    connect(&actionVertical, &QAction::toggled, this, &CommentsWidget::onActionVerticalToggled);
+    connect(&actionVertical, &QAction::triggered, this,
+            []() { Config()->setCommentsWidgetLayout("vertical"); });
+    qhelpers::addGlobalSection(titleContextMenu);
     titleContextMenu->addActions(viewTypeGroup->actions());
 
-    actionHorizontal.setChecked(true);
     this->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(this, &QWidget::customContextMenuRequested, this,
             &CommentsWidget::showTitleContextMenu);
+    connect(Config(), &Configuration::commentsWidgetLayoutChanged, this,
+            &CommentsWidget::applyCommentsLayout);
+    applyCommentsLayout(Config()->getCommentsWidgetLayout());
 
     Session()->connect(&DebugController::codeRebased, this, &CommentsWidget::refreshTree);
     Session()->connect(&RizinWrapper::commentsChanged, this, &CommentsWidget::refreshTree);
@@ -263,20 +269,14 @@ CommentsWidget::CommentsWidget(MainWindow *main)
 
 CommentsWidget::~CommentsWidget() {}
 
-void CommentsWidget::onActionHorizontalToggled(bool checked)
+void CommentsWidget::applyCommentsLayout(const QString &layout)
 {
-    if (checked) {
-        commentsModel->setNested(false);
-        ui->treeView->setIndentation(8);
+    const bool vertical = layout == "vertical";
+    (vertical ? actionVertical : actionHorizontal).setChecked(true);
+    if (commentsModel->isNested() != vertical) {
+        commentsModel->setNested(vertical);
     }
-}
-
-void CommentsWidget::onActionVerticalToggled(bool checked)
-{
-    if (checked) {
-        commentsModel->setNested(true);
-        ui->treeView->setIndentation(20);
-    }
+    ui->treeView->setIndentation(vertical ? 20 : 8);
 }
 
 void CommentsWidget::showTitleContextMenu(const QPoint &pt)

@@ -76,8 +76,7 @@ public:
     ~CommentsWidget() override;
 
 private slots:
-    void onActionHorizontalToggled(bool checked);
-    void onActionVerticalToggled(bool checked);
+    void applyCommentsLayout(const QString &layout);
 
     void showTitleContextMenu(const QPoint &pt);
 
