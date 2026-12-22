@@ -330,22 +330,6 @@
     <string>Find</string>
    </property>
   </action>
-  <action name="actionFindNext">
-   <property name="text">
-    <string>Find next</string>
-   </property>
-   <property name="toolTip">
-    <string>Find next</string>
-   </property>
-  </action>
-  <action name="actionFindPrevious">
-   <property name="text">
-    <string>Find previous</string>
-   </property>
-   <property name="toolTip">
-    <string>Find previous</string>
-   </property>
-  </action>
   <action name="actionBackward">
    <property name="icon">
     <iconset resource="../resources.qrc">

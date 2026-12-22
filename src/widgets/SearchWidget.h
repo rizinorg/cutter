@@ -71,6 +71,12 @@ public:
     explicit SearchWidget(MainWindow *main);
     ~SearchWidget();
 
+    /**
+     * @brief Select the next (step > 0) or previous (step < 0) row in the search results,
+     * wrapping around at the ends, and seek to its address.
+     */
+    void seekToResult(int step);
+
 private slots:
     void searchChanged();
     void updateSearchBoundaries();

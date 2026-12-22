@@ -191,6 +191,16 @@ void MainWindow::initUI()
             Shortcuts()->makeQShortcut("General.seekToFunctionStart", this);
     connect(seekToFuncStartShortcut, &QShortcut::activated, this, &MainWindow::seekToFunctionStart);
 
+    actionSeekNextResult = Shortcuts()->makeAction("Search.nextResult", this);
+    actionSeekPrevResult = Shortcuts()->makeAction("Search.prevResult", this);
+    connect(actionSeekNextResult, &QAction::triggered, this,
+            [this]() { searchDock->seekToResult(1); });
+    connect(actionSeekPrevResult, &QAction::triggered, this,
+            [this]() { searchDock->seekToResult(-1); });
+    ui->menuEdit->insertActions(ui->actionPreferences,
+                                { actionSeekNextResult, actionSeekPrevResult });
+    ui->menuEdit->insertSeparator(ui->actionPreferences);
+
     Shortcuts()->setupAction(*ui->actionRefreshContents, "General.refreshContents");
 
     connect(ui->actionZoomIn, &QAction::triggered, this, &MainWindow::onZoomIn);

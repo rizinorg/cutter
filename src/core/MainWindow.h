@@ -260,6 +260,8 @@ private:
     QList<CutterDockWidget *> pluginDocks;
     OverviewWidget *overviewDock = nullptr;
     QAction *actionOverview = nullptr;
+    QAction *actionSeekNextResult = nullptr;
+    QAction *actionSeekPrevResult = nullptr;
     EntrypointWidget *entrypointDock = nullptr;
     FunctionsWidget *functionsDock = nullptr;
     ImportsWidget *importsDock = nullptr;
