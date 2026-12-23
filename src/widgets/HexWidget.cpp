@@ -55,6 +55,8 @@ HexWidget::HexWidget(QWidget *parent)
       warningTimer(this),
       vScrollBar(new AddressRangeScrollBar(this))
 {
+    // Addresses and bytes are always drawn left to right, even when the interface is not
+    horizontalScrollBar()->setLayoutDirection(Qt::LeftToRight);
     setMouseTracking(true);
     setFocusPolicy(Qt::FocusPolicy::StrongFocus);
     connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, &HexWidget::updateViewport);
@@ -498,6 +500,8 @@ void HexWidget::updateColors()
 void HexWidget::paintEvent(QPaintEvent *event)
 {
     QPainter painter(viewport());
+    // Otherwise brackets in the ASCII area are mirrored in right-to-left interfaces
+    painter.setLayoutDirection(Qt::LeftToRight);
     painter.setFont(monospaceFont);
 
     const int xOffset = horizontalScrollBar()->value();

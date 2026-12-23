@@ -3,12 +3,12 @@
 
 #include "CutterDescriptions.h"
 #include "PreferencesDialog.h"
+#include "widgets/CutterTreeView.h"
 
 #include <QAbstractItemModel>
 #include <QDialog>
 #include <QSortFilterProxyModel>
 #include <QSpinBox>
-#include <QStyledItemDelegate>
 
 #include <memory>
 
@@ -93,11 +93,11 @@ private:
  *
  * @see IntervalDialog , StringListDialog
  */
-class RizinConfigOptionsDelegate : public QStyledItemDelegate
+class RizinConfigOptionsDelegate : public CutterItemDelegate
 {
     Q_OBJECT
 public:
-    using QStyledItemDelegate::QStyledItemDelegate;
+    using CutterItemDelegate::CutterItemDelegate;
 
     /**
      * @brief Creates custom editor widgets for specific evaluable variables
