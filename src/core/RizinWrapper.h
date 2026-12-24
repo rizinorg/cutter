@@ -536,7 +536,10 @@ public:
     QByteArray assemble(const QString &code);
     QString disassemble(const QByteArray &data);
     QString disassembleSingleInstruction(RVA addr);
-    QList<DisassemblyLine> disassembleLines(RVA offset, int lines);
+    /**
+     * @brief Disassembles lines from offset, or prints their RzIL instead when rzil is true.
+     */
+    QList<DisassemblyLine> disassembleLines(RVA offset, int lines, bool rzil = false);
 
     static QByteArray hexStringToBytes(const QString &hex);
     static QString bytesToHexString(const QByteArray &bytes);

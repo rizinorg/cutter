@@ -83,6 +83,10 @@ struct CUTTER_EXPORT SizePolicyMinMax
 CUTTER_EXPORT SizePolicyMinMax forceWidth(QWidget *widget, int width);
 CUTTER_EXPORT SizePolicyMinMax forceHeight(QWidget *widget, int height);
 
+/**
+ * @brief The last line of a text view counts as "shown" when this much of it is visible.
+ */
+constexpr qreal minVisibleLineFraction = 0.15; // 15%
 CUTTER_EXPORT int getMaxFullyDisplayedLines(QTextEdit *textEdit);
 CUTTER_EXPORT int getMaxFullyDisplayedLines(QPlainTextEdit *plainTextEdit);
 

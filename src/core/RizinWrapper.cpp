@@ -4236,7 +4236,7 @@ void RizinWrapper::applyDwarf()
     rz_core_bin_apply_dwarf(core, rz_bin_cur(core->bin));
 }
 
-QList<DisassemblyLine> RizinWrapper::disassembleLines(RVA offset, int lines)
+QList<DisassemblyLine> RizinWrapper::disassembleLines(RVA offset, int lines, bool rzil)
 {
 
     auto vec = fromOwned(
@@ -4245,21 +4245,36 @@ QList<DisassemblyLine> RizinWrapper::disassembleLines(RVA offset, int lines)
         return {};
     }
 
-    RzCoreDisasmOptions options = {};
-    options.cbytes = 1;
-    options.vec = vec.get();
     {
         auto restoreSeek = seekTemp(offset);
         if (core->cons->is_html) {
             core->cons->is_html = false;
             core->cons->was_html = true;
         }
-        rz_core_print_disasm(core, offset, core->block, core->blocksize, lines, nullptr, &options);
+        // keep cbytes off a really zoomed out view might need to read past current block.
+        if (rzil) {
+            RzCoreILPrintOptions options = {};
+            options.cbytes = false;
+            options.colorize = rz_config_get_i(core->config, "scr.color") > 0;
+            options.unicode = true;
+            options.vec = vec.get();
+            rz_core_il_print_rzil(core, offset, core->block, core->blocksize, lines, &options);
+        } else {
+            RzCoreDisasmOptions options = {};
+            options.cbytes = 0;
+            options.vec = vec.get();
+            rz_core_print_disasm(core, offset, core->block, core->blocksize, lines, nullptr,
+                                 &options);
+        }
     }
 
     QList<DisassemblyLine> r;
     for (const auto &t : CutterPVector<RzAnalysisDisasmText>(vec.get())) {
-        const QString text = t->text;
+        QString text = t->text;
+        // colored RzIL ends each line with a newline, which would show as an empty line
+        if (rzil && text.endsWith('\n')) {
+            text.chop(1);
+        }
         const QStringList tokens = text.split('\n');
         // text might contain multiple lines
         // so we split them and keep only one

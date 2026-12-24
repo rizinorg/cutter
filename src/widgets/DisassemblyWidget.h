@@ -38,9 +38,15 @@ public:
 
     QFontMetricsF getFontMetrics();
     QList<DisassemblyLine> getLines();
+    QVariantMap serializeViewProprties() override;
+    void deserializeViewProperties(const QVariantMap &properties) override;
 
     int getStartIndex() const;
     int getEndIndex() const;
+    /**
+     * @brief Returns how many lines are currently on screen.
+     */
+    int getShownLines() const { return endIndex - startIndex; }
 
     /**
      * @brief Updates the offset and character position where the cursor selection ends
@@ -76,6 +82,10 @@ public slots:
      * @brief Forces the transient vertical scrollbar to appear on scroll
      */
     void showTransientScrollBar();
+    /**
+     * @brief Scrolls the same way as the wheel over the disassembly text.
+     */
+    void scrollFromWheel(QWheelEvent *event);
 
     void refreshDisasm(RVA offset = RVA_INVALID, RefreshMode mode = RefreshMode::Reset);
 
@@ -101,7 +111,11 @@ protected:
 private:
     RVA topOffset;
     RVA bottomOffset;
-    int maxLines;
+    /**
+     * @brief The most lines that can fit on screen, enough to fill it. Can be more than the lines
+     * shown, see getShownLines().
+     */
+    int maxFittingLines;
 
     QString curHighlightedWord;
 
@@ -113,6 +127,9 @@ private:
     bool seekFromCursor;
 
     RefreshDeferrer *disasmRefresh;
+    // show RzIL instead of its disassembly
+    bool showRzil = false;
+    QAction *showRzilAction;
 
     RVA readCurrentDisassemblyOffset();
     bool eventFilter(QObject *obj, QEvent *event) override;
@@ -155,6 +172,13 @@ private:
     void updateCursorPosition();
 
     void connectCursorPositionChanged(bool disconnect);
+    /**
+     * @brief Removes the rendered lines below the bottom of the view and updates endIndex.
+     *
+     * Called only if showRzil=true. Normal disassembly only draws max visible lines so it has no
+     * overflow.
+     */
+    void removeLinesThatDontFit(const QTextBlockFormat &regular);
 
     void moveCursorRelative(QTextCursor::MoveOperation op, bool page);
 
