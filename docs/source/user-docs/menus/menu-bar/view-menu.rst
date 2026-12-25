@@ -11,6 +11,8 @@ Refresh Contents
 
 **Steps:** View -> Refresh Contents  
 
+**Shortcut:** :kbd:`Ctrl` + :kbd:`R`  
+
 Reset to Default Layout
 ----------------------------------------
 **Description:** Reset the current :doc:`layout</user-docs/preferences/layout>` to the default layout provided by Cutter.

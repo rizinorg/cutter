@@ -5,6 +5,10 @@ Interface Options
 
 **Steps to open:** ``Edit -> Preferences -> Interface``
 
+Comments
+--------
+- **Layout:** Show the Comments widget in the horizontal or vertical layout.
+
 Console
 -------
 - **Wrap lines:** Wrap long lines in the console output.

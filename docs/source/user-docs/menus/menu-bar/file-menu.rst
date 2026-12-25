@@ -79,7 +79,7 @@ Save Project
 ----------------------------------------
 **Description:** Save your session to a project. If no project file assigned to your session, the "Save as..." dialog will open.  
 
-**Steps:** File -> Save  
+**Steps:** File -> Save Project  
 
 **Shortcut:** :kbd:`Ctrl` + :kbd:`S`  
 
@@ -89,7 +89,7 @@ Save Project as...
 **Note:** This feature is currently in `Beta <https://rizin.re/posts/introducing-projects/>`_.
 
 
-**Steps:** File -> Save As...  
+**Steps:** File -> Save Project As...  
 
 Export to Code
 ----------------------------------------
