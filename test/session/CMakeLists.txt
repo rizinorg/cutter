@@ -4,6 +4,7 @@ cutter_add_layer_tests(session
     test_CoreSignals
     test_FunctionDisassembly
     test_IOModes
+    test_IOPlugins
     test_SeekHistory
     test_SessionLifecycle
 )
