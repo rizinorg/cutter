@@ -953,6 +953,20 @@ void Configuration::removeRecentRegProfile(const QString &profile)
     setRecentRegProfiles(recentProfiles);
 }
 
+QString Configuration::getCommentsWidgetLayout()
+{
+    return s.value("commentsWidgetLayout", "horizontal").toString();
+}
+
+void Configuration::setCommentsWidgetLayout(const QString &layout)
+{
+    if (getCommentsWidgetLayout() == layout) {
+        return;
+    }
+    s.setValue("commentsWidgetLayout", layout);
+    emit commentsWidgetLayoutChanged(layout);
+}
+
 QString Configuration::getFunctionsWidgetLayout()
 {
     return s.value("functionsWidgetLayout").toString();

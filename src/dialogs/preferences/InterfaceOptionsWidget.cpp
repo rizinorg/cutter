@@ -13,6 +13,7 @@ InterfaceOptionsWidget::InterfaceOptionsWidget(PreferencesDialog *dialog)
 {
     ui->setupUi(this);
 
+    setUpComments();
     setUpConsole();
     setUpFunctions();
     setUpNavigationBar();
@@ -22,6 +23,25 @@ InterfaceOptionsWidget::InterfaceOptionsWidget(PreferencesDialog *dialog)
 }
 
 InterfaceOptionsWidget::~InterfaceOptionsWidget() {}
+
+void InterfaceOptionsWidget::setUpComments()
+{
+    ui->commentsLayoutComboBox->addItem(tr("Horizontal"), "horizontal");
+    ui->commentsLayoutComboBox->addItem(tr("Vertical"), "vertical");
+    qhelpers::selectIndexByData(ui->commentsLayoutComboBox, Config()->getCommentsWidgetLayout(),
+                                ui->commentsLayoutComboBox->findData("horizontal"));
+    connect(ui->commentsLayoutComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            [this](int index) {
+                Config()->setCommentsWidgetLayout(
+                        ui->commentsLayoutComboBox->itemData(index).toString());
+            });
+    connect(Config(), &Configuration::commentsWidgetLayoutChanged, this,
+            [this](const QString &layout) {
+                const QSignalBlocker blocker(ui->commentsLayoutComboBox);
+                qhelpers::selectIndexByData(ui->commentsLayoutComboBox, layout,
+                                            ui->commentsLayoutComboBox->findData("horizontal"));
+            });
+}
 
 void InterfaceOptionsWidget::setUpConsole()
 {
