@@ -17,3 +17,9 @@ Cutter provides an interface that supports plugins of multiple decompilers inclu
 
 
 Out of the decompiler plugins that we support, the one that's officially maintained by the developers of Cutter is RzGhidra. :doc:`Click here <menus/decompiler-context-menu>` to learn more about the functionalities we provide in the decompiler.
+
+Debug Value Tooltips
+--------------------
+While debugging or emulating, hover over a register, a variable or a memory operand in the Disassembly or Graph widget to see
+its current value. This is disabled by default. To enable it, check ``Show known variable values when hovering`` in
+``Edit -> Preferences -> Disassembly``.

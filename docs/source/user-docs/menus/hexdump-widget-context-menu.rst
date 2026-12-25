@@ -18,3 +18,20 @@ Available options are:
  - 16 bytes
  - 32 bytes
  - Power of 2 (Auto)
+
+Add or Rename a Flag
+----------------------------------------
+**Description:** Add a flag at the selected address. If the address already has a flag, this option renames it.
+
+**Steps:** Right-click on an address and choose ``Add flag at <address>`` or ``Rename flag "<flag>"``
+
+**Shortcut:** :kbd:`N`
+
+Marks
+----------------------------------------
+**Description:** Marks highlight a range of bytes with a name, a background color and an optional comment.
+
+**Steps:** Right-click on a selection and choose ``Add mark``. Right-click inside an existing mark to choose ``Edit Mark`` or
+``Remove Mark``.
+
+**Shortcut:** :kbd:`M`

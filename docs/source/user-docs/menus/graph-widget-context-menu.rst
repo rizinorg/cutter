@@ -32,10 +32,13 @@ Export Graph
  - PNG Image
  - JPEG Image
  - SVG Image
+ - Graphviz Dot File
+ - Graph Modelling Language (GML) File
+ - Rizin JSON File
 
 When Graphviz is installed, the following options are also available:
  - Graphviz PostScript File
- - Graphviz Dot File
+ - Graphviz PDF File
  - Graphviz JSON File
  - Graphviz Gif Image
  - Graphviz PNG Image
@@ -64,5 +67,9 @@ When Graphviz is installed, the following options are also available:
 
  - Graphviz polyline
  - Graphviz ortho
+ - Graphviz sfdp
+ - Graphviz neato
+ - Graphviz twopi
+ - Graphviz circo
 
 **Steps:** Right-click anywhere on the Graph view and choose a layout from the ``Layout`` sub-menu.

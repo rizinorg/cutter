@@ -23,12 +23,16 @@ Search boundaries for analysis
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Select the boundaries in which the analyis will be performed. The different options are:
 
-- All executable maps (``io.maps.x``)
-- All maps (``io.maps``)
-- Current map (``io.map``)
-- Raw (``raw``)
-- Current mapped section (``bin.section``)
-- All mapped sections (``bin.sections``)
+- Range (``range``) and Block (``block``)
+- Bin segments: current (``bin.segment``), all (``bin.segments``), executable (``bin.segments.x``) or readable
+  (``bin.segments.r``)
+- Bin sections: current (``bin.section``) or all (``bin.sections``)
+- IO maps: current (``io.map``) or all (``io.maps``)
+- Debug stack (``dbg.stack``), heap (``dbg.heap``), current map (``dbg.map``) or all maps (``dbg.maps``)
+- Function (``analysis.fcn``) and Basic Block (``analysis.bb``)
+
+Bin sections, IO maps and debug maps can also be limited by permissions, for example only the executable IO maps
+(``io.maps.x``).
 
 **Configuration variable:** ``analysis.in``
 
@@ -93,7 +97,7 @@ The maximum number of nested pointers to follow in analysis.
 **Configuration variable:** ``analysis.ptrdepth``
 
 Functions prelude
-~~~~~~~
+~~~~~~~~~~~~~~~~~
 Hex value that represents certain opcodes that will be used to identify functions.
 
 **Configuration variable:** ``analysis.prelude``

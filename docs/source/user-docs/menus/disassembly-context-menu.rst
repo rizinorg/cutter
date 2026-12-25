@@ -111,3 +111,24 @@ Show Cross References
 
 **Shortcut:** :kbd:`X`
 
+Show Cross References for Local Variables
+------------------------------------------
+**Description:** Show X-Refs for the local variable under the cursor.
+
+**Steps:** Right-click on a local variable and choose ``X-Refs for <variable>``
+
+**Shortcut:** :kbd:`Shift` + :kbd:`X`
+
+Copy Instruction Bytes
+----------------------------------------
+**Description:** Copy the bytes of the selected instruction.
+
+**Steps:** Right-click on an instruction and choose ``Copy instruction bytes``
+
+**Shortcut:** :kbd:`Ctrl` + :kbd:`Alt` + :kbd:`C`
+
+Export Function Disassembly
+----------------------------------------
+**Description:** Save the disassembly of the current function to a text file.
+
+**Steps:** Right-click on a location inside a function and choose ``Export disassembly of "<function>"``

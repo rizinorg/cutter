@@ -62,3 +62,10 @@ Show Stack
 
 
 **Steps:** Debug -> View -> Stack
+
+Show Heap
+----------------------------------------
+**Description:** Show the Heap widget, with information about the glibc heap of the running process.
+***Note:** This view only available on Debug mode.*
+
+**Steps:** Debug -> View -> Heap

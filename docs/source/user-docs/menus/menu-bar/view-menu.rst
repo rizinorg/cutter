@@ -41,6 +41,10 @@ Grouped Dock Dragging
 
 **Steps:** View -> Grouped dock dragging  
 
+Move a Widget Without Docking
+----------------------------------------
+**Description:** Hold :kbd:`Alt` while dragging a widget to keep it floating instead of docking it to the main window.
+
 
 Zoom In
 ----------------------------------------

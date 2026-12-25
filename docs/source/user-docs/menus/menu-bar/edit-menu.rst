@@ -1,12 +1,6 @@
 Edit Menu
 ==============================
 
-Show Search Widget
-----------------------------------------
-**Description:** Show the Search widget  
-
-**Steps:** Edit -> Search  
-
 Go Back
 ----------------------------------------
 **Description:** Seek backward to your previous location.  
