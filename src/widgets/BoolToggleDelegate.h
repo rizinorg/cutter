@@ -2,14 +2,13 @@
 #define BOOLTOGGLEDELEGATE_H
 
 #include "core/CutterCommon.h"
-
-#include <QStyledItemDelegate>
+#include "widgets/CutterTreeView.h"
 
 /**
  * @brief Delegate that toggles boolean model values on double click instead of opening an
  * editor
  */
-class CUTTER_EXPORT BoolToggleDelegate : public QStyledItemDelegate
+class CUTTER_EXPORT BoolToggleDelegate : public CutterItemDelegate
 {
 public:
     BoolToggleDelegate(QObject *parent = nullptr);

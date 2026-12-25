@@ -359,7 +359,7 @@ QWidget *RizinConfigOptionsDelegate::createEditor(QWidget *parent,
         return comboBox;
     }
 
-    return QStyledItemDelegate::createEditor(parent, option, index);
+    return CutterItemDelegate::createEditor(parent, option, index);
 }
 
 void RizinConfigOptionsDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
@@ -383,7 +383,7 @@ void RizinConfigOptionsDelegate::setEditorData(QWidget *editor, const QModelInde
         intervalDialog->setAddress(itv.addr);
         intervalDialog->setSize(itv.size);
     } else {
-        QStyledItemDelegate::setEditorData(editor, index);
+        CutterItemDelegate::setEditorData(editor, index);
     }
 }
 
@@ -409,7 +409,7 @@ void RizinConfigOptionsDelegate::setModelData(QWidget *editor, QAbstractItemMode
             }
         }
     } else {
-        QStyledItemDelegate::setModelData(editor, model, index);
+        CutterItemDelegate::setModelData(editor, model, index);
     }
 }
 

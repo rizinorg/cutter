@@ -2,7 +2,7 @@
 
 #include <QEvent>
 
-BoolToggleDelegate::BoolToggleDelegate(QObject *parent) : QStyledItemDelegate(parent) {}
+BoolToggleDelegate::BoolToggleDelegate(QObject *parent) : CutterItemDelegate(parent) {}
 
 QWidget *BoolToggleDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &option,
                                           const QModelIndex &index) const
@@ -14,7 +14,7 @@ QWidget *BoolToggleDelegate::createEditor(QWidget *parent, const QStyleOptionVie
 #endif
         return nullptr;
     }
-    return QStyledItemDelegate::createEditor(parent, option, index);
+    return CutterItemDelegate::createEditor(parent, option, index);
 }
 
 bool BoolToggleDelegate::editorEvent(QEvent *event, QAbstractItemModel *model,
@@ -33,5 +33,5 @@ bool BoolToggleDelegate::editorEvent(QEvent *event, QAbstractItemModel *model,
             }
         }
     }
-    return QStyledItemDelegate::editorEvent(event, model, option, index);
+    return CutterItemDelegate::editorEvent(event, model, option, index);
 }

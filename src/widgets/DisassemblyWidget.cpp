@@ -53,6 +53,8 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
 
     // Instantiate the window layout
     auto *splitter = new QSplitter;
+    // Assembly is always written left to right, even when the interface is not
+    splitter->setLayoutDirection(Qt::LeftToRight);
 
     // Setup the left frame that contains breakpoints and jumps
 
