@@ -110,7 +110,7 @@ The recommended way to build Cutter on Linux is by using CMake. Simply invoke CM
    cmake ..
    cmake --build .
 
-Cutter requires CMake 3.12 or newer. With CMake 3.13 or newer you can use this cleaner solution:
+Building with Qt 6 (default) requires CMake 3.16 or newer. Building with Qt 5 requires CMake 3.12 or newer. With CMake 3.13 or newer you can use this cleaner solution:
 
 .. code:: sh
 

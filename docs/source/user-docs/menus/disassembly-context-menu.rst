@@ -43,15 +43,25 @@ Add Flag
 ----------------------------------------
 **Description:** Add a flag to the selected item or location by bookmarking and giving it a name.  
 
-**Steps:** Right-click an address or item and choose ``Add Flag``. This will open the Flag dialog in which you can name the location.  
+**Steps:** Right-click an address or item and choose ``Add at... -> Add flag at <address>``. This will open the Flag dialog in which you can name the location.
+
+**Shortcut:** :kbd:`N`
 
 Rename
 ----------------------------------------
 **Description:** Rename the flag, function or local variable at current location. If empty, remove the currently associated name.
 
-**Steps:** Right-click an address or item and choose ``Rename``  
+**Steps:** Right-click an address or item and choose ``Add at... -> Rename "<name>"``
 
 **Shortcut:** :kbd:`N`  
+
+Add or Change a Global Variable
+----------------------------------------
+**Description:** Add a global variable at the selected address or item, or change the existing one.
+
+**Steps:** Right-click an address or item and choose ``Add at... -> Add or change global variable at <address>``
+
+**Shortcut:** :kbd:`G`
 
 Edit Function
 ----------------------------------------

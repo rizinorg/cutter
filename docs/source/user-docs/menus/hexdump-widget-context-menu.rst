@@ -22,6 +22,7 @@ Available options are:
 Add or Rename a Flag
 ----------------------------------------
 **Description:** Add a flag at the selected address. If the address already has a flag, this option renames it.
+The option is hidden on the first address of a function, because that address already has the function's name.
 
 **Steps:** Right-click on an address and choose ``Add flag at <address>`` or ``Rename flag "<flag>"``
 
