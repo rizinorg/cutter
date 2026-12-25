@@ -5,7 +5,7 @@ Add or Remove a Breakpoint
 ----------------------------------------
 **Description:** Add a breakpoint at the current address. If a breakpoint already exists, Cutter will remove it.  
 
-**Steps:** Right-click on an instruction and choose ``Breakpoint -> Add/remove breakpoint``  
+**Steps:** Right-click on an instruction and choose ``Breakpoint -> Add breakpoint`` or ``Breakpoint -> Remove breakpoint``  
 
 **Shortcut:** :kbd:`F2`  
 

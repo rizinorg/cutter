@@ -11,6 +11,8 @@ Refresh Contents
 
 **Steps:** View -> Refresh Contents  
 
+**Shortcut:** :kbd:`Ctrl` + :kbd:`R`  
+
 Reset to Default Layout
 ----------------------------------------
 **Description:** Reset the current :doc:`layout</user-docs/preferences/layout>` to the default layout provided by Cutter.
@@ -40,6 +42,10 @@ Grouped Dock Dragging
 **Description:** When enabled, dragging a widget will also drag the widgets which are grouped to it. You can drag a specific widget from a group by dragging from the tab itself and not from the title bar. Disable this option to always drag individual widgets.   
 
 **Steps:** View -> Grouped dock dragging  
+
+Move a Widget Without Docking
+----------------------------------------
+**Description:** Hold :kbd:`Alt` while dragging a widget to keep it floating instead of docking it to the main window.
 
 
 Zoom In

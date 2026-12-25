@@ -31,7 +31,7 @@ Show Functions
 
 Show Decompiler
 ----------------------------------------
-**Description:** Cutter releases are shipped with two decompilers by default - [rz-ghidra](https://github.com/rizinorg/rz-ghidra) and [rz-dec](#) which will be available soon. The Decompiler view will display the decompilation of the current function. The widget is interactive and support address-syncing, renaming, re-typing and more. Cutter can be extended with more decompilers.   
+**Description:** Cutter releases are shipped with two decompilers by default - `rz-ghidra <https://github.com/rizinorg/rz-ghidra>`_ and `jsdec <https://github.com/rizinorg/jsdec>`_. The Decompiler view will display the decompilation of the current function. The widget is interactive and support address-syncing, renaming, re-typing and more. Cutter can be extended with more decompilers.
 
 **Steps:** Windows -> Decompiler  
 
@@ -51,6 +51,8 @@ Show Strings
 ----------------------------------------
 **Description:** Show the Strings view that will display all the printable strings in the program. A combo-box will allow the user to choose whether they want to view strings from the entire binary or from specific segments and sections.    
 
+Enable ``Show Raw Strings`` in the widget to list raw strings.
+
 **Steps:** Windows -> Strings  
 
 **Shortcut:** :kbd:`Shift` + :kbd:`F12`
@@ -58,6 +60,9 @@ Show Strings
 Show Types
 ----------------------------------------
 **Description:** Show the Types widget in which you can define, load, export and manage data types such as Structures and Enums,  
+
+Right-click a type to view, edit, rename or delete it, or to set its type class. ``Show Usages`` lists the global and local
+variables of the selected type.
 
 **Steps:** Windows -> Types  
 
@@ -84,8 +89,6 @@ Add a new instance of the Hexdump Widget
 **Description:** Create a new instance of the Hexdump widget in order to view one or multiple locations at the same time.   
 
 **Steps:** Windows -> Add Hexdump  
-
-**Shortcut:** :kbd:`Shift` + :kbd:`G`
  
 
 Show Comments
@@ -97,6 +100,9 @@ Show Comments
 Show Console
 ----------------------------------------
 **Description:** Open the integrated Rizin console. This will allow you to execute Rizin commands straight from Cutter.   
+
+Press :kbd:`Ctrl` + :kbd:`F` in the console to search its output. The search can be case sensitive, match whole words or
+use regular expressions.
 
 **Steps:** Windows -> Console  
 

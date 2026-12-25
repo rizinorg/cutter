@@ -9,6 +9,12 @@ New Instance of Cutter
 
 **Shortcut:** :kbd:`Ctrl` + :kbd:`N`  
 
+Open a File With Multiple Binaries
+----------------------------------------
+**Description:** Some files, such as macOS universal binaries, contain more than one binary. When opening such a file, Cutter
+shows the "Select Binary" dialog with the architecture, endianness and size of each one. Choose the binary to load, or
+"Entire file" to open the raw bytes of the whole container without parsing any of the binaries.
+
 Map a New File
 ----------------------------------------
 **Description:** Cutter allows you to map the contents of other files into the same I/O space used to contain the loaded binary. The new contents can be placed at random or specific offsets.
@@ -23,6 +29,24 @@ Import a PDB File
 **Description:** Cutter allows you to load additional debugging information by loading external PDB files. Unlike other platforms, Cutter does not rely on Windows API to parse a PDB files, thus they can be loaded on any other supported platform like Linux or macOS.    
 
 **Steps:** File -> Import PDB  
+
+Analyze Program
+----------------------------------------
+**Description:** Run Rizin's automatic analysis (``aaa``) on the current binary.
+
+**Steps:** File -> Analyze Program
+
+Apply Signature From File
+----------------------------------------
+**Description:** Apply the function signatures from a signature (``.sig``) or pattern (``.pat``) file to the current binary.
+
+**Steps:** File -> Apply Signature From File
+
+Create New Signature File
+----------------------------------------
+**Description:** Create a signature (``.sig``) or pattern (``.pat``) file from the current binary.
+
+**Steps:** File -> Create New Signature File
 
 Enable Write Mode
 -----------------------
@@ -55,17 +79,17 @@ Save Project
 ----------------------------------------
 **Description:** Save your session to a project. If no project file assigned to your session, the "Save as..." dialog will open.  
 
-**Steps:** File -> Save  
+**Steps:** File -> Save Project  
 
 **Shortcut:** :kbd:`Ctrl` + :kbd:`S`  
 
 Save Project as...
 ----------------------------------------
 **Description:** Save the current state of your session, including function names, comments, and more.
-**Note:** This feature is currently in `Beta<https://rizin.re/posts/introducing-projects/>`_.
+**Note:** This feature is currently in `Beta <https://rizin.re/posts/introducing-projects/>`_.
 
 
-**Steps:** File -> Save As...  
+**Steps:** File -> Save Project As...  
 
 Export to Code
 ----------------------------------------

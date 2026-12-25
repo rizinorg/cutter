@@ -6,6 +6,10 @@ Start Debugging
 ----------------------------------------
 **Description:** Start the debugging session of the current loaded binary.  
 
+In the dialog that opens you can set the command line arguments of the program. To configure its environment in more detail,
+enable ``Use RzRun Profile`` and load an existing profile or enter the directives manually as ``key=value``. ``Show Help``
+lists the available directives.
+
 **Steps:** Debug -> Start debug  
 
 **Shortcut:** :kbd:`F9`  
@@ -71,3 +75,26 @@ Continue Until Syscall
 **Description:** Continue the execution of the program until a Syscall is reached.  
 
 **Steps:** Debug -> Continue until syscall
+
+Start Trace Session
+----------------------------------------
+**Description:** Record the execution of the program, so that it is possible to step and continue backwards. Select the same
+item again to stop the trace session.
+
+**Steps:** Debug -> Start trace session
+
+Step Backwards
+----------------------------------------
+**Description:** Go back to the previous step. *This option is only available during a trace session*.
+
+**Steps:** Debug -> Step backwards
+
+**Shortcut:** :kbd:`Ctrl` + :kbd:`F7`
+
+Continue Backwards
+----------------------------------------
+**Description:** Continue the execution backwards. *This option is only available during a trace session*.
+
+**Steps:** Debug -> Continue backwards
+
+**Shortcut:** :kbd:`Ctrl` + :kbd:`F5`

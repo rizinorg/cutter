@@ -15,6 +15,7 @@ or top of the screen.
    menu-bar/plugins-menu
    menu-bar/debug-menu
    menu-bar/debug-view-menu
+   menu-bar/tools-menu
    menu-bar/help-menu
    menu-bar/*
 

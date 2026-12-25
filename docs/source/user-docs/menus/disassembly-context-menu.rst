@@ -43,15 +43,25 @@ Add Flag
 ----------------------------------------
 **Description:** Add a flag to the selected item or location by bookmarking and giving it a name.  
 
-**Steps:** Right-click an address or item and choose ``Add Flag``. This will open the Flag dialog in which you can name the location.  
+**Steps:** Right-click an address or item and choose ``Add at... -> Add flag at <address>``. This will open the Flag dialog in which you can name the location.
+
+**Shortcut:** :kbd:`N`
 
 Rename
 ----------------------------------------
 **Description:** Rename the flag, function or local variable at current location. If empty, remove the currently associated name.
 
-**Steps:** Right-click an address or item and choose ``Rename``  
+**Steps:** Right-click an address or item and choose ``Add at... -> Rename "<name>"``
 
 **Shortcut:** :kbd:`N`  
+
+Add or Change a Global Variable
+----------------------------------------
+**Description:** Add a global variable at the selected address or item, or change the existing one.
+
+**Steps:** Right-click an address or item and choose ``Add at... -> Add or change global variable at <address>``
+
+**Shortcut:** :kbd:`G`
 
 Edit Function
 ----------------------------------------
@@ -111,3 +121,24 @@ Show Cross References
 
 **Shortcut:** :kbd:`X`
 
+Show Cross References for Local Variables
+------------------------------------------
+**Description:** Show X-Refs for the local variable under the cursor.
+
+**Steps:** Right-click on a local variable and choose ``X-Refs for <variable>``
+
+**Shortcut:** :kbd:`Shift` + :kbd:`X`
+
+Copy Instruction Bytes
+----------------------------------------
+**Description:** Copy the bytes of the selected instruction.
+
+**Steps:** Right-click on an instruction and choose ``Copy instruction bytes``
+
+**Shortcut:** :kbd:`Ctrl` + :kbd:`Alt` + :kbd:`C`
+
+Export Function Disassembly
+----------------------------------------
+**Description:** Save the disassembly of the current function to a text file.
+
+**Steps:** Right-click on a location inside a function and choose ``Export disassembly of "<function>"``

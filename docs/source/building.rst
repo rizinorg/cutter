@@ -110,7 +110,7 @@ The recommended way to build Cutter on Linux is by using CMake. Simply invoke CM
    cmake ..
    cmake --build .
 
-If your operating system has a newer version of CMake (> v3.12) you can use this cleaner solution:
+Building with Qt 6 (default) requires CMake 3.16 or newer. Building with Qt 5 requires CMake 3.12 or newer. With CMake 3.13 or newer you can use this cleaner solution:
 
 .. code:: sh
 
@@ -256,6 +256,8 @@ Note that there are some major building options available:
 * ``CUTTER_ENABLE_KSYNTAXHIGHLIGHTING`` use KSyntaxHighlighting for code highlighting.
 * ``CUTTER_ENABLE_GRAPHVIZ`` enable Graphviz for graph layouts.
 * ``CUTTER_EXTRA_PLUGIN_DIRS`` List of addition plugin locations. Useful when preparing package for Linux distros that have strict package layout rules.
+* ``CUTTER_ENABLE_TRANSLATIONS`` build and install translation files (Enabled by default).
+* ``CUTTER_ENABLE_TEST`` build the automated unit and integration tests.
 * ``CUTTER_QT`` Qt major version to use. Defaults to 6. Allowed values: 5, 6. 
 
 Cutter binary release options, not needed for most users and might not work easily outside CI environment: 

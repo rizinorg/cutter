@@ -32,14 +32,14 @@ Write Encoded\\Decoded Base64 String
 ----------------------------------------
 **Description:** Write an encoded or decoded base64 string at the current location. If multiple bytes are selected, the string will be written from the start of the selection.
 
-**Steps:** Right-click on a byte and select ``Edit -> Write De\Encoded Base64 string`` . On the dialog that will open choose whether you want to encode a string or decode one.
+**Steps:** Right-click on a byte and select ``Edit -> Write a decoded or encoded Base64 string``. On the dialog that will open choose whether you want to encode a string or decode one.
 
 
-Write Zeroes
+Write Zeros
 ----------------------------------------
 **Description:** Write null-bytes at the current location. The number of null-bytes is specified by the user. If multiple bytes are selected, the null-bytes will be written from the start of the selection.
 
-**Steps:** Right-click on a byte and select ``Edit -> Write zeroes``. On the dialog that will open, specify how many null-bytes you'd like to write.
+**Steps:** Right-click on a byte and select ``Edit -> Write zeros``. On the dialog that will open, specify how many null-bytes you'd like to write.
 
 
 Write Random Bytes
