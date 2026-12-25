@@ -45,6 +45,32 @@
       </property>
       <layout class="QVBoxLayout" name="scrollLayout">
        <item>
+        <widget class="QGroupBox" name="commentsGroupBox">
+         <property name="title">
+          <string>Comments</string>
+         </property>
+         <layout class="QVBoxLayout" name="commentsGroupLayout">
+          <property name="topMargin">
+           <number>24</number>
+          </property>
+          <item>
+           <layout class="QHBoxLayout" name="commentsLayoutRow">
+            <item>
+             <widget class="QLabel" name="commentsLayoutLabel">
+              <property name="text">
+               <string>Layout</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QComboBox" name="commentsLayoutComboBox"/>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="consoleGroupBox">
          <property name="title">
           <string>Console</string>

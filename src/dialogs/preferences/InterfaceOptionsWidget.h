@@ -29,6 +29,7 @@ signals:
 private:
     std::unique_ptr<Ui::InterfaceOptionsWidget> ui;
 
+    void setUpComments();
     void setUpConsole();
     void setUpFunctions();
     void setUpNavigationBar();
