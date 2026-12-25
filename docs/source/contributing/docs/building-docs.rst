@@ -16,18 +16,24 @@ You will need:
   * breathe
   * recommonmark
 
-On Debian-based Linux distributions, the packages above can be installed with the following command.
+On Debian-based Linux distributions, install the system packages and create a
+virtual environment for the Python documentation dependencies:
 
 .. code:: sh
 
-   sudo apt install make doxygen python3-pip doxygen
-   sudo pip3 install sphinx breathe recommonmark
-
-Then, you can build the documentation with the following commands:
-
-.. code:: sh
-
+   sudo apt install make doxygen python3-venv
    cd cutter/docs/
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install sphinx breathe recommonmark
+
+Activate the virtual environment in each new shell before building the
+documentation. On Windows, activate it with ``.venv\Scripts\activate`` instead.
+
+Then, build the documentation from the same directory:
+
+.. code:: sh
+
    make html
 
 .. tip::
