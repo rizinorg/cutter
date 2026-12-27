@@ -276,21 +276,16 @@ void SectionsWidget::drawIndicatorOnAddrDocks()
     const RVA offset = Core()->getOffset();
     for (int i = 0; i != virtualAddrDock->proxyModel->rowCount(); i++) {
         const QModelIndex idx = virtualAddrDock->proxyModel->index(i, 0);
-        const RVA vaddr =
-                idx.data(SectionsModel::SectionDescriptionRole).value<SectionDescription>().vaddr;
-        const int vsize =
-                idx.data(SectionsModel::SectionDescriptionRole).value<SectionDescription>().vsize;
-        const RVA end = vaddr + vsize;
-        if (offset < end) {
-            const QString name = idx.data(SectionsModel::SectionDescriptionRole)
-                                         .value<SectionDescription>()
-                                         .name;
-            float ratio = 0;
-            if (vsize > 0 && offset > vaddr) {
-                ratio = (float)(offset - vaddr) / (float)vsize;
+        const auto section =
+                idx.data(SectionsModel::SectionDescriptionRole).value<SectionDescription>();
+        if (offset < section.vaddr + section.vsize) {
+            const RVA delta = offset > section.vaddr ? offset - section.vaddr : 0;
+            virtualAddrDock->drawIndicator(section.name, offset, delta, section.vsize);
+            // Not every address has a file offset, e.g. .bss takes no space in the file
+            if (offset >= section.vaddr && delta < section.size) {
+                rawAddrDock->drawIndicator(section.name, section.paddr + delta, delta,
+                                           section.size);
             }
-            rawAddrDock->drawIndicator(name, ratio);
-            virtualAddrDock->drawIndicator(name, ratio);
             return;
         }
     }
@@ -428,9 +423,9 @@ int AbstractAddrDock::getValidMinSize()
     return 0;
 }
 
-void AbstractAddrDock::drawIndicator(const QString &name, float ratio)
+void AbstractAddrDock::drawIndicator(const QString &name, RVA address, RVA delta, RVA size)
 {
-    const RVA offset = Core()->getOffset();
+    const float ratio = size > 0 ? (float)delta / (float)size : 0;
     const float padding = addrDockScene->nameHeightMap[name] * ratio;
     const int y = addrDockScene->namePosYMap[name] + (int)padding;
     const QColor color = indicatorColor;
@@ -443,7 +438,7 @@ void AbstractAddrDock::drawIndicator(const QString &name, float ratio)
     }
 
     addTextItem(color, QPoint(rectOffset + getRectWidth(), y - indicatorParamPosY), name);
-    addTextItem(color, QPoint(0, y - indicatorParamPosY), QString("0x%1").arg(offset, 0, 16));
+    addTextItem(color, QPoint(0, y - indicatorParamPosY), QString("0x%1").arg(address, 0, 16));
 }
 
 AddrDockScene::AddrDockScene(QWidget *parent) : QGraphicsScene(parent), disableCenterOn(false) {}
@@ -476,7 +471,6 @@ RVA AddrDockScene::getAddrFromPos(int posY, bool seek)
 {
     QHash<QString, int>::const_iterator it;
     QHash<QString, RVA> addrMap = seek ? seekAddrMap : nameAddrMap;
-    QHash<QString, RVA> addrSizeMap = seek ? seekAddrSizeMap : nameAddrSizeMap;
     for (it = namePosYMap.constBegin(); it != namePosYMap.constEnd(); ++it) {
         const QString &name = it.key();
         const int y = it.value();
@@ -485,7 +479,13 @@ RVA AddrDockScene::getAddrFromPos(int posY, bool seek)
             if (h == 0) {
                 return addrMap[name];
             }
-            return addrMap[name] + (float)addrSizeMap[name] * ((float)(posY - y) / (float)h);
+            RVA delta = (float)nameAddrSizeMap[name] * ((float)(posY - y) / (float)h);
+            if (seek) {
+                // The raw size can be bigger than the virtual one because of file alignment
+                const RVA seekSize = seekAddrSizeMap[name];
+                delta = qMin(delta, seekSize > 0 ? seekSize - 1 : 0);
+            }
+            return addrMap[name] + delta;
         }
     }
     return RVA_INVALID;
