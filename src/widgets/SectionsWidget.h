@@ -163,7 +163,14 @@ protected:
     virtual RVA getAddressOfSection(const SectionDescription &section) = 0;
 
 private:
-    void drawIndicator(const QString &name, float ratio);
+    /**
+     * @brief Draws the seek marker inside of a section
+     * @param name - name of the section
+     * @param address - address to show next to the marker, in the address space of this dock
+     * @param delta - distance of the marker from the start of the section
+     * @param size - size of the section in the address space of this dock
+     */
+    void drawIndicator(const QString &name, RVA address, RVA delta, RVA size);
 };
 
 /**
