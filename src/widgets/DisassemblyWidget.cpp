@@ -39,7 +39,7 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
       mDisasScrollArea(new DisassemblyScrollArea(this)),
       mDisasTextEdit(new DisassemblyTextEdit(this)),
       leftPanel(new DisassemblyLeftPanel(this)),
-      maxLines(0),
+      maxFittingLines(0),
       cursorLineOffset(0),
       cursorCharOffset(0),
       seekFromCursor(false),
@@ -110,9 +110,8 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
     // wrapping breaks readCurrentDisassemblyOffset() at the moment :-(
     mDisasTextEdit->setWordWrapMode(QTextOption::NoWrap);
 
-    // Increase asm text edit margin
-    QTextDocument *asmDocu = mDisasTextEdit->document();
-    asmDocu->setDocumentMargin(10);
+    // no margin, so the text starts at the top. DisassemblyTextEdit adds the space on the sides
+    mDisasTextEdit->document()->setDocumentMargin(0);
 
     // Event filter to intercept double clicks in the textbox
     // and showing tooltips when hovering above those offsets
@@ -164,7 +163,25 @@ DisassemblyWidget::DisassemblyWidget(MainWindow *main)
 
     connect(mCtxMenu, &DisassemblyContextMenu::copy, this, &DisassemblyWidget::copySelection);
 
+    showRzilAction = Shortcuts()->makeAction("Disassembly.showRzil", this);
+    showRzilAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    showRzilAction->setCheckable(true);
+    connect(showRzilAction, &QAction::toggled, this, [this](bool checked) {
+        showRzil = checked;
+        mCtxMenu->setShowRzil(checked);
+        updateWindowTitle();
+        // an instruction has a different number of visual lines (rows) in RzIL, so put the cursor
+        // at the start of line when switching between RzIL and regular disassembly
+        cursorLineOffset = 0;
+        cursorCharOffset = 0;
+        refreshDisasm();
+        // RzIL lines are taller (unicode glyphs from a fallback font), so the number of lines that
+        // fit changes
+        updateMaxLines();
+    });
+
     mCtxMenu->addSeparator();
+    mCtxMenu->addAction(showRzilAction);
     mCtxMenu->addAction(&syncAction);
     connect(seekable, &CutterSeekable::seekableSeekChanged, this,
             &DisassemblyWidget::onSeekChanged);
@@ -234,9 +251,27 @@ QList<DisassemblyLine> DisassemblyWidget::getLines()
     return lines;
 }
 
+QVariantMap DisassemblyWidget::serializeViewProprties()
+{
+    auto result = MemoryDockWidget::serializeViewProprties();
+    result["showRzil"] = showRzil;
+    return result;
+}
+
+void DisassemblyWidget::deserializeViewProperties(const QVariantMap &properties)
+{
+    MemoryDockWidget::deserializeViewProperties(properties);
+    showRzilAction->setChecked(properties.value("showRzil", false).toBool());
+}
+
 void DisassemblyWidget::showTransientScrollBar()
 {
     mDisasScrollArea->verticalScrollBar()->showTransientScrollBar();
+}
+
+void DisassemblyWidget::scrollFromWheel(QWheelEvent *event)
+{
+    QCoreApplication::sendEvent(mDisasScrollArea->viewport(), event);
 }
 
 void DisassemblyWidget::refreshIfInRange(RVA offset)
@@ -250,6 +285,28 @@ void DisassemblyWidget::instructionChanged(RVA offset)
 {
     leftPanel->clearArrowFrom(offset);
     refreshDisasm();
+}
+
+void DisassemblyWidget::removeLinesThatDontFit(const QTextBlockFormat &regular)
+{
+    const QAbstractTextDocumentLayout *layout = mDisasTextEdit->document()->documentLayout();
+    const qreal availableHeight = mDisasTextEdit->viewport()->height();
+    qreal usedHeight = 0;
+    QTextBlock block = mDisasTextEdit->document()->begin();
+    for (int i = startIndex; i < endIndex; ++i, block = block.next()) {
+        const qreal height = layout->blockBoundingRect(block).height();
+        if (i > startIndex
+            && usedHeight + qhelpers::minVisibleLineFraction * height > availableHeight) {
+            QTextCursor extra(block);
+            extra.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
+            extra.removeSelectedText();
+            extra.block().setUserData(nullptr);
+            extra.setBlockFormat(regular);
+            endIndex = i;
+            return;
+        }
+        usedHeight += height;
+    }
 }
 
 void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
@@ -266,7 +323,7 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
         return;
     }
 
-    if (maxLines <= 0) {
+    if (maxFittingLines <= 0) {
         connectCursorPositionChanged(true);
         mDisasTextEdit->clear();
         connectCursorPositionChanged(false);
@@ -286,15 +343,15 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
         tempConfig.set("scr.color", COLOR_MODE_16M).set("asm.lines", false);
 
         if (mode == RefreshMode::Reset || lines.isEmpty()) {
-            lines = Core()->disassembleLines(topOffset, maxLines);
+            lines = Core()->disassembleLines(topOffset, maxFittingLines, showRzil);
             startIndex = 0;
         } else if (mode == RefreshMode::Append) {
             const RVA newOffset = Core()->nextOpAddr(lines.last().offset, 1);
-            lines.append(Core()->disassembleLines(newOffset, maxLines));
+            lines.append(Core()->disassembleLines(newOffset, maxFittingLines, showRzil));
 
         } else if (mode == RefreshMode::Prepend) {
-            const RVA newOffset = Core()->prevOpAddr(lines.first().offset, maxLines);
-            auto newLines = Core()->disassembleLines(newOffset, maxLines);
+            const RVA newOffset = Core()->prevOpAddr(lines.first().offset, maxFittingLines);
+            auto newLines = Core()->disassembleLines(newOffset, maxFittingLines, showRzil);
 
             // remove duplicates if any
             if (!newLines.isEmpty() && !lines.isEmpty()) {
@@ -321,7 +378,7 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
     }
 
     startIndex = qMax(0, qMin(startIndex, static_cast<int>(lines.size()) - 1));
-    endIndex = qMin(lines.size(), startIndex + maxLines);
+    endIndex = qMin(lines.size(), startIndex + maxFittingLines);
 
     // render lines
     connectCursorPositionChanged(true);
@@ -348,6 +405,10 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
     }
 
     cursor.endEditBlock();
+
+    if (showRzil) {
+        removeLinesThatDontFit(regular);
+    }
 
     if (!lines.isEmpty()) {
         bottomOffset = lines[endIndex - 1].offset;
@@ -388,14 +449,14 @@ void DisassemblyWidget::refreshDisasm(RVA offset, RefreshMode mode)
 
     // update buffer by erasing extra lines
     constexpr int multiplier = 5;
-    const int targetSize = maxLines * multiplier;
+    const int targetSize = maxFittingLines * multiplier;
     if (lines.size() <= targetSize) {
         return;
     }
 
     // TODO: its fine for now but maybe in future this could be made more efficie
     // if the complexity trade-off is bearable
-    const int idealKeepStart = startIndex - (targetSize - maxLines) / 2;
+    const int idealKeepStart = startIndex - (targetSize - maxFittingLines) / 2;
     const int keepStart =
             qMax(0, qMin(idealKeepStart, static_cast<int>(lines.size() - targetSize)));
     const int removeBottom = lines.size() - (keepStart + targetSize);
@@ -418,7 +479,7 @@ void DisassemblyWidget::scrollInstructions(int count, bool clampToScrollBarRange
     RefreshMode mode = RefreshMode::Reset;
     if (startIndex < 0) {
         mode = RefreshMode::Prepend;
-    } else if (startIndex + maxLines > lines.size()) {
+    } else if (startIndex + maxFittingLines > lines.size()) {
         mode = RefreshMode::Append;
     } else if (startIndex >= 0 && startIndex < lines.size()) {
         mode = RefreshMode::None;
@@ -612,10 +673,14 @@ void DisassemblyWidget::updateSelectionAnchor(const QTextCursor &cursor)
 
 bool DisassemblyWidget::updateMaxLines()
 {
-    const int currentMaxLines = qhelpers::getMaxFullyDisplayedLines(mDisasTextEdit);
+    // RzIL lines differ in height (some glyphs come from a fallback font), so take the most lines
+    // that are guaranteed to fill the entire screen. refreshDisasm() drops the ones that don't fit
+    const int currentFittingLines = showRzil
+            ? qCeil(mDisasTextEdit->viewport()->height() / getFontMetrics().height())
+            : qhelpers::getMaxFullyDisplayedLines(mDisasTextEdit);
 
-    if (currentMaxLines != maxLines) {
-        maxLines = currentMaxLines;
+    if (currentFittingLines != maxFittingLines) {
+        maxFittingLines = currentFittingLines;
         refreshDisasm();
         return true;
     }
@@ -855,7 +920,8 @@ void DisassemblyWidget::copySelection()
         int currentEndHit = 0;
 
         while (currentRVA <= endRVA && currentRVA != RVA_INVALID) {
-            const auto fetchedLines = Core()->disassembleLines(currentRVA, maxLines);
+            const auto fetchedLines =
+                    Core()->disassembleLines(currentRVA, maxFittingLines, showRzil);
             if (fetchedLines.isEmpty()) {
                 break;
             }
@@ -927,20 +993,26 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
 
     if (page) {
         RVA offset;
-        if (!up) {
+        // if the last instruction is only partly shown, start the next page with it instead of
+        // skipping
+        const bool lastCut = endIndex < lines.size() && lines[endIndex].offset == bottomOffset
+                && bottomOffset != topOffset;
+        if (!up && lastCut) {
+            offset = bottomOffset;
+        } else if (!up) {
             offset = Core()->nextOpAddr(bottomOffset, 1);
             if (offset < bottomOffset) {
                 offset = RVA_MAX;
             }
         } else {
-            offset = Core()->prevOpAddr(topOffset, maxLines);
+            offset = Core()->prevOpAddr(topOffset, getShownLines());
             if (offset > topOffset) {
                 offset = 0;
             } else {
-                // disassembly from calculated offset may have more than maxLines lines
+                // disassembly from calculated offset may have more than getShownLines() lines
                 // move some instructions down if necessary.
 
-                auto lines = Core()->disassembleLines(offset, maxLines).toVector();
+                auto lines = Core()->disassembleLines(offset, getShownLines(), showRzil).toVector();
                 int oldTopLine;
                 for (oldTopLine = lines.length(); oldTopLine > 0; oldTopLine--) {
                     if (lines[oldTopLine - 1].offset < topOffset) {
@@ -948,7 +1020,7 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
                     }
                 }
 
-                int overflowLines = oldTopLine - maxLines;
+                int overflowLines = oldTopLine - getShownLines();
                 if (overflowLines > 0) {
                     while (lines[overflowLines - 1].offset == lines[overflowLines].offset
                            && overflowLines < lines.length() - 1) {
@@ -989,7 +1061,14 @@ void DisassemblyWidget::moveCursorRelative(QTextCursor::MoveOperation op, bool p
         if (up && blockNumber <= 0) {
             scrollInstructions(-1);
         } else if (op == QTextCursor::Down && blockNumber >= count - 1) {
-            scrollInstructions(1);
+            // RzIL lines differ in height, so one line scrolled may not show the next line
+            for (int i = 0; i < maxFittingLines; ++i) {
+                scrollInstructions(1);
+                const int cursorIndex = getLineIndex(seekable->getOffset(), cursorLineOffset);
+                if (cursorIndex < 0 || cursorIndex + 1 < endIndex) {
+                    break;
+                }
+            }
         }
 
         mDisasTextEdit->moveCursor(op, select ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
@@ -1138,7 +1217,7 @@ void DisassemblyWidget::contextMenuEvent(QContextMenuEvent *event)
 
 QString DisassemblyWidget::getWindowTitle() const
 {
-    return tr("Disassembly");
+    return showRzil ? tr("RzIL Disassembly") : tr("Disassembly");
 }
 
 int DisassemblyWidget::getEndIndex() const
@@ -1187,6 +1266,10 @@ void DisassemblyWidget::onSeekChanged(RVA offset, RizinWrapper::SeekHistoryType 
     } else {
         // otherwise scroll there
         refreshDisasm(topOffsetHistory[topOffsetHistoryPos]);
+        // RzIL lines differ in height, so seeking back can leave the seek below the view
+        if (offset > bottomOffset) {
+            refreshDisasm(offset);
+        }
     }
     mCtxMenu->setOffset(offset);
     // after seek it will select curret instruction and updates renaming options
@@ -1279,6 +1362,7 @@ void DisassemblyScrollArea::wheelEvent(QWheelEvent *event)
 DisassemblyTextEdit::DisassemblyTextEdit(DisassemblyWidget *disasmWidget)
     : QPlainTextEdit(disasmWidget), lockScroll(false), disasmWidget(disasmWidget)
 {
+    setViewportMargins(10, 0, 10, 0);
 
     blinkTimer = new QTimer(this);
     connect(blinkTimer, &QTimer::timeout, this, [this]() {
@@ -1403,12 +1487,7 @@ DisassemblyLeftPanel::DisassemblyLeftPanel(DisassemblyWidget *disas) : disas(dis
 
 void DisassemblyLeftPanel::wheelEvent(QWheelEvent *event)
 {
-
-    int count = -(event->angleDelta() / 15).y();
-    count -= (count > 0 ? 5 : -5);
-
-    this->disas->showTransientScrollBar();
-    this->disas->scrollInstructions(count);
+    disas->scrollFromWheel(event);
 }
 
 void DisassemblyLeftPanel::paintEvent(QPaintEvent *event)
@@ -1445,10 +1524,10 @@ void DisassemblyLeftPanel::paintEvent(QPaintEvent *event)
 
     const int startIndex = disas->getStartIndex();
     const int endIndex = qMin(static_cast<int>(lines.size()), disas->getEndIndex());
-    const int maxLines = endIndex - startIndex;
+    const int shownLines = disas->getShownLines();
 
     // Capture how many lines are ACTUALLY drawn on the screen right now
-    const int visibleCount = qMin(maxLines, static_cast<int>(lines.size()) - startIndex);
+    const int visibleCount = qMin(shownLines, static_cast<int>(lines.size()) - startIndex);
     if (visibleCount <= 0) {
         return;
     }
@@ -1461,7 +1540,7 @@ void DisassemblyLeftPanel::paintEvent(QPaintEvent *event)
     RVA maxViewOffset = minViewOffset;
 
     for (int i = startIndex; i < endIndex; i++) {
-        // Map offset to a viewport-relative index (0 to maxLines) instead of absolute
+        // Map offset to a viewport-relative index (0 to shownLines) instead of absolute
         // buffer index 'i'
         lineOffsets.emplace_back(lines[i].offset, i - startIndex);
         minViewOffset = std::min(minViewOffset, lines[i].offset);

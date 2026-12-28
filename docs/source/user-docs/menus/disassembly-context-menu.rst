@@ -111,3 +111,11 @@ Show Cross References
 
 **Shortcut:** :kbd:`X`
 
+
+Show RzIL
+----------------------------------------
+**Description:** Show the RzIL of each instruction instead of its disassembly. Set immediate base and Structure offset are greyed out while it's on, since they only change how the disassembly is printed.
+
+**Steps:** Right-click on an instruction and choose ``Show RzIL``. Choose it again to go back to the disassembly.
+
+**Shortcut:** :kbd:`I`
