@@ -82,6 +82,7 @@ QVariant RegisterRefModel::headerData(int section, Qt::Orientation, int role) co
 RegisterRefProxyModel::RegisterRefProxyModel(RegisterRefModel *sourceModel, QObject *parent)
     : QSortFilterProxyModel(parent)
 {
+    setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSourceModel(sourceModel);
 }
 

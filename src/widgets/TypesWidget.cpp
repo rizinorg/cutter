@@ -111,6 +111,7 @@ bool TypesModel::removeRows(int row, int count, const QModelIndex &parent)
 TypesSortFilterProxyModel::TypesSortFilterProxyModel(TypesModel *source_model, QObject *parent)
     : QSortFilterProxyModel(parent)
 {
+    setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSourceModel(source_model);
 }
 
