@@ -101,6 +101,7 @@ const FlagDescription *FlagsModel::description(QModelIndex index) const
 FlagsSortFilterProxyModel::FlagsSortFilterProxyModel(FlagsModel *source_model, QObject *parent)
     : AddressableFilterProxyModel(source_model, parent)
 {
+    setFilterCaseSensitivity(Qt::CaseInsensitive);
 }
 
 bool FlagsSortFilterProxyModel::filterAcceptsRow(int row, const QModelIndex &parent) const

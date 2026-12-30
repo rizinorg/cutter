@@ -147,6 +147,7 @@ bool ProcessBeingAnalysedProxyModel::lessThan(const QModelIndex &left,
 ProcessProxyModel::ProcessProxyModel(ProcessModel *sourceModel, QObject *parent)
     : QSortFilterProxyModel(parent)
 {
+    setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSourceModel(sourceModel);
 }
 

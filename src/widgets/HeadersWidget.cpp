@@ -81,6 +81,7 @@ QString HeadersModel::name(const QModelIndex &index) const
 HeadersProxyModel::HeadersProxyModel(HeadersModel *sourceModel, QObject *parent)
     : AddressableFilterProxyModel(sourceModel, parent)
 {
+    setFilterCaseSensitivity(Qt::CaseInsensitive);
 }
 
 bool HeadersProxyModel::filterAcceptsRow(int row, const QModelIndex &parent) const

@@ -348,6 +348,7 @@ const XrefDescription *XrefModel::description(const QModelIndex &index) const
 XrefFilterProxyModel::XrefFilterProxyModel(XrefModel *source_model, QObject *parent)
     : AddressableFilterProxyModel(source_model, parent), to(source_model->getTo())
 {
+    setFilterCaseSensitivity(Qt::CaseInsensitive);
 }
 
 bool XrefFilterProxyModel::filterAcceptsRow(int row, const QModelIndex &parent) const

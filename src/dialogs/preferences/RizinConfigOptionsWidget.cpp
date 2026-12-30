@@ -256,6 +256,7 @@ RizinConfigOptionsProxyModel::RizinConfigOptionsProxyModel(RizinConfigOptionsMod
                                                            QObject *parent)
     : QSortFilterProxyModel(parent)
 {
+    setFilterCaseSensitivity(Qt::CaseInsensitive);
     setSourceModel(sourceModel);
 }
 

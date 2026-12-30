@@ -83,6 +83,7 @@ RVA MemoryMapModel::address(const QModelIndex &index) const
 MemoryProxyModel::MemoryProxyModel(MemoryMapModel *sourceModel, QObject *parent)
     : AddressableFilterProxyModel(sourceModel, parent)
 {
+    setFilterCaseSensitivity(Qt::CaseInsensitive);
 }
 
 bool MemoryProxyModel::filterAcceptsRow(int row, const QModelIndex &parent) const
